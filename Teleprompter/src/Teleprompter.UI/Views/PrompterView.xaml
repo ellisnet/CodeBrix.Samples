@@ -1,0 +1,39 @@
+<UserControl
+    x:Class="Teleprompter.Views.PrompterView"
+    xmlns:a="using:Microsoft.UI.Xaml.Automation"
+    xmlns="clr-namespace:Microsoft.UI.Xaml.Controls;assembly=CodeBrix.Platform.UI"
+    xmlns:d="clr-namespace:Microsoft.UI.Xaml.Data;assembly=CodeBrix.Platform.UI"
+    xmlns:m="clr-namespace:Microsoft.UI.Xaml.Media;assembly=CodeBrix.Platform.UI"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- The second view: white text scrolling up a black screen. The code-behind builds the
+         lines from the view model's timeline and moves them each frame. -->
+    <Grid x:Name="Surface" Background="Black" RequestedTheme="Dark"
+          a:AutomationProperties.AutomationId="PrompterSurface">
+
+        <Canvas x:Name="TextCanvas" Visibility="{d:Binding TextVisibility}">
+            <StackPanel x:Name="TextPanel" a:AutomationProperties.AutomationId="PrompterText">
+                <StackPanel.RenderTransform>
+                    <m:TranslateTransform x:Name="TextShift" />
+                </StackPanel.RenderTransform>
+            </StackPanel>
+        </Canvas>
+
+        <TextBlock x:Name="CountdownNumber" Text="{d:Binding CountdownText}" Visibility="{d:Binding CountdownVisibility}"
+                   Foreground="White" FontWeight="Bold" FontSize="200"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                   a:AutomationProperties.AutomationId="Countdown" />
+
+        <!-- Not named "BackButton": the Frame that shows this page looks for a template part with that
+             name, and the current CodeBrix.Platform packages also find it inside the page, wiring it to
+             Frame.GoBack (which throws, and the command never runs). The name can go back once the
+             app is on a Platform release with the GetTemplateChild fix. -->
+        <Button x:Name="BackArrow" Command="{d:Binding BackCommand}"
+                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8"
+                Width="48" Height="48" Padding="0"
+                Background="Transparent" BorderThickness="0" Foreground="White"
+                a:AutomationProperties.AutomationId="Back" a:AutomationProperties.Name="Back">
+            <FontIcon Glyph="&#xE72B;" FontSize="22" Foreground="White" />
+        </Button>
+    </Grid>
+</UserControl>

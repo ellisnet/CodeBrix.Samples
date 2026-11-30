@@ -1,0 +1,18 @@
+<Solution>
+  <!-- Teleprompter.slnx
+       A CodeBrix.Platform application with everything that builds with the plain .NET SDK on
+       Linux, macOS and Windows. -->
+  <Project Path="src/Teleprompter.UI/Teleprompter.UI.shproj" />
+  <Project Path="src/Teleprompter.Core/Teleprompter.Core.csproj" />
+  <Project Path="src/Teleprompter.LinuxX11/Teleprompter.LinuxX11.csproj" />
+  <Project Path="src/Teleprompter.LinuxWayland/Teleprompter.LinuxWayland.csproj" />
+  <Project Path="src/Teleprompter.MacOS/Teleprompter.MacOS.csproj" />
+  <Project Path="src/Teleprompter.Win32Skia/Teleprompter.Win32Skia.csproj" />
+  <Folder Name="/Libraries/">
+    <Project Path="src/libs/Teleprompter.Script/Teleprompter.Script.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/Teleprompter.PlayTests/Teleprompter.PlayTests.csproj" />
+    <Project Path="tests/libs/Teleprompter.Script.Tests/Teleprompter.Script.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -17,7 +17,7 @@ knowing about: three applications (JustBetweenUs, PainDiagram and
 WikipediaPublisher) additionally carry native WinUI 3 and WPF heads that reuse
 the same view model without the CodeBrix.Platform UI stack, and JustBetweenUs
 adds a .NET MAUI head, while BrixInvaders, CodeBrixVideoTool, GitHubIssueFinder,
-GoddessTempleDiscovery and InannaOctaquetra each build four of the six. Most
+GoddessTempleDiscovery, InannaOctaquetra and Teleprompter each build four of the six. Most
 applications also carry an Android head, `<App>.Android`, built on the
 CodeBrix.Android packages: the same shared XAML and the same Core sources,
 compiled for Android by a twin project, `<App>.Core.Android.csproj`, that sits
@@ -65,6 +65,7 @@ collect how-tos mined from all of them.
 | [PolyHavenBrowser_viewer_only](PolyHavenBrowser_viewer_only/README.md) | Three curated Poly Haven samples - a PBR texture, an HDRI panorama and a glTF model - rendered off screen through a graphics backend the user can swap while the application runs, and composited onto one Skia canvas | CodeBrix.Platform.Graphics3DGL add-in, CodeBrix.Imaging |
 | [RedisSetupTool](RedisSetupTool/README.md) | Desktop control panel for Redis on a local Docker daemon: thirteen topologies stood up, verified and torn down, every container on the daemon managed, images, networks and volumes handled, and a real interactive shell opened inside a container | CodeBrix.Docker, CodeBrix.Redis; the CodeBrix.Platform TerminalView add-in |
 | [SimpleCbxVideoPlayer](SimpleCbxVideoPlayer/README.md) | Plays its bundled AV1 clips in Matroska, WebM and both CodeBrix Video container flavors straight through the playback library and grades the picture with a chain of color lookup tables it can bake back out as one file | CodeBrix.VideoPlayback, CodeBrix.VideoPlayback.Skia, CodeBrix.VideoPlayback.Dav1d, CodeBrix.Audio.Opus; the CodeBrix.Platform Graphics3DGL add-in |
+| [Teleprompter](Teleprompter/README.md) | Scrolling prompter for pasted text, on the desktop and Android: white, centered text rising up a black screen, with bracketed directives in the script that change the text size and speed, pause the text or count down on a blank screen as they reach the middle line, and every directive problem listed before scrolling starts | CodeBrix.Platform; CodeBrix.Android |
 | [WebcamPainter](WebcamPainter/README.md) | Hand-gesture painting: grab a still from the webcam, then spread highlighter ink across it by moving an open palm in front of the camera | CodeBrix.Webcam, CodeBrix.Imaging.Drawing, CodeBrix.VideoProcessing.OpenCV5 |
 | [WebcamViewer](WebcamViewer/README.md) | Live webcam viewer on a Skia surface with a camera picker, an audio-monitor switch and a Photo button that writes the current frame as a PNG, and the smallest webcam skeleton here | CodeBrix.Webcam, CodeBrix.Imaging |
 | [WikipediaPublisher](WikipediaPublisher/README.md) | Turns a Wikipedia article, chosen in an embedded WebView, into a book-designed print-ready PDF | CodeBrix.MarkupParse, CodeBrix.Imaging, CodeBrix.PdfDocCreate; the CodeBrix.Platform.WebView add-in |

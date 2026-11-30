@@ -28,7 +28,12 @@ rather than capturing an object that is not there yet, applying layout values th
 view model worked out, and routing a container control's own chrome back to
 the item's command. Reach for this file whenever you are writing markup or
 page code-behind, and when you need to know which small amount of work
-legitimately belongs in the view rather than in a SimpleViewModel.
+legitimately belongs in the view rather than in a SimpleViewModel. The last four
+come from a page that animates text: two views on one page switched by one
+view-model flag with the focus moved along, text measured on the spot so the
+view model learns where its markers landed, size and speed levels that mean the
+same on every screen, and one command behind Escape, an on-screen back arrow
+and the system Back request.
 
 This file is one of the CodeBrix.Samples blueprints. The [index](BLUEPRINTS-Index.md)
 lists every recipe across all of the blueprint files and explains the
@@ -91,6 +96,10 @@ conventions the code blocks follow.
 - [Parse path data through a fallback chain that flattens arcs](#parse-path-data-through-a-fallback-chain-that-flattens-arcs)
 - [Begin every Storyboard inside a try that sets the final value](#begin-every-storyboard-inside-a-try-that-sets-the-final-value)
 - [Fake letter spacing with thin spaces](#fake-letter-spacing-with-thin-spaces)
+- [Show one of two views on a page from a view model flag and move the focus with it](#show-one-of-two-views-on-a-page-from-a-view-model-flag-and-move-the-focus-with-it)
+- [Measure laid out text synchronously and report where marker lines land](#measure-laid-out-text-synchronously-and-report-where-marker-lines-land)
+- [Scale text with the screen height so a level reads the same on every screen](#scale-text-with-the-screen-height-so-a-level-reads-the-same-on-every-screen)
+- [Return to the previous view from Escape a back arrow and the system Back request](#return-to-the-previous-view-from-escape-a-back-arrow-and-the-system-back-request)
 
 ## Related blueprints
 
@@ -4676,7 +4685,11 @@ private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs 
 (`WireViewModel()` called from both `DataContextChanged` and `Loaded` and
 returning immediately when the data context is the one already wired, so
 whichever arrives first wins and the other is a no-op; the single subscription
-exists only for the drawn rail chrome, which cannot be bound)
+exists only for the drawn rail chrome, which cannot be bound),
+`Teleprompter/src/Teleprompter.UI/Views/PrompterView.xaml.cs` (a view rather than a page:
+wired from `DataContextChanged`, unwired on `Unloaded`, with the plain per-frame event
+subscribed and dropped beside `PropertyChanged` - see
+[Announce a value that changes every frame through a plain event](BLUEPRINTS-MVVM.md#announce-a-value-that-changes-every-frame-through-a-plain-event))
 
 **Related.**
 [Signal a non property model change to the view with a version counter](BLUEPRINTS-MVVM.md#signal-a-non-property-model-change-to-the-view-with-a-version-counter)
@@ -5944,3 +5957,436 @@ screen version is the compromise that a text element forces.
 - An embedded font that has no thin space glyph draws a missing-glyph box between
   every pair of letters. Prove the treatment with the font you actually ship before
   designing around it.
+
+### Show one of two views on a page from a view model flag and move the focus with it
+
+**When you want this.** An application has two screens that share all their state - an editor
+and the thing it plays, a form and its preview - and you want them on one page with no
+navigation stack, each in its own XAML file.
+
+**The MVVM shape.** Each screen is a `UserControl` that sets no data context of its own, so
+both inherit the page's view model. The page stacks them in one grid cell and binds each one's
+`Visibility` to a computed property. One bool on the view model, with those properties listed in
+`[AffectsProperties]` and its commands refreshed by `[AffectsAllCommands]`, swaps the screens and
+re-evaluates every button in one assignment. The one thing a binding cannot do - move the
+keyboard focus to the screen that just appeared - is a few lines in the page, calling a
+one-line method each view exposes.
+
+**Code.**
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs
+/// <summary>Whether the prompter view is showing (otherwise the editor is).</summary>
+[AffectsAllCommands]
+[AffectsProperties(nameof(EditorVisibility), nameof(PrompterVisibility))]
+public bool IsPrompting
+{
+    get;
+    private set => SetProperty(ref field, value);
+}
+
+/// <summary>The editor shows while the prompter does not.</summary>
+public Visibility EditorVisibility => IsPrompting ? Visibility.Collapsed : Visibility.Visible;
+
+/// <summary>The prompter shows once Start has accepted the script.</summary>
+public Visibility PrompterVisibility => IsPrompting ? Visibility.Visible : Visibility.Collapsed;
+```
+
+```xml
+<!-- From CodeBrix.Samples/Teleprompter/src/Teleprompter.UI/Views/MainPage.xaml -->
+<Page.DataContext>
+    <vm:MainViewModel />
+</Page.DataContext>
+
+<!-- The two views share the page's view model; it shows one or the other -->
+<Grid>
+    <local:EditorView x:Name="Editor" Visibility="{d:Binding EditorVisibility}" />
+    <local:PrompterView x:Name="Prompter" Visibility="{d:Binding PrompterVisibility}" />
+</Grid>
+```
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.UI/Views/MainPage.xaml.cs
+//Moving between the views moves the keyboard focus with them, so Escape and Tab keep working
+private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs args)
+{
+    if (args.PropertyName != nameof(MainViewModel.IsPrompting)) { return; }
+
+    if (ViewModel?.IsPrompting == true) { Prompter.FocusBackButton(); }
+    else { Editor.FocusScript(); }
+}
+```
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.UI/Views/EditorView.xaml.cs
+/// <summary>Puts the keyboard focus back in the text box (on returning from the prompter).</summary>
+public void FocusScript() => ScriptBox.Focus(FocusState.Programmatic);
+```
+
+**Where to look.**
+`Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs`
+`Teleprompter/src/Teleprompter.UI/Views/MainPage.xaml` and `MainPage.xaml.cs`
+`Teleprompter/src/Teleprompter.UI/Views/EditorView.xaml(.cs)` and `PrompterView.xaml(.cs)`
+
+**Related.**
+[Show and hide panes with computed Visibility properties](BLUEPRINTS-MVVM.md#show-and-hide-panes-with-computed-visibility-properties)
+is the same mechanism for panes inside one view;
+[Switch a page between two modes with one bool and a converter](#switch-a-page-between-two-modes-with-one-bool-and-a-converter)
+does it with a converter instead of computed properties.
+
+**Sharp edges.**
+- Leave the views' own `DataContext` unset. A `UserControl` that declared its own view model
+  would get a second instance, and the two screens would stop sharing state.
+- `[AffectsAllCommands]` on the flag matters as much as the visibilities: the command that
+  starts the second screen and the one that leaves it are both gated on the flag, and both have
+  to re-evaluate when it changes.
+- Move the focus when the screens swap. The focus otherwise stays with a control in the view
+  that has just been collapsed, and the keyboard no longer reaches the screen the user sees.
+- Keep the focus call in the page and the decision in the view model. The page reacts to one
+  property name and calls a method on the view; it decides nothing about when the screens
+  change.
+
+### Measure laid out text synchronously and report where marker lines land
+
+**When you want this.** The view model needs to know where things are once text has been laid
+out - how tall the whole text is, where particular lines fall after wrapping - and the answer
+depends on the font, the size and the width the page has right now.
+
+**The MVVM shape.** The view model hands the page a list of lines and says nothing about
+pixels beyond the arithmetic it owns. The page builds one element per line, tagging each with
+its model line, including a zero-height element where each marker sits. It sizes them for the
+current surface, calls `Measure` on the panel at once, walks the children summing their desired
+heights, and reports the total and each marker's top through one view-model method. It does this
+again whenever the surface changes size. What the positions mean is the view model's business.
+
+**Code.**
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.UI/Views/PrompterView.xaml.cs
+/// <summary>One element per script line: a text block, a blank line's spacer, or a directive's zero-height marker.</summary>
+private void Build()
+{
+    var timeline = ViewModel?.Timeline;
+    if (ReferenceEquals(timeline, _builtFor)) { return; }
+
+    _builtFor = timeline;
+    _laidOutFor = default;
+    TextPanel.Children.Clear();
+    if (timeline == null) { return; }
+
+    foreach (var line in timeline.Lines)
+    {
+        if (line.IsDirective)
+        {
+            TextPanel.Children.Add(new Border { Height = 0, Tag = line });
+        }
+        else if (line.IsBlank)
+        {
+            TextPanel.Children.Add(new Border { Tag = line });
+        }
+        else
+        {
+            TextPanel.Children.Add(new TextBlock
+            {
+                Text = line.Text,
+                Tag = line,
+                Foreground = TextBrush,
+                TextWrapping = TextWrapping.WrapWholeWords,
+                TextAlignment = TextAlignment.Center,
+                LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+                IsTextScaleFactorEnabled = false,
+            });
+        }
+    }
+
+    LayOut(force: true);
+}
+```
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.UI/Views/PrompterView.xaml.cs
+var columnWidth = width * (1 - 2 * SideMarginShare);
+Canvas.SetLeft(TextPanel, width * SideMarginShare);
+TextPanel.Width = columnWidth;
+Surface.Clip = new RectangleGeometry { Rect = new Rect(0, 0, width, height) };
+
+foreach (var child in TextPanel.Children)
+{
+    var line = (ScriptLine)((FrameworkElement)child).Tag;
+    var lineHeight = MainViewModel.LineHeightFor(line.FontLevel, height);
+
+    switch (child)
+    {
+        case TextBlock text:
+            text.FontSize = MainViewModel.FontSizeFor(line.FontLevel, height);
+            text.LineHeight = lineHeight;
+            break;
+
+        case Border spacer when !line.IsDirective:
+            spacer.Height = lineHeight;
+            break;
+    }
+}
+
+//Measuring here, rather than waiting for the next layout pass, gives every line its
+//  wrapped height at once
+TextPanel.Measure(new Size(columnWidth, double.PositiveInfinity));
+
+var tops = new List<double>();
+var y = 0.0;
+foreach (var child in TextPanel.Children)
+{
+    if (((FrameworkElement)child).Tag is ScriptLine { IsDirective: true }) { tops.Add(y); }
+    y += child.DesiredSize.Height;
+}
+
+viewModel.SetLayout(height, y, tops);
+```
+
+The page lays out again on every resize, and the first time on the first frame after the view
+has a size:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.UI/Views/PrompterView.xaml.cs
+Surface.SizeChanged += (_, _) => LayOut(force: true);
+// ...
+private void OnFrameAdvanced(object sender, EventArgs args)
+{
+    //The view is collapsed until Start shows it, so the first layout waits for its first frame
+    //  with a real size
+    if (ViewModel?.Phase == PrompterPhase.WaitingForLayout) { LayOut(force: false); }
+
+    ApplyPosition();
+}
+```
+
+**Where to look.**
+`Teleprompter/src/Teleprompter.UI/Views/PrompterView.xaml.cs` and `PrompterView.xaml`
+`Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs` (`SetLayout`,
+`FontSizeFor`, `LineHeightFor`)
+`Teleprompter/src/libs/Teleprompter.Script/Parsing/ScriptLine.cs`
+
+**Related.**
+[Let the page do the layout arithmetic only it can do](#let-the-page-do-the-layout-arithmetic-only-it-can-do)
+is the same division of labor for an image's size;
+[Keep a playback timeline in a UI free state machine fed by layout and elapsed time](BLUEPRINTS-MVVM.md#keep-a-playback-timeline-in-a-ui-free-state-machine-fed-by-layout-and-elapsed-time)
+is what consumes the positions.
+
+**Sharp edges.**
+- Call `Measure` yourself when you need the answer now. Waiting for the next layout pass
+  leaves a frame or more in which the view model has no positions, and wrapped heights are only
+  known after measuring at the real width.
+- Use `LineStackingStrategy.BlockLineHeight` with an explicit `LineHeight`, so a wrapped line
+  is exactly the height your arithmetic says; with the default strategy the font's own metrics
+  decide it.
+- Turn `IsTextScaleFactorEnabled` off on text whose size you compute, or the system text scale
+  multiplies it behind your back and every position drifts.
+- A collapsed view has no size. If the view is shown by the same action that hands it the
+  lines, lay out again once it has a size rather than reporting zeros.
+- Tag each element with its model line, so the walk that collects positions does not depend on
+  counting elements in step with the model.
+- Clip the surface. Text moved by a render transform is drawn outside its panel, and without a
+  clip it can draw over neighboring elements.
+
+### Scale text with the screen height so a level reads the same on every screen
+
+**When you want this.** The user picks a size or a speed as a small number - a level from one
+to ten - and you want a level to mean the same thing on a phone held upright and on a large
+monitor, rather than a fixed number of pixels that is tiny on one and huge on the other.
+
+**The MVVM shape.** The arithmetic is a static class in a UI-free library: a level becomes a
+share of the screen height, and a speed level becomes lines per second of the current text
+size, each in steps of equal ratio between two constants. The view model exposes the few
+results the view needs as static helpers, so the view never names the library type, and the
+view applies them when it lays out.
+
+**Code.**
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/libs/Teleprompter.Script/Playback/PrompterScale.cs
+/// <summary>
+/// The arithmetic that turns the 1-to-10 Fontsize and Speed levels into pixels. The text size
+/// is a share of the screen height, so the same level shows about the same number of lines on a
+/// phone and on a large monitor; the speed is measured in lines per second, so a level feels the
+/// same at every text size and screen size.
+/// </summary>
+public static class PrompterScale
+{
+    // ... the constants: the smallest and largest font share, the line-height factor, the slowest and fastest lines per second
+
+    /// <summary>The text size for a level, as a share of the screen height (steps of equal ratio from 1 to 10).</summary>
+    /// <param name="fontLevel">The Fontsize level; values outside 1 to 10 are clamped.</param>
+    public static double FontShare(int fontLevel) => Step(fontLevel, SmallestFontShare, LargestFontShare);
+
+    /// <summary>The text size in pixels for a level on a screen of the given height.</summary>
+    /// <param name="fontLevel">The Fontsize level, 1 to 10.</param>
+    /// <param name="viewportHeight">The height of the prompter screen, in pixels.</param>
+    public static double FontPixels(int fontLevel, double viewportHeight) =>
+        Math.Max(0, viewportHeight) * FontShare(fontLevel);
+
+    /// <summary>The height of one line of text in pixels for a level on a screen of the given height.</summary>
+    /// <param name="fontLevel">The Fontsize level, 1 to 10.</param>
+    /// <param name="viewportHeight">The height of the prompter screen, in pixels.</param>
+    public static double LineHeight(int fontLevel, double viewportHeight) =>
+        FontPixels(fontLevel, viewportHeight) * LineHeightFactor;
+
+    /// <summary>How many lines of text pass per second at a speed level (steps of equal ratio from 1 to 10).</summary>
+    /// <param name="speedLevel">The Speed level; values outside 1 to 10 are clamped.</param>
+    public static double LinesPerSecond(int speedLevel) => Step(speedLevel, SlowestLinesPerSecond, FastestLinesPerSecond);
+
+    /// <summary>The scrolling speed in pixels per second.</summary>
+    /// <param name="speedLevel">The Speed level, 1 to 10.</param>
+    /// <param name="fontLevel">The Fontsize level the speed is measured in lines of.</param>
+    /// <param name="viewportHeight">The height of the prompter screen, in pixels.</param>
+    public static double PixelsPerSecond(int speedLevel, int fontLevel, double viewportHeight) =>
+        LinesPerSecond(speedLevel) * LineHeight(fontLevel, viewportHeight);
+
+    private static double Step(int level, double first, double last)
+    {
+        var clamped = Math.Clamp(level, 1, 10);
+        return first * Math.Pow(last / first, (clamped - 1) / 9.0);
+    }
+}
+```
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs
+/// <summary>The text size in pixels for a Fontsize level on a prompter of the given height.</summary>
+public static double FontSizeFor(int fontLevel, double viewportHeight) => PrompterScale.FontPixels(fontLevel, viewportHeight);
+
+/// <summary>The line height in pixels for a Fontsize level on a prompter of the given height.</summary>
+public static double LineHeightFor(int fontLevel, double viewportHeight) => PrompterScale.LineHeight(fontLevel, viewportHeight);
+
+/// <summary>The countdown number's size: most of the prompter's height.</summary>
+public static double CountdownFontSizeFor(double viewportHeight) => Math.Max(1, viewportHeight * 0.6);
+```
+
+**Where to look.**
+`Teleprompter/src/libs/Teleprompter.Script/Playback/PrompterScale.cs`
+`Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs`
+`Teleprompter/src/Teleprompter.UI/Views/PrompterView.xaml.cs` (`LayOut`)
+`Teleprompter/tests/libs/Teleprompter.Script.Tests/PrompterScaleTests.cs`
+
+**Sharp edges.**
+- Use steps of equal ratio, not equal size. Each level up is then the same proportional change,
+  which is how a size or a speed is perceived; equal steps in pixels crowd the small end and
+  barely move the large one.
+- Measure the speed in lines of the current text size, not in pixels, or a larger text size
+  silently reads slower. The pixel speed then changes when the size does, and that is correct.
+- Clamp the level inside the arithmetic as well as validating it at the edge, so a caller that
+  skipped validation still gets a sensible size.
+- A share of the height makes text larger on a portrait screen than on a landscape one of the
+  same width. That is the point for reading at a distance, and the wrapping takes care of the
+  width.
+
+### Return to the previous view from Escape a back arrow and the system Back request
+
+**When you want this.** A screen has to be left three ways - a button on screen, the Escape
+key, and the system Back that Android delivers from its back button and back gesture - and you
+want all three to do the same thing, and the system Back to keep its normal meaning when there
+is nothing to go back from.
+
+**The MVVM shape.** The view model owns one `BackCommand` whose `CanExecute` says whether there
+is anywhere to go back to, and one `HandleKey` method that decides which keys mean what. The
+on-screen button binds to the command. The page forwards keys nobody handled to `HandleKey`,
+and subscribes to `SystemNavigationManager.BackRequested` while it is loaded, running the command
+and marking the request handled only when the command can execute.
+
+**Code.**
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs
+/// <summary>Stops scrolling and goes back to the editor (the back arrow, Escape and Android's Back).</summary>
+public SimpleCommand BackCommand => field ??= new SimpleCommand(() => IsPrompting, Back);
+// ...
+/// <summary>Handles a key the page did not: Escape goes back to the editor.</summary>
+/// <returns>Whether the key was used.</returns>
+public bool HandleKey(VirtualKey key)
+{
+    if (key != VirtualKey.Escape || !BackCommand.CanExecute(null)) { return false; }
+
+    BackCommand.Execute(null);
+    return true;
+}
+```
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.UI/Views/MainPage.xaml.cs
+public MainPage()
+{
+    DataContextChanged += (_, _) => WireViewModel();
+
+    Loaded += (_, _) =>
+    {
+        WireViewModel();
+        WireSystemBack();
+    };
+
+    Unloaded += (_, _) =>
+    {
+        UnwireViewModel();
+        UnwireSystemBack();
+    };
+
+    //Escape goes back to the editor; a key the focused control used never gets here
+    KeyDown += OnKeyDown;
+
+    this.InitializeComponent(); //Leave this line last
+}
+// ...
+private void OnKeyDown(object sender, KeyRoutedEventArgs e)
+{
+    if (!e.Handled && ViewModel?.HandleKey(e.Key) == true) { e.Handled = true; }
+}
+// ...
+private void WireSystemBack()
+{
+    if (_navigation != null) { return; }
+
+    _navigation = SystemNavigationManager.GetForCurrentView();
+    _navigation.BackRequested += OnBackRequested;
+}
+
+private void UnwireSystemBack()
+{
+    if (_navigation == null) { return; }
+
+    _navigation.BackRequested -= OnBackRequested;
+    _navigation = null;
+}
+
+//In the prompter, Back returns to the editor; in the editor it is left to the system (which leaves the app)
+private void OnBackRequested(object sender, BackRequestedEventArgs e)
+{
+    var back = ViewModel?.BackCommand;
+    if (e.Handled || back == null || !back.CanExecute(null)) { return; }
+
+    back.Execute(null);
+    e.Handled = true;
+}
+```
+
+The on-screen arrow is a `Button` in the prompter view whose `Command` binds to
+`BackCommand`, drawn from a `FontIcon` glyph.
+
+**Where to look.**
+`Teleprompter/src/Teleprompter.UI/Views/MainPage.xaml.cs`
+`Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs`
+`Teleprompter/src/Teleprompter.UI/Views/PrompterView.xaml`
+
+**Related.**
+[Dispatch keyboard shortcuts from one page KeyDown handler](#dispatch-keyboard-shortcuts-from-one-page-keydown-handler)
+is the larger form of the key forwarding, for an application with a whole table of shortcuts.
+
+**Sharp edges.**
+- Leave the system Back unhandled when there is nothing to go back from. On Android an
+  unhandled Back leaves the application, which is what the user expects from the first screen;
+  marking every request handled would trap them in it.
+- Check `e.Handled` first in both handlers. Another listener, or the focused control, may
+  already have used the key or the request.
+- A page's `KeyDown` sees only the keys the focused control did not use, which is what you want
+  for Escape: a text box that uses a key keeps it.
+- Subscribe to `BackRequested` on `Loaded` and drop it on `Unloaded`. `SystemNavigationManager`
+  outlives the page, and a subscription left behind would run a disposed view model's command.
+- Put the key-to-command decision on the view model, so the page forwards a key without knowing
+  what it means and the mapping can change without touching the page.

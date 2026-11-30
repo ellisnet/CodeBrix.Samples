@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!-- No dependencies beyond the framework: the parser and the playback timeline are plain .NET,
+       so the same assembly serves every head (Android included) and the tests. -->
+</Project>

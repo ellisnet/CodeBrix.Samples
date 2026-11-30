@@ -30,6 +30,8 @@ own DI boundary before any view model is built, one shared fixture that
 launches once per test class and gives each test a fresh page, a launch-once
 fixture that resets the live page when a process-wide engine starts only once,
 and a mouse button held down until a game that samples its input has seen it.
+One more replaces the frame clock itself, so a PlayTest steps time by hand and
+checks a countdown or a pause to the frame.
 Reach for this file when you are adding a test project to an application, or
 when something you need to prove will not run in a bare test host.
 
@@ -78,6 +80,7 @@ conventions the code blocks follow.
 - [Share one launch and reset per test with the SampleFixture base class](#share-one-launch-and-reset-per-test-with-the-samplefixture-base-class)
 - [Launch once and reset the live page for a process-wide engine](#launch-once-and-reset-the-live-page-for-a-process-wide-engine)
 - [Hold a mouse button until the game sees it](#hold-a-mouse-button-until-the-game-sees-it)
+- [Step a hand driven frame ticker so a PlayTest checks timing to the frame](#step-a-hand-driven-frame-ticker-so-a-playtest-checks-timing-to-the-frame)
 
 ## Related blueprints
 
@@ -3717,6 +3720,14 @@ var links = GetServices<IExternalLinkOpener>().LastOrDefault() ?? new LauncherLi
 `BrixInvaders/tests/BrixInvaders.PlayTests/AppFixture.cs`
 `BrixInvaders/src/BrixInvaders.Core/ViewModels/MainViewModel.cs`
 
+**Also shown by.**
+`Teleprompter/src/Teleprompter.UI/App.xaml.cs` and
+`Teleprompter/tests/Teleprompter.PlayTests/AppFixture.cs` (the other order: the callback runs
+first and the application adds its defaults with `TryAddSingleton`, so the fixture's frame
+ticker and recording display are the only registrations; the Android head uses the same
+overload from `MainApplication.CreateApp()` to register its display service - see
+[Step a hand driven frame ticker so a PlayTest checks timing to the frame](#step-a-hand-driven-frame-ticker-so-a-playtest-checks-timing-to-the-frame))
+
 **Sharp edges.**
 - The replacement belongs to the application's constructor overload, not to the
   test head: `PlayTestApplication.LaunchAsync` only takes a factory for the
@@ -4038,3 +4049,142 @@ public async Task Title_idle_enters_attract_and_a_click_leaves()
   key events reach the focused canvas, and drives the game with the mouse.
 - A left click on the game canvas leaves it without keyboard focus; the fixture's
   reset gives the canvas focus back with `Focus(FocusState.Programmatic)`.
+
+### Step a hand driven frame ticker so a PlayTest checks timing to the frame
+
+**When you want this.** A UI test has to check something that depends on time passing - a
+countdown that shows each number for a second, a pause that holds still, a scroll that moves by
+speed times time - and you want the assertion to be exact and the test to take no real time at
+all, on any machine.
+
+**The MVVM shape.** The view model takes its frames from a frame-ticker interface resolved from
+the container, and `App` registers the real ticker only where nothing else is registered. The
+PlayTest fixture constructs `App` with a callback that registers a ticker which stores the
+callback on `Start` and invokes it when the test calls `Step`. The test steps frames from inside
+`Page.EvaluateAsync`, so each frame runs on the UI thread exactly as a display frame would, and
+then asserts on the view model, on the controls and on the screenshot. The view model, the page
+and the bindings under test are the real ones.
+
+**Code.**
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/tests/Teleprompter.PlayTests/AppFixture.cs
+public sealed class AppFixture : SampleFixture<MainPage>
+{
+    // Time moves only when a test steps it, so a countdown or a pause can be checked to the frame.
+    public ManualFrameTicker Ticker { get; } = new();
+    public RecordingPrompterDisplay Display { get; } = new();
+
+    public MainViewModel Model => (MainViewModel)View.DataContext;
+    // ...
+
+    // The services are replaced at the application's DI boundary, before any view model exists.
+    protected override Application CreateApplication() => new App(services =>
+    {
+        services.AddSingleton<IFrameTicker>(Ticker);
+        services.AddSingleton<IPrompterDisplay>(Display);
+    });
+
+    protected override Task BeforeResetAsync()
+    {
+        Ticker.Stop();
+        Display.Clear();
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class ManualFrameTicker : IFrameTicker
+{
+    private Action<TimeSpan> _onFrame;
+
+    public bool IsRunning => _onFrame != null;
+
+    public void Start(Action<TimeSpan> onFrame) => _onFrame = onFrame;
+
+    public void Stop() => _onFrame = null;
+
+    // One frame of the given length, as CompositionTarget.Rendering would deliver it.
+    public void Step(TimeSpan elapsed) => _onFrame?.Invoke(elapsed);
+}
+```
+
+The tests step frames on the UI thread, never longer than the view model's cap unless that is
+what they are testing:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/tests/Teleprompter.PlayTests/ApplicationTests.cs
+// One frame of the given length (the view model caps a frame at MainViewModel.LongestFrame).
+private Task FrameAsync(double seconds) => Page.EvaluateAsync(() =>
+{
+    Fixture.Ticker.Step(TimeSpan.FromSeconds(seconds));
+    return true;
+});
+
+// Lets the given time pass in frames of at most a fifth of a second.
+private async Task StepAsync(double seconds)
+{
+    do
+    {
+        var frame = Math.Min(seconds, 0.2);
+        await FrameAsync(frame);
+        seconds -= frame;
+    }
+    while (seconds > 1e-9);
+}
+```
+
+And a countdown is checked on either side of the second it should last:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/tests/Teleprompter.PlayTests/ApplicationTests.cs
+[Fact]
+public async Task Countdown_hides_the_text_and_shows_each_number_for_a_second()
+{
+    await StartPrompterAsync("[Countdown:3]\nHello");
+
+    await Expect(Countdown).ToHaveTextAsync("3");
+    await Expect(Countdown).ToBeVisibleAsync();
+    (await Page.EvaluateAsync(() => Fixture.TextCanvas.Visibility)).Should().Be(Visibility.Collapsed);
+    // ...
+    await StepAsync(0.99);
+    await Expect(Countdown).ToHaveTextAsync("3");
+    await StepAsync(0.02);
+    await Expect(Countdown).ToHaveTextAsync("2");
+    await StepAsync(1);
+    await Expect(Countdown).ToHaveTextAsync("1");
+    // ...
+    await StepAsync(1);
+    await Expect(Countdown).ToBeHiddenAsync();
+    (await Page.EvaluateAsync(() => Fixture.TextCanvas.Visibility)).Should().Be(Visibility.Visible);
+    (await Page.EvaluateAsync(() => Fixture.Model.Phase)).Should().Be(PrompterPhase.Scrolling);
+}
+```
+
+**Where to look.**
+`Teleprompter/tests/Teleprompter.PlayTests/AppFixture.cs`
+`Teleprompter/tests/Teleprompter.PlayTests/ApplicationTests.cs`
+`Teleprompter/src/Teleprompter.Core/Services/IFrameTicker.cs`
+`Teleprompter/src/Teleprompter.UI/App.xaml.cs`
+
+**Related.**
+[Replace a service at the DI boundary before the view models are built](#replace-a-service-at-the-di-boundary-before-the-view-models-are-built)
+is the seam this uses;
+[Drive a per frame animation from the view model through a replaceable frame ticker](BLUEPRINTS-MVVM.md#drive-a-per-frame-animation-from-the-view-model-through-a-replaceable-frame-ticker)
+is the application side of it.
+
+**Sharp edges.**
+- Step the frame inside `Page.EvaluateAsync`. The frame handler sets bound properties and
+  raises the event the page moves the text from, which must happen on the UI thread, as a real
+  display frame would.
+- Keep each stepped frame within the view model's cap unless the cap is the thing under test;
+  a single long step is cut short and the test's arithmetic no longer matches what happened.
+  One test does step a long frame, to prove exactly that cut.
+- Stop the ticker in the fixture's reset. The callback belongs to the previous test's view
+  model; a ticker that kept it would let the next test drive a page that is gone.
+- A loop that steps until a phase is reached needs an upper bound and a clear failure, so a
+  phase that never arrives fails the test instead of hanging it.
+- Record the other head-supplied service too. A recording display that counts enters and exits
+  lets the same tests prove that the view model told the head when the screen appeared and left,
+  which is the part an Android device would act on.
+- Only the clock is fake. What the real ticker does with `CompositionTarget.Rendering` is not
+  exercised by these tests, which is why it is kept small enough to read.

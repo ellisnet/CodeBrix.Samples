@@ -22,7 +22,10 @@ posts to the UI thread, and learns from a task whether a browser took it.
 Reach for this file when a command needs something the view model
 cannot do for itself, when the same feature has to work across several UI
 stacks, or when a head with no windowing system must still start and explain
-what it cannot do.
+what it cannot do. The final recipe is a head's own contribution: an Android
+head that keeps the screen awake and hides the system bars while one screen
+shows, through a service interface it registers and the desktop heads leave to
+a do-nothing default.
 
 This file is one of the CodeBrix.Samples blueprints. The [index](BLUEPRINTS-Index.md)
 lists every recipe across all of the blueprint files and explains the
@@ -60,6 +63,7 @@ conventions the code blocks follow.
 - [Send the paint call back to the view model through the canvas bridge](#send-the-paint-call-back-to-the-view-model-through-the-canvas-bridge)
 - [Ask the page for dialogs so they keep the application's own styling](#ask-the-page-for-dialogs-so-they-keep-the-applications-own-styling)
 - [Open a link from the game engine thread with ExternalLinks and answer with a task](#open-a-link-from-the-game-engine-thread-with-externallinks-and-answer-with-a-task)
+- [Keep the screen awake and hide the system bars on Android through a head supplied service](#keep-the-screen-awake-and-hide-the-system-bars-on-android-through-a-head-supplied-service)
 
 ## Related blueprints
 
@@ -3463,3 +3467,199 @@ public async Task Open_refuses_anything_but_a_web_address(string url)
   into the on-screen "No browser was available." message.
 - The default opener, used when the application supplies none, logs the link and
   answers false, so the player sees the same message rather than nothing.
+
+### Keep the screen awake and hide the system bars on Android through a head supplied service
+
+**When you want this.** While one screen of the application is showing - a prompter, a
+presentation, a video, a game - a phone or tablet should not dim and lock, and the status and
+navigation bars should get out of the way. The desktop heads should leave their window exactly
+as it is, and the shared code must not reference Android.
+
+**The MVVM shape.** The Core library declares a two-method interface for what a head does to
+the display when the screen appears and when it goes, and a do-nothing implementation of it.
+The view model holds the do-nothing one in its field, replaces it with the registered one, and
+calls it from the commands that show and leave the screen. `App` registers the do-nothing
+implementation with `TryAddSingleton` after running the services callback it was constructed
+with. The Android head passes a callback from `MainApplication.CreateApp()` that registers its
+own implementation, which reaches the activity's window. The view model never learns which one
+it has.
+
+**Code.**
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.Core/Services/IPrompterDisplay.cs
+/// <summary>
+/// What a head does to the display while the prompter runs. On Android the head keeps the
+/// screen awake and hides the status and navigation bars; the desktop heads, whose prompter is an
+/// ordinary sizeable window, use <see cref="NullPrompterDisplay"/>.
+/// </summary>
+public interface IPrompterDisplay
+{
+    /// <summary>Called when the prompter view appears.</summary>
+    void EnterPrompter();
+
+    /// <summary>Called when the prompter view goes back to the editor.</summary>
+    void ExitPrompter();
+}
+```
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.Core/Services/NullPrompterDisplay.cs
+/// <summary>The desktop heads' <see cref="IPrompterDisplay"/>: the window is left as it is.</summary>
+public sealed class NullPrompterDisplay : IPrompterDisplay
+{
+    /// <inheritdoc />
+    public void EnterPrompter() { }
+
+    /// <inheritdoc />
+    public void ExitPrompter() { }
+}
+```
+
+The Android head registers its own before `App` adds the default:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.Android/MainApplication.cs
+[Application]
+public class MainApplication : CodeBrixApplication
+{
+    public MainApplication(IntPtr handle, JniHandleOwnership transfer)
+        : base(handle, transfer)
+    {
+        //The soft keyboard pans the window by default (SoftInputAdjust.Pan); the editor's text box fills
+        //  the page, so the page is laid out again above the keyboard instead and the caret stays in view
+        SoftInputAdjust = SoftInputAdjust.Resize;
+    }
+
+    //The only Android-specific service: keep the screen awake and hide the system bars while prompting
+    protected override Microsoft.UI.Xaml.Application CreateApp() =>
+        new App(services => services.AddSingleton<IPrompterDisplay, AndroidPrompterDisplay>());
+}
+```
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.UI/App.xaml.cs
+SimpleServiceResolver.CreateInstance(HostHelper.GetHost(), services =>
+{
+    //The head may have registered its own display behaviour (Android does) or a test its own clock
+    configureServices?.Invoke(services);
+
+    services.TryAddSingleton<IFrameTicker, CompositionTargetFrameTicker>();
+    services.TryAddSingleton<IPrompterDisplay, NullPrompterDisplay>();
+});
+```
+
+The Android implementation sets the keep-screen-on flag and hides the bars through the
+window's insets controller:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.Android/AndroidPrompterDisplay.cs
+internal sealed class AndroidPrompterDisplay : IPrompterDisplay
+{
+    private static bool _isPrompting;
+
+    /// <inheritdoc />
+    public void EnterPrompter()
+    {
+        _isPrompting = true;
+        Reapply(MainActivity.Current);
+    }
+
+    /// <inheritdoc />
+    public void ExitPrompter()
+    {
+        _isPrompting = false;
+        Reapply(MainActivity.Current);
+    }
+
+    /// <summary>Applies the prompter's display state to an activity's window.</summary>
+    internal static void Reapply(MainActivity activity)
+    {
+        var window = activity?.Window;
+        if (window == null) { return; }
+
+        var controller = window.InsetsController;
+
+        if (_isPrompting)
+        {
+            window.AddFlags(WindowManagerFlags.KeepScreenOn);
+            if (controller != null)
+            {
+                controller.SystemBarsBehavior = (int)WindowInsetsControllerBehavior.ShowTransientBarsBySwipe;
+                controller.Hide(WindowInsets.Type.SystemBars());
+            }
+        }
+        else
+        {
+            window.ClearFlags(WindowManagerFlags.KeepScreenOn);
+            controller?.Show(WindowInsets.Type.SystemBars());
+        }
+    }
+}
+```
+
+The activity keeps a reference to itself for the service and puts the state back when the
+application returns to the front:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.Android/MainActivity.cs
+/// <summary>The activity showing the window, for <see cref="AndroidPrompterDisplay"/>; null while there is none.</summary>
+internal static MainActivity Current { get; private set; }
+
+protected override void OnCreate(Bundle savedInstanceState)
+{
+    Current = this;
+    base.OnCreate(savedInstanceState);
+}
+
+protected override void OnResume()
+{
+    Current = this;
+    base.OnResume();
+
+    //Android shows the bars again when an app comes back to the front, so the prompter hides them again
+    AndroidPrompterDisplay.Reapply(this);
+}
+
+protected override void OnDestroy()
+{
+    if (ReferenceEquals(Current, this)) { Current = null; }
+    base.OnDestroy();
+}
+```
+
+The view model calls it from the commands that show and leave the screen, beside the frame
+ticker (see
+[Drive a per frame animation from the view model through a replaceable frame ticker](BLUEPRINTS-MVVM.md#drive-a-per-frame-animation-from-the-view-model-through-a-replaceable-frame-ticker)
+for `Start` and `Back`).
+
+**Where to look.**
+`Teleprompter/src/Teleprompter.Core/Services/IPrompterDisplay.cs` and
+`NullPrompterDisplay.cs` beside it
+`Teleprompter/src/Teleprompter.UI/App.xaml.cs`
+`Teleprompter/src/Teleprompter.Android/MainApplication.cs`,
+`AndroidPrompterDisplay.cs` and `MainActivity.cs`
+`Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs`
+
+**Related.**
+[Put a platform service behind an interface with a no-op default](#put-a-platform-service-behind-an-interface-with-a-no-op-default)
+is the null-object half of the same idea;
+[Add an Android head with a twin Android project beside Core](BLUEPRINTS-ProjectLayoutAndPackaging.md#add-an-android-head-with-a-twin-android-project-beside-core)
+is the head this lives in.
+
+**Sharp edges.**
+- Android shows the system bars again by itself when an application comes back to the front,
+  so hiding them once is not enough: re-apply the current state from the activity's
+  `OnResume`.
+- The service and the activity have different lifetimes. The activity can be recreated while
+  the singleton lives on, so the service keeps its state in a field and reaches whichever
+  activity is current, and every path tolerates there being none.
+- Clear the keep-screen-on flag and show the bars again when the screen is left. A flag left
+  set keeps the device awake on the editor too.
+- `ShowTransientBarsBySwipe` lets the user pull the bars into view for a moment with a swipe
+  from the edge, without the application having to put them back.
+- Register the head's implementation from the callback `App` is constructed with, and the
+  default with `TryAddSingleton` after that callback runs. The head's registration then wins
+  with nothing removed, and a head that registers nothing gets the do-nothing implementation.
+- The service's interface lives in Core and says what the screen needs, not how Android does
+  it. A desktop head that later wanted full screen would implement the same two methods.

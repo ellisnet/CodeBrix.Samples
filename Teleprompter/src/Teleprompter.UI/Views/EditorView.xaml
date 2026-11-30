@@ -1,0 +1,47 @@
+<UserControl
+    x:Class="Teleprompter.Views.EditorView"
+    xmlns:a="using:Microsoft.UI.Xaml.Automation"
+    xmlns="clr-namespace:Microsoft.UI.Xaml.Controls;assembly=CodeBrix.Platform.UI"
+    xmlns:d="clr-namespace:Microsoft.UI.Xaml.Data;assembly=CodeBrix.Platform.UI"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- The first view: paste the script, press Start -->
+    <Grid Padding="16" RowSpacing="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="Teleprompter" FontSize="22" FontWeight="SemiBold" />
+            <TextBlock TextWrapping="WrapWholeWords" Opacity="0.8"
+                       Text="Paste the text to scroll. Each directive goes on a line of its own: [Fontsize:1-10] and [Speed:1-10] change the text size and the scrolling speed from that line on; [Pause:seconds] stops the scrolling; [Countdown:seconds] counts down on a blank screen. Directives take effect as they reach the middle of the screen." />
+        </StackPanel>
+
+        <!-- Every directive problem Start found, one per line -->
+        <Border Grid.Row="1" Visibility="{d:Binding ErrorsVisibility}"
+                Background="#33C42B1C" BorderBrush="#C42B1C" BorderThickness="1" CornerRadius="4" Padding="10,8">
+            <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto">
+                <TextBlock Text="{d:Binding ErrorText}" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                           a:AutomationProperties.AutomationId="ErrorText" />
+            </ScrollViewer>
+        </Border>
+
+        <!-- VerticalContentAlignment="Top": the desktop heads start the text at the top anyway; the
+             current CodeBrix.Android packages centre a TextBox's text vertically unless told otherwise.
+             It can go once the app is on an Android release that starts it at the top. -->
+        <TextBox x:Name="ScriptBox" Grid.Row="2" VerticalContentAlignment="Top"
+                 Text="{d:Binding ScriptText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                 AcceptsReturn="True" TextWrapping="Wrap" IsSpellCheckEnabled="False"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 PlaceholderText="Paste your teleprompter text here"
+                 a:AutomationProperties.AutomationId="ScriptText"
+                 a:AutomationProperties.Name="Teleprompter text" />
+
+        <Button Grid.Row="3" Content="Start" Command="{d:Binding StartCommand}"
+                Style="{ThemeResource AccentButtonStyle}" MinWidth="140" HorizontalAlignment="Right"
+                a:AutomationProperties.AutomationId="Start" />
+    </Grid>
+</UserControl>

@@ -23,7 +23,9 @@ type, a page cursor that gives hand placement margins and page breaks, tracked
 capitals and justified copy typeset by hand, gradient stops blended to opaque
 because their alpha is ignored, a saved file that stores identity and looks the
 text up again, prose made deterministic by a seed the data itself produces, and
-a static table built lazily because field initializers run in order.
+a static table built lazily because field initializers run in order. The last
+recipe checks a script the user wrote in full, listing every problem with its
+line number before anything acts on it.
 
 This file is one of the CodeBrix.Samples blueprints. The [index](BLUEPRINTS-Index.md)
 lists every recipe across all of the blueprint files and explains the
@@ -87,6 +89,7 @@ conventions the code blocks follow.
 - [Save only identity and rehydrate the text from the data tables](#save-only-identity-and-rehydrate-the-text-from-the-data-tables)
 - [Make generated prose deterministic from a seed the data makes](#make-generated-prose-deterministic-from-a-seed-the-data-makes)
 - [Build a static data table lazily because field initializers run in order](#build-a-static-data-table-lazily-because-field-initializers-run-in-order)
+- [Parse a user written script and report every problem before acting on it](#parse-a-user-written-script-and-report-every-problem-before-acting-on-it)
 
 ## Related blueprints
 
@@ -5585,3 +5588,182 @@ than rebuilt at each call site.
   top - is the one thing both the page geometry and the generated prose
   silently assume, which is why it is asserted by name in the tests rather than
   left to the reader.
+
+### Parse a user written script and report every problem before acting on it
+
+**When you want this.** The user types or pastes input that carries instructions of its own -
+directives in a script, commands in a batch, settings in a block of text - and acting on a
+half-valid input would be worse than not acting at all. You want every problem found in one
+pass, each with its line number, before anything starts.
+
+**The MVVM shape.** A static parser in a UI-free library returns one result object holding
+everything it found: the parsed lines and a list of errors, each with its line number, the
+offending text and a one-sentence message. It never throws for bad input. The view model's
+command parses, and either shows the errors as one bound string with a computed visibility and
+stops, or clears them and goes on. The object that acts on the input refuses an invalid result
+in its constructor, so nothing downstream can start from one.
+
+**Code.**
+
+The parser keeps going after the first problem and classifies each line once:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/libs/Teleprompter.Script/Parsing/ScriptParser.cs
+public static ScriptParseResult Parse(string text)
+{
+    var lines = new List<ScriptLine>();
+    var errors = new List<ScriptError>();
+    var fontLevel = DefaultFontLevel;
+
+    var rawLines = (text ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+
+    //A trailing newline at the very end of the paste is not a blank line of its own
+    var count = rawLines.Length;
+    if (count > 1 && rawLines[count - 1].Length == 0) { count--; }
+
+    for (var i = 0; i < count; i++)
+    {
+        var lineNumber = i + 1;
+        var raw = rawLines[i];
+
+        switch (ClassifyLine(raw, out var directive, out var message))
+        {
+            case LineKind.Directive:
+                if (directive.Kind == DirectiveKind.Fontsize) { fontLevel = directive.Value; }
+                lines.Add(ScriptLine.ForDirective(lineNumber, directive, fontLevel));
+                break;
+
+            case LineKind.Error:
+                errors.Add(new ScriptError(lineNumber, raw.Trim(), message));
+                break;
+
+            default:
+                lines.Add(ScriptLine.ForText(lineNumber, raw.TrimEnd(), fontLevel));
+                break;
+        }
+    }
+
+    return new ScriptParseResult(lines, errors);
+}
+```
+
+The classification is written for a person in a hurry: white space and case do not matter, a
+known name with a bad value says what the value must be, and an unknown all-letter name with a
+colon is treated as a misspelt directive rather than shown:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/libs/Teleprompter.Script/Parsing/ScriptParser.cs
+var trimmed = raw.Trim();
+if (trimmed.Length < 2 || trimmed[0] != '[' || trimmed[^1] != ']') { return LineKind.Text; }
+
+var inner = RemoveWhiteSpace(trimmed.Substring(1, trimmed.Length - 2));
+var colon = inner.IndexOf(':');
+var name = colon < 0 ? inner : inner.Substring(0, colon);
+var known = TryGetKind(name, out var kind);
+
+if (colon < 0)
+{
+    //[Applause] is text; [Speed] is a directive with its value left out
+    if (!known) { return LineKind.Text; }
+
+    message = $"{kind} needs a value, for example {Example(kind)}.";
+    return LineKind.Error;
+}
+
+if (!known)
+{
+    //[Speeed:5] is a directive spelt wrongly; [Scene2:TheKitchen] (a name with digits) is text
+    if (!IsAllLetters(name)) { return LineKind.Text; }
+
+    message = $"\"{name}\" is not a directive; the directives are Fontsize, Speed, Pause and Countdown.";
+    return LineKind.Error;
+}
+```
+
+Each error writes the sentence the user sees:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/libs/Teleprompter.Script/Parsing/ScriptError.cs
+/// <summary>The error as the editor shows it, for example <c>Line 12: [Speed:14]: Speed must be a whole number from 1 to 10.</c></summary>
+public override string ToString() => $"Line {LineNumber}: {LineText}: {Message}";
+```
+
+The command shows every problem at once, or goes on:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs
+/// <summary>The directive problems Start found, one per line under <see cref="ErrorHeading"/>; empty when there are none.</summary>
+[AffectsProperties(nameof(ErrorsVisibility))]
+public string ErrorText
+{
+    get;
+    private set => SetProperty(ref field, value ?? string.Empty);
+} = string.Empty;
+// ...
+/// <summary>Shows the error list only when there is something in it.</summary>
+public Visibility ErrorsVisibility => ErrorText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+// ...
+private void Start()
+{
+    var script = ScriptParser.Parse(ScriptText);
+    Errors = script.Errors;
+    NotifyPropertyChanged(nameof(Errors));
+
+    if (!script.IsValid)
+    {
+        _log.LogInformation("Start refused: {Count} directive problem(s).", script.Errors.Count);
+        ErrorText = ErrorHeading + Environment.NewLine +
+            string.Join(Environment.NewLine, script.Errors.Select(error => error.ToString()));
+        return;
+    }
+
+    ErrorText = string.Empty;
+    Timeline = new PrompterTimeline(script);
+    // ...
+}
+```
+
+```xml
+<!-- From CodeBrix.Samples/Teleprompter/src/Teleprompter.UI/Views/EditorView.xaml -->
+<!-- Every directive problem Start found, one per line -->
+<Border Grid.Row="1" Visibility="{d:Binding ErrorsVisibility}"
+        Background="#33C42B1C" BorderBrush="#C42B1C" BorderThickness="1" CornerRadius="4" Padding="10,8">
+    <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto">
+        <TextBlock Text="{d:Binding ErrorText}" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                   a:AutomationProperties.AutomationId="ErrorText" />
+    </ScrollViewer>
+</Border>
+```
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/libs/Teleprompter.Script/Playback/PrompterTimeline.cs
+public PrompterTimeline(ScriptParseResult script)
+{
+    ArgumentNullException.ThrowIfNull(script);
+    if (!script.IsValid) { throw new ArgumentException("A script with errors cannot be played.", nameof(script)); }
+    // ...
+}
+```
+
+**Where to look.**
+`Teleprompter/src/libs/Teleprompter.Script/Parsing/ScriptParser.cs`, with
+`ScriptParseResult.cs`, `ScriptLine.cs`, `ScriptDirective.cs` and `ScriptError.cs` beside it
+`Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs`
+`Teleprompter/src/Teleprompter.UI/Views/EditorView.xaml`
+`Teleprompter/tests/libs/Teleprompter.Script.Tests/ScriptParserTests.cs`
+
+**Sharp edges.**
+- Collect, do not throw. A parser that stops at the first bad line makes the user fix one
+  problem per attempt; a result with an error list lets them fix them all at once.
+- Decide deliberately where the line between "a mistake" and "ordinary text" falls. Here an
+  unknown name made only of letters and followed by a colon is an error, which catches a
+  misspelt directive before it reaches the screen, and anything else in brackets is text - so
+  `[Applause]` and `[Scene 2: The Kitchen]` are shown, and the tests pin both sides of the line.
+- Normalize line endings before splitting, so a paste from any operating system numbers its
+  lines the same way, and drop the one empty string a trailing newline produces.
+- Report the line number the user sees, counted from one, and the line trimmed, so the message
+  can be matched against the text box at a glance.
+- Accept digits only for numbers, with an invariant culture, so a sign, a decimal point or a
+  thousands separator is an error rather than a value that depends on the machine's locale.
+- Make the consumer refuse an invalid result. The view model never constructs the timeline from
+  a script with errors, and the constructor's guard keeps it that way if another caller forgets.

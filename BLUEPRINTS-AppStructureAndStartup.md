@@ -447,7 +447,10 @@ sentence in the comment saying that a size the user left behind still wins),
 (`ApplicationView.PreferredLaunchViewSize` set unconditionally on every launch,
 with a comment explaining that the platform remembers it in its own settings file
 and that writing it every time keeps that file in step with the source rather
-than letting an old value linger)
+than letting an old value linger),
+`Teleprompter/src/Teleprompter.UI/App.xaml.cs` (the same unconditional assignment from two
+named constants, and no minimum size set: the prompter lays its text out again for whatever
+size the window is given)
 
 **Sharp edges.**
 - It has to be the constructor, not `OnLaunched`. The `Window` constructor creates

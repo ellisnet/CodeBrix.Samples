@@ -1,0 +1,35 @@
+THIRD-PARTY NOTICES
+===================
+
+This file documents third-party content that is bundled with, or used at run
+time by, the Teleprompter sample application, together with the licenses
+under which that content is provided.
+
+Nothing third-party is bundled in this folder. The application ships no fonts,
+images, models, data files, media or vendored source: every file here is
+either a project file or C# and XAML written for this application.
+
+Third-party CODE dependencies are consumed as NuGet packages. Each package
+carries its own license and third-party notices in its own repository/package
+(the CodeBrix.* packages ship their own THIRD-PARTY-NOTICES.txt), so those are
+not reproduced here. That includes the font package that supplies the
+application's text font, Roboto, and its Noto Sans script fallbacks; no font
+file is committed here.
+
+------------------------------------------------------------------------
+Android head  (src/Teleprompter.Android)
+------------------------------------------------------------------------
+The Android head contains no third-party files of its own. Everything its
+build brings into the Android application package arrives as NuGet packages,
+the CodeBrix.Android package among them, and each of those carries its own
+license and notices; they are not reproduced here.
+
+------------------------------------------------------------------------
+User content (entered at run time)
+------------------------------------------------------------------------
+The application shows the text a user pastes or types into it. That text
+belongs to the user; it is kept only in memory while the application runs,
+is never written to disk, and nothing of it is redistributed as part of this
+repository.
+
+No further third-party attribution notices apply to this sample.

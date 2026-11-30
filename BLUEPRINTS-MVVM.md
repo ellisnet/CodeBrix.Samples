@@ -31,6 +31,11 @@ opened over a game canvas through a bridge the view model implements. Reach for 
 you are deciding what belongs on a view model
 rather than in a page, or when bound state has to survive background work, a
 slow service, or a user clicking faster than the application can answer.
+The last three are about an animation the view model drives frame by frame: a
+frame ticker behind an interface that a test can replace, the one value that
+changes every frame announced through a plain event instead of a property
+change, and the rules of playback kept in a state machine that has no clock and
+no controls in it.
 
 This file is one of the CodeBrix.Samples blueprints. The [index](BLUEPRINTS-Index.md)
 lists every recipe across all of the blueprint files and explains the
@@ -108,6 +113,9 @@ conventions the code blocks follow.
 - [Compose the document before asking where to save it](#compose-the-document-before-asking-where-to-save-it)
 - [Build a game host's seams in the view model and close the application from its quit event](#build-a-game-hosts-seams-in-the-view-model-and-close-the-application-from-its-quit-event)
 - [Open a newspaper-style inspector over a game canvas through a bridge the view model implements](#open-a-newspaper-style-inspector-over-a-game-canvas-through-a-bridge-the-view-model-implements)
+- [Drive a per frame animation from the view model through a replaceable frame ticker](#drive-a-per-frame-animation-from-the-view-model-through-a-replaceable-frame-ticker)
+- [Announce a value that changes every frame through a plain event](#announce-a-value-that-changes-every-frame-through-a-plain-event)
+- [Keep a playback timeline in a UI free state machine fed by layout and elapsed time](#keep-a-playback-timeline-in-a-ui-free-state-machine-fed-by-layout-and-elapsed-time)
 
 ## Related blueprints
 
@@ -6976,6 +6984,13 @@ public App(Action<IServiceCollection> configureServices)
 `InannaOctaquetra/src/InannaOctaquetra.UI/App.xaml.cs` and
 `src/InannaOctaquetra.UI/Views/MainPage.xaml`
 
+**Also shown by.**
+`Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs` and
+`src/Teleprompter.UI/App.xaml.cs` (the frame ticker and the display service declared with
+their default implementations, replaced by `GetService<T>() ?? _field`; `App` runs the
+caller's callback first and then registers both defaults with `TryAddSingleton`, so a head or
+a test that registered its own keeps it)
+
 **Sharp edges.**
 - The default instance has to be a real implementation, not a stub that throws. A
   designer that constructs the view model will call into it the moment a bound
@@ -7385,3 +7400,498 @@ newspaper `Border`) and `MainPage.xaml.cs` (the slide and the pointer)
 covers the other seams a view model hands a game host;
 [Assign every bridge through the interface that declares it](BLUEPRINTS-PlatformServices.md#assign-every-bridge-through-the-interface-that-declares-it)
 covers the page side.
+
+### Drive a per frame animation from the view model through a replaceable frame ticker
+
+**When you want this.** Something on screen has to move smoothly once per display frame -
+scrolling text, a gauge sweeping, a progress ring that is really a timeline - and the
+decision about where it is belongs to the view model, not to the page. You also want a test
+to be able to drive the same animation without real time passing.
+
+**The MVVM shape.** The Core library declares a small interface, `IFrameTicker`: start
+calling back once per frame with the time since the last one, and stop. Its default
+implementation listens to `CompositionTarget.Rendering` and measures the time with a
+`Stopwatch`. `App` registers that default with `TryAddSingleton`, so a head or a test that
+registered its own first keeps it. The view model holds the ticker in a field initialized to
+the default, asks the container for the registered one, starts it from a command and stops it
+from another, from `Dispose`, and when the animation has nothing left to do. Its frame
+handler is a public method, so the frame that moves the state can come from the real display
+or from a test.
+
+**Code.**
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.Core/Services/IFrameTicker.cs
+/// <summary>
+/// Calls back once per display frame with the time since the previous frame. The view model
+/// drives playback from it; the tests replace it with one they step by hand.
+/// </summary>
+public interface IFrameTicker
+{
+    /// <summary>Whether the ticker is calling back.</summary>
+    bool IsRunning { get; }
+
+    /// <summary>Starts calling back once per frame (the first call reports no elapsed time).</summary>
+    /// <param name="onFrame">Called on the UI thread with the time since the previous frame.</param>
+    void Start(Action<TimeSpan> onFrame);
+
+    /// <summary>Stops calling back. Safe to call when not running.</summary>
+    void Stop();
+}
+```
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.Core/Services/CompositionTargetFrameTicker.cs
+/// <summary>
+/// The frame ticker every head uses: <see cref="CompositionTarget.Rendering"/>, which the platform
+/// raises once per display frame only while something subscribes, so a stopped prompter costs no frames.
+/// </summary>
+public sealed class CompositionTargetFrameTicker : IFrameTicker
+{
+    private readonly Stopwatch _clock = new();
+    private Action<TimeSpan> _onFrame;
+    private TimeSpan _last;
+
+    /// <inheritdoc />
+    public bool IsRunning => _onFrame != null;
+
+    /// <inheritdoc />
+    public void Start(Action<TimeSpan> onFrame)
+    {
+        ArgumentNullException.ThrowIfNull(onFrame);
+
+        Stop();
+        _onFrame = onFrame;
+        _clock.Restart();
+        _last = TimeSpan.Zero;
+        CompositionTarget.Rendering += OnRendering;
+    }
+
+    /// <inheritdoc />
+    public void Stop()
+    {
+        if (_onFrame == null) { return; }
+
+        CompositionTarget.Rendering -= OnRendering;
+        _onFrame = null;
+        _clock.Stop();
+    }
+
+    private void OnRendering(object sender, object args)
+    {
+        var now = _clock.Elapsed;
+        var elapsed = now - _last;
+        _last = now;
+        _onFrame?.Invoke(elapsed);
+    }
+}
+```
+
+The defaults go in after whatever the head or test registered:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.UI/App.xaml.cs
+SimpleServiceResolver.CreateInstance(HostHelper.GetHost(), services =>
+{
+    //The head may have registered its own display behaviour (Android does) or a test its own clock
+    configureServices?.Invoke(services);
+
+    services.TryAddSingleton<IFrameTicker, CompositionTargetFrameTicker>();
+    services.TryAddSingleton<IPrompterDisplay, NullPrompterDisplay>();
+});
+SimpleViewModel.SetIsDesignMode(false);
+```
+
+The view model owns when the ticker runs and caps the step one frame may take:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs
+/// <summary>The longest step one frame may take; a stall (a window drag, the app in the background) is not caught up in one jump.</summary>
+public static readonly TimeSpan LongestFrame = TimeSpan.FromMilliseconds(250);
+// ...
+private readonly IFrameTicker _ticker = new CompositionTargetFrameTicker();
+// ...
+public MainViewModel()
+{
+    if (IsDesignMode(true)) { return; } //Leave as the first line of constructor
+    // ...
+    _ticker = GetService<IFrameTicker>() ?? _ticker;
+    _display = GetService<IPrompterDisplay>() ?? _display;
+}
+// ...
+private void Start()
+{
+    // ...
+    ErrorText = string.Empty;
+    Timeline = new PrompterTimeline(script);
+    ApplyTimeline();
+    IsPrompting = true;
+
+    _display.EnterPrompter();
+    _ticker.Start(OnFrame);
+    // ...
+}
+
+private void Back()
+{
+    _ticker.Stop();
+    _display.ExitPrompter();
+
+    IsPrompting = false;
+    Timeline = null;
+    ApplyTimeline();
+}
+// ...
+/// <summary>Moves playback on by one frame (the frame ticker calls it; so can a test).</summary>
+public void OnFrame(TimeSpan elapsed)
+{
+    if (Timeline == null) { return; }
+
+    Timeline.Advance(elapsed > LongestFrame ? LongestFrame : elapsed);
+    ApplyTimeline();
+
+    //A finished prompter stays black and needs no more frames
+    if (Timeline.Phase == PrompterPhase.Finished) { _ticker.Stop(); }
+}
+// ...
+/// <summary>Stops the frame ticker.</summary>
+protected override void Dispose(bool disposing)
+{
+    if (disposing) { _ticker.Stop(); }
+
+    base.Dispose(disposing);
+}
+```
+
+**Where to look.**
+`Teleprompter/src/Teleprompter.Core/Services/IFrameTicker.cs` and
+`CompositionTargetFrameTicker.cs` beside it
+`Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs`
+`Teleprompter/src/Teleprompter.UI/App.xaml.cs`
+
+**Related.**
+[Keep a playback timeline in a UI free state machine fed by layout and elapsed time](#keep-a-playback-timeline-in-a-ui-free-state-machine-fed-by-layout-and-elapsed-time)
+is what each frame advances;
+[Announce a value that changes every frame through a plain event](#announce-a-value-that-changes-every-frame-through-a-plain-event)
+is how the page hears about it; and
+[Step a hand driven frame ticker so a PlayTest checks timing to the frame](BLUEPRINTS-Testing.md#step-a-hand-driven-frame-ticker-so-a-playtest-checks-timing-to-the-frame)
+is the test side of the same seam.
+
+**Sharp edges.**
+- Unsubscribe from `CompositionTarget.Rendering` whenever nothing is moving. The platform
+  raises it only while something listens, so a ticker that stops when the animation stops -
+  including when it finishes by itself - costs nothing while the page sits still.
+- Move by measured time, not by frame count. Display rates differ between machines and drop
+  under load, so the callback carries the elapsed time and the model advances by it.
+- Cap the step. A window being dragged or an application sent to the background delivers one
+  very long frame when it comes back; without a cap the animation jumps to where it would have
+  been instead of carrying on from where the user last saw it.
+- `CompositionTarget.Rendering` is raised on the UI thread, so the frame handler sets bound
+  properties directly with no `InvokeOnMainThread`.
+- Register the defaults with `TryAddSingleton` after the caller's callback has run. A head or a
+  test that registered its own ticker first keeps it, and nothing has to be removed.
+- Stop the ticker in `Dispose` as well as in the command that ends the animation; a view model
+  disposed mid-animation would otherwise leave a handler on a static event.
+
+### Announce a value that changes every frame through a plain event
+
+**When you want this.** One value the page applies - an offset, an angle, a scroll position -
+changes on every frame of an animation, and only the page's own code-behind consumes it. A
+binding would work, but it would push a property-change notification through every listener
+on every frame for a value nothing else watches.
+
+**The MVVM shape.** The view model keeps the value as a plain read-only property and raises an
+ordinary `EventHandler` after each frame and each layout. The page subscribes to that event
+beside `PropertyChanged`, using the same wire-once, unwire-on-unload pair, reads the property and
+applies it to one render transform. Everything that changes rarely stays an ordinary bound
+property.
+
+**Code.**
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs
+/// <summary>
+/// Where the top of the text goes, in pixels from the top of the prompter. It changes every frame,
+/// so it is announced through <see cref="FrameAdvanced"/> rather than a property-change notification.
+/// </summary>
+public double ContentTop { get; private set; }
+
+/// <summary>Raised after every frame and every layout, when <see cref="ContentTop"/> may have moved.</summary>
+public event EventHandler FrameAdvanced;
+// ...
+private void ApplyTimeline()
+{
+    var timeline = Timeline;
+
+    Phase = timeline?.Phase ?? PrompterPhase.WaitingForLayout;
+    TextVisibility = timeline == null || timeline.IsTextVisible ? Visibility.Visible : Visibility.Collapsed;
+    CountdownText = timeline?.CountdownNumber > 0 ? timeline.CountdownNumber.ToString() : string.Empty;
+
+    //Before the first layout the text waits below the bottom edge
+    ContentTop = timeline == null || timeline.Phase == PrompterPhase.WaitingForLayout ? double.MaxValue / 4 : timeline.ContentTop;
+    FrameAdvanced?.Invoke(this, EventArgs.Empty);
+}
+```
+
+The view moves the text with a render transform, so a frame asks for no new layout:
+
+```xml
+<!-- From CodeBrix.Samples/Teleprompter/src/Teleprompter.UI/Views/PrompterView.xaml -->
+<Canvas x:Name="TextCanvas" Visibility="{d:Binding TextVisibility}">
+    <StackPanel x:Name="TextPanel" a:AutomationProperties.AutomationId="PrompterText">
+        <StackPanel.RenderTransform>
+            <m:TranslateTransform x:Name="TextShift" />
+        </StackPanel.RenderTransform>
+    </StackPanel>
+</Canvas>
+```
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.UI/Views/PrompterView.xaml.cs
+private void WireViewModel()
+{
+    var viewModel = ViewModel;
+    if (ReferenceEquals(viewModel, _wiredViewModel)) { return; }
+
+    UnwireViewModel();
+    if (viewModel == null) { return; }
+
+    _wiredViewModel = viewModel;
+    _wiredViewModel.PropertyChanged += OnViewModelPropertyChanged;
+    _wiredViewModel.FrameAdvanced += OnFrameAdvanced;
+    Build();
+}
+
+private void UnwireViewModel()
+{
+    if (_wiredViewModel == null) { return; }
+
+    _wiredViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+    _wiredViewModel.FrameAdvanced -= OnFrameAdvanced;
+    _wiredViewModel = null;
+}
+// ...
+private void ApplyPosition()
+{
+    var viewModel = ViewModel;
+    if (viewModel == null) { return; }
+
+    //Before the first layout the text waits off screen, below the bottom edge
+    TextShift.Y = Math.Min(viewModel.ContentTop, Math.Max(Surface.ActualHeight, 1) * 4);
+}
+```
+
+**Where to look.**
+`Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs`
+`Teleprompter/src/Teleprompter.UI/Views/PrompterView.xaml` and `PrompterView.xaml.cs`
+
+**Related.**
+[Signal a non property model change to the view with a version counter](#signal-a-non-property-model-change-to-the-view-with-a-version-counter)
+is the bound-property answer for a change that happens now and then rather than on every frame;
+[Subscribe to a view model once and unsubscribe when the page unloads](BLUEPRINTS-ViewsAndControls.md#subscribe-to-a-view-model-once-and-unsubscribe-when-the-page-unloads)
+is the wiring the event shares with `PropertyChanged`.
+
+**Sharp edges.**
+- Raise the event after a layout as well as after a frame. A resize moves the text without a
+  frame having passed, and a finished animation has stopped its ticker and has no frames at
+  all.
+- Unwire the event with the property-change handler. A plain event on a long-lived view model
+  keeps the view it points at alive just as a property-change subscription does.
+- Use a render transform for the per-frame value. Moving an element by changing a layout
+  property would run a measure and arrange pass on every frame.
+- A "not yet placed" value far off screen is a convenient sentinel in the view model, but clamp
+  it before it reaches the transform, so the view never applies a coordinate no renderer
+  expects.
+
+### Keep a playback timeline in a UI free state machine fed by layout and elapsed time
+
+**When you want this.** An animation has rules - things that happen when a marker reaches a
+point on screen, holds, countdowns, a speed that changes part way - and you want those rules
+in one place you can test with numbers, while the page supplies the measurements only it can
+take and a frame source supplies the time.
+
+**The MVVM shape.** A library class with no UI types and no clock holds the whole state:
+the phase, the offset, the levels in force and the next marker. It takes the layout through
+one method and elapsed time through another, and exposes everything the screen needs as plain
+properties. The view model creates it from the validated input, forwards the page's layout and
+each frame to it, and copies the result into its bound properties. Neither the page nor the
+view model contains a rule.
+
+**Code.**
+
+The class says what it does and does not know:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/libs/Teleprompter.Script/Playback/PrompterTimeline.cs
+/// <summary>
+/// The playback of one valid script: how far the text has scrolled, and the Pause, Countdown,
+/// Speed and Fontsize directives taking effect as their lines reach the middle of the screen.
+/// </summary>
+/// <remarks>
+/// The timeline knows nothing about controls or clocks. The page lays the text out and reports,
+/// through <see cref="SetLayout"/>, how tall the screen and the text are and where each directive
+/// line sits; a frame source then calls <see cref="Advance"/> with the time since the last frame.
+/// <para>
+/// Scrolling starts with the first line just below the bottom edge. A directive takes effect
+/// when its position in the text reaches a horizontal line across the middle of the screen,
+/// except the directives above the first visible line, which take effect at once when playback
+/// starts (so a script that opens with <c>[Countdown:5]</c> counts down straight away). Directives
+/// on consecutive lines take effect one after the other, in order: a Pause or Countdown runs to
+/// its end before the next directive is looked at.
+/// </para>
+/// </remarks>
+public sealed class PrompterTimeline
+```
+
+`Advance` spends exactly the time it is given, so a long frame stops at a marker rather than
+overshooting it and carries the remainder into whatever the marker started:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/libs/Teleprompter.Script/Playback/PrompterTimeline.cs
+public void Advance(TimeSpan elapsed)
+{
+    var remaining = Math.Max(0, elapsed.TotalSeconds);
+
+    while (true)
+    {
+        switch (Phase)
+        {
+            case PrompterPhase.Scrolling:
+                if (_nextMarker < _markers.Length && Offset >= TriggerOffset(_nextMarker) - 1e-9)
+                {
+                    Reach(_markers[_nextMarker++].Directive);
+                    continue;
+                }
+
+                if (Offset >= EndOffset - 1e-9)
+                {
+                    Offset = EndOffset;
+                    Phase = PrompterPhase.Finished;
+                    return;
+                }
+
+                if (remaining <= 0) { return; }
+
+                var stop = _nextMarker < _markers.Length ? Math.Min(TriggerOffset(_nextMarker), EndOffset) : EndOffset;
+                var speed = PixelsPerSecond;
+                var secondsToStop = (stop - Offset) / speed;
+
+                if (secondsToStop <= remaining)
+                {
+                    Offset = stop;
+                    remaining -= secondsToStop;
+                }
+                else
+                {
+                    Offset += speed * remaining;
+                    remaining = 0;
+                }
+                continue;
+
+            case PrompterPhase.Paused:
+                if (remaining <= 0) { return; }
+                if (_pauseRemaining <= remaining)
+                {
+                    remaining -= _pauseRemaining;
+                    _pauseRemaining = 0;
+                    Phase = PrompterPhase.Scrolling;
+                }
+                else
+                {
+                    _pauseRemaining -= remaining;
+                    remaining = 0;
+                }
+                continue;
+            // ... the Countdown case is the same shape as Paused
+
+            default:
+                //Waiting for a layout, or finished
+                return;
+        }
+    }
+}
+```
+
+A marker's trigger point is where it meets the middle line, except for the markers with no
+visible text above them:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/libs/Teleprompter.Script/Playback/PrompterTimeline.cs
+public double TriggerOffset(int markerIndex) => _isLeading[markerIndex]
+    ? 0
+    : _markerTops[markerIndex] + ViewportHeight / 2;
+```
+
+A second layout - after a resize - keeps the reader's place:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/libs/Teleprompter.Script/Playback/PrompterTimeline.cs
+//Keep the same point of the text on the middle line; before the text reaches the middle,
+//  keep the same share of the screen scrolled
+var oldMiddle = oldOffset - oldViewport / 2;
+Offset = oldMiddle > 0 && oldContent > 0
+    ? Math.Min(oldMiddle / oldContent, 1) * ContentHeight + ViewportHeight / 2
+    : oldViewport > 0 ? oldOffset * ViewportHeight / oldViewport : 0;
+Offset = Math.Clamp(Offset, 0, EndOffset);
+```
+
+The view model only forwards:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs
+public void SetLayout(double viewportHeight, double contentHeight, IReadOnlyList<double> markerTops)
+{
+    if (Timeline == null) { return; }
+
+    Timeline.SetLayout(viewportHeight, contentHeight, markerTops);
+    ApplyTimeline();
+}
+```
+
+And the rules are tested with plain numbers, no window and no clock:
+
+```csharp
+// From CodeBrix.Samples/Teleprompter/tests/libs/Teleprompter.Script.Tests/PrompterTimelineTests.cs
+[Fact]
+public void one_long_frame_crosses_a_marker_exactly()
+{
+    //Arrange
+    var timeline = Start("One\n[Pause:3]\nTwo");
+    var trigger = timeline.TriggerOffset(0);
+    var secondsToTrigger = trigger / timeline.PixelsPerSecond;
+
+    //Act
+    Run(timeline, secondsToTrigger + 1);
+
+    //Assert
+    timeline.Phase.Should().Be(PrompterPhase.Paused);
+    timeline.Offset.Should().BeApproximately(trigger, 1e-9);
+    timeline.PauseSecondsRemaining.Should().BeApproximately(2, 1e-6);
+}
+```
+
+**Where to look.**
+`Teleprompter/src/libs/Teleprompter.Script/Playback/PrompterTimeline.cs` and
+`PrompterPhase.cs` beside it
+`Teleprompter/src/Teleprompter.Core/ViewModels/MainViewModel.cs`
+`Teleprompter/tests/libs/Teleprompter.Script.Tests/PrompterTimelineTests.cs`
+
+**Related.**
+[Keep view model rules in a plain class so they can be tested](BLUEPRINTS-Testing.md#keep-view-model-rules-in-a-plain-class-so-they-can-be-tested)
+is the general case;
+[Measure laid out text synchronously and report where marker lines land](BLUEPRINTS-ViewsAndControls.md#measure-laid-out-text-synchronously-and-report-where-marker-lines-land)
+is where the layout comes from.
+
+**Sharp edges.**
+- Spend the elapsed time in a loop, not once per call. A frame that crosses a marker, finishes
+  a pause and starts scrolling again has to do all three, or the result depends on the frame
+  rate.
+- The trigger and end comparisons allow a tiny tolerance, so an offset computed to land
+  exactly on a marker counts as having reached it.
+- Decide which markers are "leading" from the input, once, in the constructor: blank lines do
+  not count as visible text, so a directive under a few blank lines still takes effect at once.
+- Give the state machine a phase that waits for the first layout. The page cannot measure
+  anything until the view has a size, and a timeline that started scrolling before then would
+  scroll a text of no height.
+- Validate the input before constructing the state machine, and make the constructor refuse
+  input that is not valid, so playback can never start from a script with errors.

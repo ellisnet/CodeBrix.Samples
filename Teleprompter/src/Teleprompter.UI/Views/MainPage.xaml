@@ -1,0 +1,20 @@
+<Page
+    x:Class="Teleprompter.Views.MainPage"
+    xmlns="clr-namespace:Microsoft.UI.Xaml.Controls;assembly=CodeBrix.Platform.UI"
+    xmlns:d="clr-namespace:Microsoft.UI.Xaml.Data;assembly=CodeBrix.Platform.UI"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="clr-namespace:Teleprompter.ViewModels;assembly=Teleprompter.Core"
+    xmlns:local="using:Teleprompter.Views"
+    FontFamily="{StaticResource RobotoFont}"
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+
+    <Page.DataContext>
+        <vm:MainViewModel />
+    </Page.DataContext>
+
+    <!-- The two views share the page's view model; it shows one or the other -->
+    <Grid>
+        <local:EditorView x:Name="Editor" Visibility="{d:Binding EditorVisibility}" />
+        <local:PrompterView x:Name="Prompter" Visibility="{d:Binding PrompterVisibility}" />
+    </Grid>
+</Page>

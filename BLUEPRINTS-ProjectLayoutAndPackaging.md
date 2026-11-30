@@ -372,6 +372,11 @@ in the twin)
 `JustBetweenUs`, `PainDiagram`, `WikipediaPublisher` (the head and the twins
 added to the `.WithAndroid.slnx` and to every platform-specific solution file
 the application has)
+`Teleprompter/src/Teleprompter.Android/MainApplication.cs` (`CreateApp()` passes `App` a
+services callback that registers the head's one service of its own, and the constructor sets
+`SoftInputAdjust` to `Resize` so a page-filling text box is laid out again above the soft
+keyboard; see
+[Keep the screen awake and hide the system bars on Android through a head supplied service](BLUEPRINTS-PlatformServices.md#keep-the-screen-awake-and-hide-the-system-bars-on-android-through-a-head-supplied-service))
 
 **Sharp edges.**
 - A folder that holds both `X.csproj` and `X.Android.csproj` makes a bare
