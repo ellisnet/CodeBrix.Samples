@@ -9,7 +9,7 @@
   <ItemGroup>
     <!-- Exercise the WebView add-in together with the preview head. -->
     <PackageReference Include="CodeBrix.Platform.WebView.ApacheLicenseForever" Version="1.0.291.1177" />
-    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.248.1071" />
+    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
     <ProjectReference Include="../../CodeBrixPlatform/WikipediaPublisher.Core/WikipediaPublisher.Core.csproj" />
   </ItemGroup>
 </Project>

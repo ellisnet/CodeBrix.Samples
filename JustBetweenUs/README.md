@@ -147,10 +147,10 @@ The CodeBrix.Platform Android head, also under `CodeBrixPlatform/`:
 | --- | --- |
 | `JustBetweenUs.Android` | Android phones, tablets and Android laptops |
 
-It targets `net10.0-android36.1`, builds on any of the three operating systems,
+It targets `net11.0-android37.1`, builds on any of the three operating systems,
 and runs on Android 13 (API level 33) and later. It imports the same shared UI
 project as the six Skia heads and references `JustBetweenUs.Core.Android`, the
-`net10.0-android36.1` twin of the Core project they reference, and installs
+`net11.0-android37.1` twin of the Core project they reference, and installs
 beside the MAUI head on the same device, because the two have different Android
 package names. The page was laid out for a desktop window: on a tablet or an Android
 laptop it fits as it is, while on a phone held upright the top row is wider than the
@@ -214,7 +214,7 @@ dotnet build JustBetweenUs/CodeBrixPlatform/JustBetweenUs.Android/JustBetweenUs.
 ```
 
 A Release build is trimmed and produces an installable `.apk` under
-`CodeBrixPlatform/JustBetweenUs.Android/bin/Release/net10.0-android36.1/`. A Debug
+`CodeBrixPlatform/JustBetweenUs.Android/bin/Release/net11.0-android37.1/`. A Debug
 build installs with fast deployment, so install it with the `Install` target rather
 than copying its `.apk` to the device. The Android package name is
 `com.codebrix.samples.justbetweenus`.
@@ -262,7 +262,7 @@ JustBetweenUs/
                                         the embedded assets, and Controls/
       JustBetweenUs.Core.csproj       net10.0 build, CodeBrix.Platform packages, for the Skia heads
       JustBetweenUs.Core.Android.csproj
-                                      net10.0-android36.1 twin, CodeBrix.Android packages, for the
+                                      net11.0-android37.1 twin, CodeBrix.Android packages, for the
                                         Android head; builds into obj.android/ and bin.android/
     JustBetweenUs.Win32Skia/          Head: Program.cs plus one runtime package
     JustBetweenUs.WinWpfSkia/         Head: Program.cs plus one runtime package; forces software rendering
@@ -312,7 +312,7 @@ logical names, into the WinUI head; the WPF and MAUI heads use none of them.
 Core is two project files in one folder. `JustBetweenUs.Core.csproj` targets
 `net10.0`, references the CodeBrix.Platform packages and add-ins and serves the six
 Skia heads and the PlayTests; `JustBetweenUs.Core.Android.csproj` targets
-`net10.0-android36.1`, references their CodeBrix.Android counterparts and serves the
+`net11.0-android37.1`, references their CodeBrix.Android counterparts and serves the
 Android head. The twin compiles the same linked source and controls, embeds the same
 assets, keeps the same assembly name and root namespace, and uses its own
 `obj.android/` and `bin.android/` folders so the two builds never share output. `JustBetweenUs.Encryption` references no UI

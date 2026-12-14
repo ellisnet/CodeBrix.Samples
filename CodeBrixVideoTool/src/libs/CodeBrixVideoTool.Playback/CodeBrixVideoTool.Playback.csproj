@@ -21,7 +21,7 @@
          start-up. Nothing plays without Dav1d; Opus is needed for WebM, MKV and Mode 1 (Mode 2
          carries Vorbis, which the core decodes itself). -->
     <PackageReference Include="CodeBrix.VideoPlayback.Dav1d.BsdLicenseForever" Version="1.0.271.1206" />
-    <PackageReference Include="CodeBrix.Audio.Opus.BsdLicenseForever" Version="1.0.290.960" />
+    <PackageReference Include="CodeBrix.Audio.Opus.BsdLicenseForever" Version="1.0.340.1342" />
 
     <!-- SimpleViewModel and SimpleCommand for the playback view model -->
     <PackageReference Include="CodeBrix.Platform.ApacheLicenseForever" Version="1.0.291.1177" />

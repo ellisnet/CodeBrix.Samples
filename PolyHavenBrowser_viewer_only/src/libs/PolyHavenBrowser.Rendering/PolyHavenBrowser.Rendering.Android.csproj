@@ -7,7 +7,7 @@
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
 
   <PropertyGroup>
-    <TargetFramework>net10.0-android36.1</TargetFramework>
+    <TargetFramework>net11.0-android37.1</TargetFramework>
     <AssemblyName>PolyHavenBrowser.Rendering</AssemblyName>
     <RootNamespace>PolyHavenBrowser.Rendering</RootNamespace>
     <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
@@ -22,14 +22,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="CodeBrix.Imaging.ApacheLicenseForever" Version="1.0.290.858" />
-    <PackageReference Include="CodeBrix.Graphics3D.Gltf2.MitLicenseForever" Version="1.0.290.996" />
+    <PackageReference Include="CodeBrix.Imaging.ApacheLicenseForever" Version="1.0.340.453" />
+    <PackageReference Include="CodeBrix.Graphics3D.Gltf2.MitLicenseForever" Version="1.0.340.1047" />
     <PackageReference Include="SkiaSharp" Version="4.153.1" />
 
     <!-- The WebGPU backend (WebGpu/): CodeBrix.WebGpu.Skia owns the WebGPU device and the headless
          render target the frames are read back from; it brings CodeBrix.WebGpu.Native (the raw
          WebGPU binding, with the native wgpu library for every desktop platform and Android). -->
-    <PackageReference Include="CodeBrix.WebGpu.Skia.MitLicenseForever" Version="1.0.291.34" />
+    <PackageReference Include="CodeBrix.WebGpu.Skia.MitLicenseForever" Version="1.0.341.275" />
   </ItemGroup>
 
   <!-- The Android head: the CodeBrix.Android twin of Graphics3DGL (the same GL type, on OpenGL ES).

@@ -107,7 +107,7 @@ One Android head, also under `CodeBrixPlatform/`, sharing the same XAML UI:
 
 | Project | Platform |
 | --- | --- |
-| `CodeBrixPlatform/WikipediaPublisher.Android` | Android phones, tablets and Android laptops (targets `net10.0-android36.1`; runs on Android 13, API level 33, and later) |
+| `CodeBrixPlatform/WikipediaPublisher.Android` | Android phones, tablets and Android laptops (targets `net11.0-android37.1`; runs on Android 13, API level 33, and later) |
 
 Two native (non-Skia) heads at the application root:
 
@@ -124,7 +124,7 @@ Nine heads in total. All nine embed a WebView and all nine bind the same `MainVi
   projects target net10.0, with three exceptions: the WinWpfSkia head targets
   `net10.0-windows` and sets `EnableWindowsTargeting`, so it compiles on Linux and macOS
   but only runs on Windows; and the Android head and `WikipediaPublisher.Core.Android`
-  target `net10.0-android36.1`.
+  target `net11.0-android37.1`.
 - For the Android head (`WikipediaPublisher.WithAndroid.slnx`,
   `WikipediaPublisher.Windows.slnx`, or the head project built on its own), the `android`
   workload (`dotnet workload install android`) and the Android SDK; to run it, an Android
@@ -165,7 +165,7 @@ dotnet build CodeBrixPlatform/WikipediaPublisher.Android/WikipediaPublisher.Andr
 ```
 
 A Release build is trimmed and produces an installable `.apk` under
-`CodeBrixPlatform/WikipediaPublisher.Android/bin/Release/net10.0-android36.1/`. A Debug
+`CodeBrixPlatform/WikipediaPublisher.Android/bin/Release/net11.0-android37.1/`. A Debug
 build installs with fast deployment, so install it with the `Install` target rather than
 copying its `.apk` to the device. The Android package name is
 `com.codebrix.samples.wikipediapublisher`.
@@ -225,7 +225,7 @@ WikipediaPublisher/
     WikipediaPublisher.UI/                    Shared XAML UI as a .shproj (App.xaml, Views/MainPage.xaml)
     WikipediaPublisher.Core/                  Shared application library; carries every platform package
       WikipediaPublisher.Core.csproj          The desktop build (net10.0), obj/ and bin/
-      WikipediaPublisher.Core.Android.csproj  The Android twin (net10.0-android36.1), obj.android/ and bin.android/
+      WikipediaPublisher.Core.Android.csproj  The Android twin (net11.0-android37.1), obj.android/ and bin.android/
     WikipediaPublisher.Win32Skia/             Head: Windows Win32 backend
     WikipediaPublisher.WinWpfSkia/            Head: Skia-on-WPF backend for Windows
     WikipediaPublisher.LinuxX11/              Head: Linux X11 backend
@@ -271,7 +271,7 @@ six Skia heads project-references Core and adds exactly one runtime package of i
 Core comes as two project files in one folder. `WikipediaPublisher.Core.csproj` targets
 `net10.0`, references the CodeBrix.Platform packages (the framework and the WebView and
 FlexPanel add-ins) and serves the desktop heads; its twin `WikipediaPublisher.Core.Android.csproj`
-targets `net10.0-android36.1`, references their CodeBrix.Android counterparts and serves the
+targets `net11.0-android37.1`, references their CodeBrix.Android counterparts and serves the
 Android head, which project-references `WikipediaPublisher.Core.Android`, imports the shared
 UI and adds one runtime package, as the Skia heads do. The twin compiles the same source
 files under the same assembly name and root namespace, and keeps its build output in

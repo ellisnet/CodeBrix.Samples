@@ -132,7 +132,7 @@ The heads:
 | `PdfSideBySide.MacOS` | macOS |
 | `PdfSideBySide.Win32Skia` | Windows, Win32 window |
 | `PdfSideBySide.WinWpfSkia` | Windows, Skia hosted in a WPF window (`net10.0-windows`) |
-| `PdfSideBySide.Android` | Android phones, tablets and Android laptops (`net10.0-android36.1`, Android 13 / API level 33 and later) |
+| `PdfSideBySide.Android` | Android phones, tablets and Android laptops (`net11.0-android37.1`, Android 13 / API level 33 and later) |
 
 Prerequisites are light. `PdfSideBySide.slnx`, the desktop heads and the test runs need only the
 .NET 10 SDK. The Android head, built on its own or through `PdfSideBySide.WithAndroid.slnx`, also
@@ -141,7 +141,7 @@ head needs an Android device or emulator reachable with `adb`. There are no acco
 and nothing downloaded at run time. The desktop heads and the libraries target `net10.0`, except the
 WinWpfSkia head, which targets `net10.0-windows` and sets `EnableWindowsTargeting` so the whole
 solution still restores on Linux and macOS even though that head cannot run there. The Android head
-targets `net10.0-android36.1`, and so does `PdfSideBySide.Core.Android.csproj`, the Android twin of
+targets `net11.0-android37.1`, and so does `PdfSideBySide.Core.Android.csproj`, the Android twin of
 `PdfSideBySide.Core`. The PDF engine is PDFium, and its native libraries arrive inside the
 CodeBrix.PdfRasterizer package for every runtime identifier the application can run on, so there is
 no system PDF library to install and no per-head native fan-out to arrange; the Android package
@@ -175,7 +175,7 @@ dotnet build src/PdfSideBySide.Android/PdfSideBySide.Android.csproj -c Release -
 ```
 
 A Release build is trimmed and produces an installable `.apk` under
-`src/PdfSideBySide.Android/bin/Release/net10.0-android36.1/`. A Debug build installs with fast
+`src/PdfSideBySide.Android/bin/Release/net11.0-android37.1/`. A Debug build installs with fast
 deployment, so install it with the `Install` target rather than copying its `.apk` to the device.
 The Android package name is `com.codebrix.samples.pdfsidebyside`. On Android the browse buttons open
 the system document picker; the platform copies the chosen document into the application's cache
@@ -215,7 +215,7 @@ PdfSideBySide/
       Views/MainPage.xaml(.cs)        The single page: two panes and the middle control column
     PdfSideBySide.Core/               View models; carries every non-head package reference
       PdfSideBySide.Core.csproj       net10.0; CodeBrix.Platform; referenced by the desktop heads and tests
-      PdfSideBySide.Core.Android.csproj   The Android twin: same sources, net10.0-android36.1, CodeBrix.Android, obj.android/ and bin.android/
+      PdfSideBySide.Core.Android.csproj   The Android twin: same sources, net11.0-android37.1, CodeBrix.Android, obj.android/ and bin.android/
       Helpers/HostHelper.cs           The IHostBuilderProvider handed to SimpleServiceResolver
       Services/IPdfFileBridge.cs      The file dialog the page fills in for the view model
       Services/IStartupArguments.cs   Optional replacement for the process command line (PlayTests)
@@ -271,7 +271,7 @@ never load a UI package.
 
 `PdfSideBySide.Core` is two project files in one folder. `PdfSideBySide.Core.csproj` targets
 `net10.0`, references the CodeBrix.Platform package and serves the desktop heads.
-`PdfSideBySide.Core.Android.csproj` targets `net10.0-android36.1`, references its CodeBrix.Android
+`PdfSideBySide.Core.Android.csproj` targets `net11.0-android37.1`, references its CodeBrix.Android
 counterpart and serves the Android head. It compiles the same source files under the same assembly
 name and root namespace, and keeps its build output in its own `obj.android/` and `bin.android/`
 folders. Because the folder holds two project files, build it through a solution or by naming the

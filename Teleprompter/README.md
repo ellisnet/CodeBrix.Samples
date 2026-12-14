@@ -211,7 +211,7 @@ Open `Teleprompter.slnx` if you only have the .NET 10 SDK; open
 
 The four desktop heads target `net10.0` and all four build on any of the three operating
 systems; each runs only on the platform it is named for. On the desktop the prompter is the
-same ordinary, sizeable window as the editor. The Android head targets `net10.0-android36.1`,
+same ordinary, sizeable window as the editor. The Android head targets `net11.0-android37.1`,
 builds on any of the three operating systems as well, and runs on Android 13 (API level 33)
 and later; there the prompter hides the status and navigation bars and keeps the screen awake
 until the user goes back to the editor.
@@ -256,7 +256,7 @@ dotnet build src/Teleprompter.Android/Teleprompter.Android.csproj -c Release -t:
 ```
 
 A Release build is trimmed and produces an installable `.apk` under
-`src/Teleprompter.Android/bin/Release/net10.0-android36.1/`. A Debug build installs with fast
+`src/Teleprompter.Android/bin/Release/net11.0-android37.1/`. A Debug build installs with fast
 deployment, so install it with the `Install` target rather than copying its `.apk` to the
 device. The Android package name is `com.codebrix.samples.teleprompter`.
 
@@ -307,7 +307,7 @@ Teleprompter/
       Views/PrompterView.xaml(.cs)      The second view: builds, measures and moves the text
     Teleprompter.Core/                  The view model and services; carries every non-head package
       Teleprompter.Core.csproj          net10.0; CodeBrix.Platform; referenced by the desktop heads and the PlayTests
-      Teleprompter.Core.Android.csproj  The Android twin: same sources, net10.0-android36.1, CodeBrix.Android, obj.android/ and bin.android/
+      Teleprompter.Core.Android.csproj  The Android twin: same sources, net11.0-android37.1, CodeBrix.Android, obj.android/ and bin.android/
       Helpers/HostHelper.cs             The IHostBuilderProvider handed to SimpleServiceResolver
       Services/IFrameTicker.cs          One callback per display frame; replaceable
       Services/CompositionTargetFrameTicker.cs   The ticker every head uses
@@ -344,7 +344,7 @@ references Core and imports the shared UI the way a head does.
 
 `Teleprompter.Core` is two project files in one folder. `Teleprompter.Core.csproj` targets
 `net10.0`, references the CodeBrix.Platform package and serves the desktop heads.
-`Teleprompter.Core.Android.csproj` targets `net10.0-android36.1`, references its CodeBrix.Android
+`Teleprompter.Core.Android.csproj` targets `net11.0-android37.1`, references its CodeBrix.Android
 counterpart and serves the Android head. It compiles the same source files under the same
 assembly name and root namespace, and keeps its build output in its own `obj.android/` and
 `bin.android/` folders. Because the folder holds two project files, build it through a solution

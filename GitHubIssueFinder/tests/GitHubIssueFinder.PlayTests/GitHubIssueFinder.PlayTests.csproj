@@ -7,7 +7,7 @@
   </PropertyGroup>
   <Import Project="../../src/GitHubIssueFinder.UI/GitHubIssueFinder.UI.projitems" Label="Shared" />
   <ItemGroup>
-    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.248.1071" />
+    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
     <ProjectReference Include="../../src/GitHubIssueFinder.Core/GitHubIssueFinder.Core.csproj" />
   </ItemGroup>
 </Project>

@@ -7,7 +7,7 @@
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
 
   <PropertyGroup>
-    <TargetFramework>net10.0-android36.1</TargetFramework>
+    <TargetFramework>net11.0-android37.1</TargetFramework>
     <AssemblyName>Pinta.Brix.FileFormats</AssemblyName>
     <RootNamespace>Pinta.Brix.FileFormats</RootNamespace>
     <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
@@ -22,7 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Pinta.Brix.Engine\Pinta.Brix.Engine.Android.csproj" />
     <!-- Codec coverage beyond SkiaSharp's encoders (BMP/GIF/TIFF/...) -->
-    <PackageReference Include="CodeBrix.Imaging.ApacheLicenseForever" Version="1.0.290.858" />
+    <PackageReference Include="CodeBrix.Imaging.ApacheLicenseForever" Version="1.0.340.453" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

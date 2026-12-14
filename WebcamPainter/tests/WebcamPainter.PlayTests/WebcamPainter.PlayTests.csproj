@@ -7,7 +7,7 @@
   </PropertyGroup>
   <Import Project="../../src/WebcamPainter.UI/WebcamPainter.UI.projitems" Label="Shared" />
   <ItemGroup>
-    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.248.1071" />
+    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
     <ProjectReference Include="../../src/WebcamPainter.Core/WebcamPainter.Core.csproj" />
   </ItemGroup>
 </Project>

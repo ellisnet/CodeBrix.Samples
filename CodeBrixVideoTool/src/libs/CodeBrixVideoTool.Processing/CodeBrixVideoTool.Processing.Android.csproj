@@ -7,7 +7,7 @@
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
 
   <PropertyGroup>
-    <TargetFramework>net10.0-android36.1</TargetFramework>
+    <TargetFramework>net11.0-android37.1</TargetFramework>
     <AssemblyName>CodeBrixVideoTool.Processing</AssemblyName>
     <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -28,8 +28,8 @@
   <ItemGroup>
     <PackageReference Include="CodeBrix.VideoPlayback.Authoring.MitLicenseForever" Version="1.0.290.1224" />
     <PackageReference Include="CodeBrix.VideoPlayback.MitLicenseForever" Version="1.0.290.1224" />
-    <PackageReference Include="CodeBrix.VideoProcessing.Core.MitLicenseForever" Version="1.0.290.1023" />
-    <PackageReference Include="CodeBrix.Audio.Core.MitLicenseForever" Version="1.0.283.1382" />
+    <PackageReference Include="CodeBrix.VideoProcessing.Core.MitLicenseForever" Version="1.0.312.59" />
+    <PackageReference Include="CodeBrix.Audio.Core.MitLicenseForever" Version="1.0.340.1438" />
     <PackageReference Include="CodeBrix.Audio.Vorbis.BsdLicenseForever" Version="1.0.283.1118" />
   </ItemGroup>
 

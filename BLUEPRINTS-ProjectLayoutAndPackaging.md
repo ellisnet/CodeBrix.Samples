@@ -182,7 +182,7 @@ SDK.
 
 **The MVVM shape.** Not a view-model concern. `<App>.Core.csproj` targets
 `net10.0` only and carries the CodeBrix.Platform package and its add-ins. In the
-same folder, a twin, `<App>.Core.Android.csproj`, targets `net10.0-android36.1`
+same folder, a twin, `<App>.Core.Android.csproj`, targets `net11.0-android37.1`
 only, compiles the same source files under the same `AssemblyName` and
 `RootNamespace`, and carries the CodeBrix.Android twins of those packages.
 Everything else (the font package, the generic host, UI-free CodeBrix
@@ -245,7 +245,7 @@ is referenced unchanged by both.
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
 
   <PropertyGroup>
-    <TargetFramework>net10.0-android36.1</TargetFramework>
+    <TargetFramework>net11.0-android37.1</TargetFramework>
     <AssemblyName>GitHubIssueFinder.Core</AssemblyName>
     <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
 
@@ -279,7 +279,7 @@ is referenced unchanged by both.
 <!-- Adapted from CodeBrix.Samples/GitHubIssueFinder/src/GitHubIssueFinder.Android/GitHubIssueFinder.Android.csproj -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-android36.1</TargetFramework>
+    <TargetFramework>net11.0-android37.1</TargetFramework>
     <SupportedOSPlatformVersion>33</SupportedOSPlatformVersion>
     <OutputType>Exe</OutputType>
 

@@ -19,7 +19,7 @@
     <!-- The engine's SkiaSharp reference is managed-only; on Linux the native
          libSkiaSharp must be pulled in explicitly for the tests to run. -->
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.153.1" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
-    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.248.1071" />
+    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

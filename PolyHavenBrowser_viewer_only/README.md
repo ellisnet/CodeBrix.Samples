@@ -190,7 +190,7 @@ so there is no separate Windows-only solution.
 | `src/PolyHavenBrowser.MacOS` | macOS |
 | `src/PolyHavenBrowser.Android` | Android phones, tablets and Android laptops |
 
-The desktop heads target `net10.0`. The Android head targets `net10.0-android36.1`, builds on any
+The desktop heads target `net10.0`. The Android head targets `net11.0-android37.1`, builds on any
 of the three operating systems, and runs on Android 13 (API level 33) and later.
 `PolyHavenBrowser.Core` and `PolyHavenBrowser.Rendering` each have a `.Android.csproj` twin in the
 same folder that compiles the same source files, so a single change to either reaches every head.
@@ -240,7 +240,7 @@ dotnet build src/PolyHavenBrowser.Android/PolyHavenBrowser.Android.csproj -c Rel
 ```
 
 A Release build is trimmed and produces an installable `.apk` under
-`src/PolyHavenBrowser.Android/bin/Release/net10.0-android36.1/`. A Debug build installs with fast
+`src/PolyHavenBrowser.Android/bin/Release/net11.0-android37.1/`. A Debug build installs with fast
 deployment, so install it with the `Install` target rather than copying its `.apk` to the device.
 The Android package name is `com.codebrix.samples.polyhavenviewer` and the launcher shows
 "PolyHavenBrowser Viewer", so the application installs beside the
@@ -296,7 +296,7 @@ PolyHavenBrowser_viewer_only/
                                              forwarding and coordinate conversion
     PolyHavenBrowser.Core/                 The app library that carries every package the heads need
       PolyHavenBrowser.Core.csproj         The desktop build (net10.0), obj/ and bin/
-      PolyHavenBrowser.Core.Android.csproj The Android twin (net10.0-android36.1), obj.android/ and bin.android/
+      PolyHavenBrowser.Core.Android.csproj The Android twin (net11.0-android37.1), obj.android/ and bin.android/
       RegisterServices.cs                  The one AddPolyHavenBrowser() DI registration
       Helpers/HostHelper.cs                IHostBuilderProvider for SimpleServiceResolver
       Converters/                          BoolToAccentStyleConverter, the selected-button highlight
@@ -366,7 +366,7 @@ assembly. The two side libraries enable `Nullable`, `ImplicitUsings` and
 
 `PolyHavenBrowser.Core` and `PolyHavenBrowser.Rendering` each come as two project files in one
 folder. `X.csproj` targets `net10.0`, references the CodeBrix.Platform packages and serves the
-desktop heads and the tests; its twin `X.Android.csproj` targets `net10.0-android36.1`, references
+desktop heads and the tests; its twin `X.Android.csproj` targets `net11.0-android37.1`, references
 their CodeBrix.Android counterparts and serves the Android head, which references
 `PolyHavenBrowser.Core.Android`, which in turn references `PolyHavenBrowser.Rendering.Android`. The
 twin compiles the same source files under the same assembly name and root namespace, and keeps its

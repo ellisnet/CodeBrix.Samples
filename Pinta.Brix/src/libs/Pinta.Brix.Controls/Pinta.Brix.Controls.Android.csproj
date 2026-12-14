@@ -7,7 +7,7 @@
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
 
   <PropertyGroup>
-    <TargetFramework>net10.0-android36.1</TargetFramework>
+    <TargetFramework>net11.0-android37.1</TargetFramework>
     <AssemblyName>Pinta.Brix.Controls</AssemblyName>
     <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
     <Nullable>enable</Nullable>
@@ -23,7 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Pinta.Brix.Engine\Pinta.Brix.Engine.Android.csproj" />
     <ProjectReference Include="..\Pinta.Brix.Tools\Pinta.Brix.Tools.Android.csproj" />
-    <PackageReference Include="CodeBrix.SkiaSvg.MitLicenseForever" Version="1.0.291.924" />
+    <PackageReference Include="CodeBrix.SkiaSvg.MitLicenseForever" Version="1.0.340.514" />
   </ItemGroup>
 
   <!-- The Android head: the CodeBrix.Android twins of the same packages -->

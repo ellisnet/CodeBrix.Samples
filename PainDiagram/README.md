@@ -91,9 +91,9 @@ The Android head, also under `CodeBrixPlatform/`:
 | --- | --- | --- |
 | `PainDiagram.Android` | Android phones, tablets and Android laptops, Android 13 (API level 33) and later | `MainApplication` and `MainActivity`, no `Program.cs` |
 
-It targets `net10.0-android36.1` and builds on Linux, macOS and Windows. It imports the same
+It targets `net11.0-android37.1` and builds on Linux, macOS and Windows. It imports the same
 `PainDiagram.UI` shared project as the Skia heads and references `PainDiagram.Core.Android`,
-the `net10.0-android36.1` twin of the `net10.0` `PainDiagram.Core` they reference.
+the `net11.0-android37.1` twin of the `net10.0` `PainDiagram.Core` they reference.
 
 Native, non-Skia heads at the application root:
 
@@ -146,7 +146,7 @@ dotnet build CodeBrixPlatform/PainDiagram.Android/PainDiagram.Android.csproj -c 
 ```
 
 A Release build is trimmed and produces an installable `.apk` under
-`CodeBrixPlatform/PainDiagram.Android/bin/Release/net10.0-android36.1/`. A Debug build
+`CodeBrixPlatform/PainDiagram.Android/bin/Release/net11.0-android37.1/`. A Debug build
 installs with fast deployment, so install it with the `Install` target rather than copying
 its `.apk` to the device. The Android package name is `com.codebrix.samples.paindiagram`.
 On Android the canvas takes finger and pen strokes; the application fills the screen in
@@ -185,7 +185,7 @@ PainDiagram/
     PainDiagram.UI/                       Shared XAML project (.shproj plus .projitems): App.xaml(.cs), Views/MainPage.xaml(.cs), Services/
     PainDiagram.Core/                     Library: links the Shared source, embeds the body map, carries the shared packages
       PainDiagram.Core.csproj             net10.0 build, CodeBrix.Platform packages, for the Skia heads and the PlayTests
-      PainDiagram.Core.Android.csproj     net10.0-android36.1 twin, CodeBrix.Android packages, for the Android head; obj.android/, bin.android/
+      PainDiagram.Core.Android.csproj     net11.0-android37.1 twin, CodeBrix.Android packages, for the Android head; obj.android/, bin.android/
     PainDiagram.Win32Skia/                Head: Program.cs plus one runtime package
     PainDiagram.WinWpfSkia/               Head: Program.cs plus one runtime package, net10.0-windows
     PainDiagram.LinuxX11/                 Head: Program.cs plus one runtime package
@@ -216,7 +216,7 @@ linked by all of them.
 
 `PainDiagram.Core` is two project files in one folder. `PainDiagram.Core.csproj` targets
 `net10.0`, references the CodeBrix.Platform packages and serves the Skia heads and the
-PlayTests; `PainDiagram.Core.Android.csproj` targets `net10.0-android36.1`, references their
+PlayTests; `PainDiagram.Core.Android.csproj` targets `net11.0-android37.1`, references their
 CodeBrix.Android counterparts and serves the Android head. The twin compiles the same linked
 source and embeds the same image, keeps the same assembly name and root namespace, and
 uses its own `obj.android/` and `bin.android/` folders so the two builds never share

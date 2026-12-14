@@ -151,7 +151,7 @@ The heads:
 
 The six desktop heads target `net10.0` (WinWpfSkia `net10.0-windows`) and each
 runs only on the platform it is named for. The Android head targets
-`net10.0-android36.1`, builds on any of the three operating systems, and runs on
+`net11.0-android37.1`, builds on any of the three operating systems, and runs on
 Android 13 (API level 33) and later. `PicoScope.Brix.Core` has two project files
 in one folder that compile the same sources, so a single change to it reaches
 every head.
@@ -214,7 +214,7 @@ dotnet build src/PicoScope.Brix.Android/PicoScope.Brix.Android.csproj -c Release
 ```
 
 A Release build is trimmed and produces an installable `.apk` under
-`src/PicoScope.Brix.Android/bin/Release/net10.0-android36.1/`. A Debug build
+`src/PicoScope.Brix.Android/bin/Release/net11.0-android37.1/`. A Debug build
 installs with fast deployment, so install it with the `Install` target rather
 than copying its `.apk` to the device. The Android package name is
 `com.codebrix.samples.picoscopebrix`. On Android the chart takes the chart
@@ -314,7 +314,7 @@ what stops it from ever growing one.
 Core has two project files side by side in its folder.
 `PicoScope.Brix.Core.csproj` targets `net10.0`, references the CodeBrix.Platform
 packages and serves the desktop heads and the tests;
-`PicoScope.Brix.Core.Android.csproj` targets `net10.0-android36.1`, references
+`PicoScope.Brix.Core.Android.csproj` targets `net11.0-android37.1`, references
 their CodeBrix.Android counterparts and serves the Android head. The Android twin
 compiles the same source files under the same assembly name and root namespace,
 and keeps its build output in its own `obj.android/` and `bin.android/` folders.

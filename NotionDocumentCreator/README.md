@@ -143,7 +143,7 @@ other native heads here: no WinUI 3, WPF or .NET MAUI project.
 | `src/NotionDocumentCreator.Android` | Android phones, tablets and Android laptops |
 
 The six desktop heads target `net10.0` (WinWpfSkia `net10.0-windows`). The Android head
-targets `net10.0-android36.1`, builds on Linux, macOS and Windows, and runs on Android 13
+targets `net11.0-android37.1`, builds on Linux, macOS and Windows, and runs on Android 13
 (API level 33) and later. It has no `Program.cs`; its entry points are `MainApplication`
 and `MainActivity`. `NotionDocumentCreator.Core` has an Android twin,
 `NotionDocumentCreator.Core.Android.csproj`, beside it that compiles the same source
@@ -201,7 +201,7 @@ dotnet build src/NotionDocumentCreator.Android/NotionDocumentCreator.Android.csp
 ```
 
 A Release build is trimmed and produces an installable `.apk` under
-`src/NotionDocumentCreator.Android/bin/Release/net10.0-android36.1/`. A Debug build
+`src/NotionDocumentCreator.Android/bin/Release/net11.0-android37.1/`. A Debug build
 installs with fast deployment, so install it with the `Install` target rather than
 copying its `.apk` to the device. The Android package name is
 `com.codebrix.samples.notiondocumentcreator`. On Android the token is typed or pasted
@@ -245,7 +245,7 @@ NotionDocumentCreator/
     NotionDocumentCreator.Core/             The class library every head references; it carries all
                                             the shared packages and the application's view models
       NotionDocumentCreator.Core.csproj     net10.0, CodeBrix.Platform packages; the desktop heads
-      NotionDocumentCreator.Core.Android.csproj  The Android twin: same sources, net10.0-android36.1,
+      NotionDocumentCreator.Core.Android.csproj  The Android twin: same sources, net11.0-android37.1,
                                             CodeBrix.Android packages, obj.android/ and bin.android/
       Helpers/                              HostHelper (the host-builder provider),
                                             FileDialogHelper (picker path cleanup) and
@@ -299,7 +299,7 @@ can reference it directly and run headless.
 
 Core is two project files in one folder. `NotionDocumentCreator.Core.csproj` targets
 `net10.0`, references the CodeBrix.Platform packages and serves the desktop heads.
-`NotionDocumentCreator.Core.Android.csproj` targets `net10.0-android36.1`, references
+`NotionDocumentCreator.Core.Android.csproj` targets `net11.0-android37.1`, references
 their CodeBrix.Android counterparts and serves the Android head. It compiles the same
 source files under the same assembly name and root namespace, and keeps its build
 output in its own `obj.android/` and `bin.android/` folders. Because the folder holds

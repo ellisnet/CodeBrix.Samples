@@ -28,7 +28,7 @@
          libraries code against the engine-neutral contract only; the application picks the engine and
          App registers it once at start-up. CodeBrixVideoTool.Core.Android.csproj takes the Android
          engine here instead. -->
-    <PackageReference Include="CodeBrix.VideoProcessing.MitLicenseForever" Version="1.0.290.1023" />
+    <PackageReference Include="CodeBrix.VideoProcessing.MitLicenseForever" Version="1.0.312.59" />
   </ItemGroup>
 
   <ItemGroup>

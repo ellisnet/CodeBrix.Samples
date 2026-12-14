@@ -22,7 +22,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
-    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.248.1071" />
+    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
     <!-- libSkiaSharp native for the painter tests on Linux: engine draw commands hold real typefaces and images
          (the game gets the native library from its platform head). Same package as BrixInvaders.Assets.Tests. -->
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.153.1" />

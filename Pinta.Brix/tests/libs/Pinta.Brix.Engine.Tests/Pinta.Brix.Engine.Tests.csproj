@@ -37,7 +37,7 @@
          from its runtime package, a bare test project does not. The version
          matches the one CodeBrix.Platform.TextLayout depends on. -->
     <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="14.2.1.301" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
-    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.248.1071" />
+    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

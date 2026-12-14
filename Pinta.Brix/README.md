@@ -172,7 +172,7 @@ Prerequisites are short. The .NET 10 SDK is the requirement, and it alone builds
 `Pinta.Brix.slnx`, every desktop head and every test project. The desktop heads target
 `net10.0`, except the WinWpfSkia head, which targets `net10.0-windows` and
 already sets `EnableWindowsTargeting`, so it restores and builds from Linux and
-macOS too. The Android head targets `net10.0-android36.1` and runs on Android 13
+macOS too. The Android head targets `net11.0-android37.1` and runs on Android 13
 (API level 33) and later. `Pinta.Brix.WithAndroid.slnx` and the Android head also
 need the `android` workload (`dotnet workload install android`) and the Android
 SDK; to run that head, an Android device or emulator reachable with `adb`. There are no accounts, tokens, downloads,
@@ -202,7 +202,7 @@ dotnet build src/Pinta.Brix.Android/Pinta.Brix.Android.csproj -c Release -t:Inst
 ```
 
 A Release build is trimmed and produces an installable `.apk` under
-`src/Pinta.Brix.Android/bin/Release/net10.0-android36.1/`. A Debug build installs with
+`src/Pinta.Brix.Android/bin/Release/net11.0-android37.1/`. A Debug build installs with
 fast deployment, so install it with the `Install` target rather than copying its `.apk`
 to the device. The Android package name is `com.codebrix.samples.pintabrix`. On Android
 the settings store lives inside the application's private files folder, the open and
@@ -305,7 +305,7 @@ that has to keep its own `RootNamespace`.
 `Pinta.Brix.Core` and each of the six libraries have two project files side by side
 in their folder. `X.csproj` targets `net10.0`, references the CodeBrix.Platform
 packages and serves the desktop heads and the tests; `X.Android.csproj` targets
-`net10.0-android36.1`, references their CodeBrix.Android counterparts and serves the
+`net11.0-android37.1`, references their CodeBrix.Android counterparts and serves the
 Android head. The twin compiles the same source files under the same assembly name and
 root namespace, references the `.Android.csproj` twins of the projects `X` references,
 and keeps its build output in its own `obj.android/` and `bin.android/` folders. Because

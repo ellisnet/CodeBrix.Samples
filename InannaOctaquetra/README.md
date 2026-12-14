@@ -244,7 +244,7 @@ plain `net10.0`, so no project file in the folder sets `EnableWindowsTargeting` 
 `net10.0-windows`, and both solutions restore and build on any of the three operating
 systems.
 
-The Android head targets `net10.0-android36.1`, builds on any of the three operating systems
+The Android head targets `net11.0-android37.1`, builds on any of the three operating systems
 as well, and runs on Android 13 (API level 33) and later. It is not a `Program.cs`: it is the
 Android application and launcher activity classes, a manifest and one runtime package, and it
 imports the same shared UI project as the desktop heads, so `App.xaml`, `MainPage.xaml`,
@@ -305,7 +305,7 @@ dotnet build src/InannaOctaquetra.Android/InannaOctaquetra.Android.csproj -c Rel
 ```
 
 A Release build is trimmed and produces an installable `.apk` under
-`src/InannaOctaquetra.Android/bin/Release/net10.0-android36.1/`. A Debug build installs with
+`src/InannaOctaquetra.Android/bin/Release/net11.0-android37.1/`. A Debug build installs with
 fast deployment, so install it with the `Install` target rather than copying its `.apk` to
 the device. The Android package name is `com.codebrix.samples.inannaoctaquetra`. On Android the
 save and open dialogs are the system document picker: the report or reading is written to a
@@ -505,7 +505,7 @@ two types that live in other assemblies take the `clr-namespace:…;assembly=…
 `InannaOctaquetra.Core` comes as two project files in the same folder.
 `InannaOctaquetra.Core.csproj` targets `net10.0`, references the CodeBrix.Platform package
 and serves the desktop heads and the PlayTests; its twin `InannaOctaquetra.Core.Android.csproj`
-targets `net10.0-android36.1`, references its CodeBrix.Android counterpart and serves the
+targets `net11.0-android37.1`, references its CodeBrix.Android counterpart and serves the
 Android head. The twin compiles the same source files under the same assembly name and root
 namespace, and builds into its own `obj.android/` and `bin.android/` folders. The Merriweather
 font package, CodeBrix.Imaging and the hosting and logging packages are referenced by both.

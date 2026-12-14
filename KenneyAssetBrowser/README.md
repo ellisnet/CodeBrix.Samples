@@ -169,7 +169,7 @@ There is no operating-system-restricted solution.
 The six desktop heads are Skia heads; there are no native (WinUI 3, WPF, .NET MAUI) heads.
 Five of them target `net10.0`. `KenneyAssetBrowser.WinWpfSkia` targets `net10.0-windows` and
 sets `EnableWindowsTargeting`, so the solution still restores and builds on Linux and macOS.
-The Android head targets `net10.0-android36.1`, builds on any of the three operating systems
+The Android head targets `net11.0-android37.1`, builds on any of the three operating systems
 as well, and runs on Android 13 (API level 33) and later. `KenneyAssetBrowser.Core`, the
 Settings library and the Rendering library each have a `.Android.csproj` twin beside their
 project file that compiles the same source files for the Android head, so a single change
@@ -223,7 +223,7 @@ dotnet build src/KenneyAssetBrowser.Android/KenneyAssetBrowser.Android.csproj -c
 ```
 
 A Release build is trimmed and produces an installable `.apk` under
-`src/KenneyAssetBrowser.Android/bin/Release/net10.0-android36.1/`. A Debug build installs
+`src/KenneyAssetBrowser.Android/bin/Release/net11.0-android37.1/`. A Debug build installs
 with fast deployment, so install it with the `Install` target rather than copying its
 `.apk` to the device. The Android package name is `com.codebrix.samples.kenneyassetbrowser`.
 
@@ -319,7 +319,7 @@ imports the shared UI the way a head does.
 Core, `KenneyAssetBrowser.Settings` and `KenneyAssetBrowser.Rendering` each come as two
 project files in the same folder. `X.csproj` targets `net10.0`, references the
 CodeBrix.Platform packages and serves the desktop heads and the tests; its twin
-`X.Android.csproj` targets `net10.0-android36.1`, references their CodeBrix.Android
+`X.Android.csproj` targets `net11.0-android37.1`, references their CodeBrix.Android
 counterparts and serves the Android head. The twin compiles the same source files under the
 same assembly name and root namespace, and builds into its own `obj.android/` and
 `bin.android/` folders; Imaging, glTF, SkiaSharp, SkiaSvg and the font package are

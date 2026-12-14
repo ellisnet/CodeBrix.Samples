@@ -109,7 +109,7 @@ The seven heads:
 Every desktop head targets `net10.0` except WinWpfSkia, which targets `net10.0-windows` and
 sets `EnableWindowsTargeting` so it still builds on Linux and macOS. Each desktop head adds
 exactly one CodeBrix.Platform Skia runtime package and takes everything else from
-`PolyHavenBrowser.Core`. The Android head targets `net10.0-android36.1`, builds on any of
+`PolyHavenBrowser.Core`. The Android head targets `net11.0-android37.1`, builds on any of
 the three operating systems as well, and runs on Android 13 (API level 33) and later; it
 adds exactly one package too, the CodeBrix.Android framework package. `PolyHavenBrowser.Core`
 and `PolyHavenBrowser.Rendering` each have a `.Android.csproj` twin in the same folder that
@@ -156,7 +156,7 @@ dotnet build PolyHavenBrowser/src/PolyHavenBrowser.Android/PolyHavenBrowser.Andr
 ```
 
 A Release build is trimmed and produces an installable `.apk` under
-`PolyHavenBrowser/src/PolyHavenBrowser.Android/bin/Release/net10.0-android36.1/`. A Debug
+`PolyHavenBrowser/src/PolyHavenBrowser.Android/bin/Release/net11.0-android37.1/`. A Debug
 build installs with fast deployment, so install it with the `Install` target rather than
 copying its `.apk` to the device. The Android package name is
 `com.codebrix.samples.polyhavenbrowser`.
@@ -226,7 +226,7 @@ PolyHavenBrowser/
       Views/MainPage.xaml(.cs)         Browsing View, Model View, the 3D preview element, layout plumbing
     PolyHavenBrowser.Core/             The application library every head references
       PolyHavenBrowser.Core.csproj     The desktop build (net10.0), obj/ and bin/
-      PolyHavenBrowser.Core.Android.csproj  The Android twin (net10.0-android36.1), obj.android/ and bin.android/
+      PolyHavenBrowser.Core.Android.csproj  The Android twin (net11.0-android37.1), obj.android/ and bin.android/
       ViewModels/                      MainViewModel and ModelFact, ModelCellCollection, ModelCellViewModel,
                                        ICatalogGridBridge and IModelViewBridge (what the page owes the view model)
       Services/                        ModelCatalogService, ModelDownloadService, ModelDescriptionBuilder
@@ -280,7 +280,7 @@ project references `PolyHavenBrowser.Core` and imports the shared UI the way a h
 `PolyHavenBrowser.Core` and `PolyHavenBrowser.Rendering` each come as two project files in
 one folder. `X.csproj` targets `net10.0`, references the CodeBrix.Platform packages (the
 framework, Graphics3DGL and, in Core, FlexPanel) and serves the desktop heads and the tests;
-its twin `X.Android.csproj` targets `net10.0-android36.1`, references their CodeBrix.Android
+its twin `X.Android.csproj` targets `net11.0-android37.1`, references their CodeBrix.Android
 counterparts and serves the Android head, which references `PolyHavenBrowser.Core.Android`,
 which in turn references `PolyHavenBrowser.Rendering.Android`. The twin compiles the same
 source files under the same assembly name and root namespace, and keeps its build output in

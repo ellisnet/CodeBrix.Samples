@@ -220,7 +220,7 @@ All four `Program.cs` files are the same but for the head call; each one calls
 `App.InitializeLogging()` first, then `UseDirectSkiaCanvasMode()` before
 `Build()`.
 
-The Android head targets `net10.0-android36.1`. `CodeBrixVideoTool.Core` and the
+The Android head targets `net11.0-android37.1`. `CodeBrixVideoTool.Core` and the
 two libraries each have an `.Android.csproj` twin beside them that compiles the
 same sources for Android, with its own `obj.android/` and `bin.android/` folders,
 and references the CodeBrix.Android packages in place of CodeBrix.Platform - and,

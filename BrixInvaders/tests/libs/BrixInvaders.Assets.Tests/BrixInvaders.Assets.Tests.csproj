@@ -16,7 +16,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
-    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.248.1071" />
+    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
     <!-- libSkiaSharp native for decoding the Kenney images on Linux in these tests (the game gets it from its
          platform head). SkiaSharp itself already arrives through the engine package. -->
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.153.1" />

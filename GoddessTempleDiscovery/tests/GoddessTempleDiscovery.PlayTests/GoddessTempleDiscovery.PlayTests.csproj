@@ -7,7 +7,7 @@
   </PropertyGroup>
   <Import Project="../../src/GoddessTempleDiscovery.UI/GoddessTempleDiscovery.UI.projitems" Label="Shared" />
   <ItemGroup>
-    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.248.1071" />
+    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
     <ProjectReference Include="../../src/GoddessTempleDiscovery.Core/GoddessTempleDiscovery.Core.csproj" />
   </ItemGroup>
 </Project>

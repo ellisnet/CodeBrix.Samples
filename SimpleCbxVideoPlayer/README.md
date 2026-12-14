@@ -164,7 +164,7 @@ Open `SimpleCbxVideoPlayer.slnx` if you only have the .NET 10 SDK; open
 
 Every desktop head targets `net10.0` except WinWpfSkia, which targets `net10.0-windows` and sets
 `EnableWindowsTargeting` so the solution still restores and builds from Linux or macOS; it can only run on
-Windows. The Android head targets `net10.0-android36.1`, builds on any of the three operating systems, and
+Windows. The Android head targets `net11.0-android37.1`, builds on any of the three operating systems, and
 runs on Android 13 (API level 33) and later. `SimpleCbxVideoPlayer.Core` and the playback library each have
 two project files in one folder that compile the same sources, so a single change to either reaches every
 head.
@@ -214,7 +214,7 @@ dotnet build src/SimpleCbxVideoPlayer.Android/SimpleCbxVideoPlayer.Android.cspro
 ```
 
 A Release build is trimmed and produces an installable `.apk` under
-`src/SimpleCbxVideoPlayer.Android/bin/Release/net10.0-android36.1/`; it is large, because it carries the
+`src/SimpleCbxVideoPlayer.Android/bin/Release/net11.0-android37.1/`; it is large, because it carries the
 whole clip corpus. A Debug build installs with fast deployment, so install it with the `Install` target
 rather than copying its `.apk` to the device. The Android package name is
 `com.codebrix.samples.simplecbxvideoplayer`. The Android head logs to logcat rather than to a console.
@@ -302,7 +302,7 @@ itself, which is what makes it the seam.
 
 Core and `SimpleCbxVideoPlayer.SkiaVideo` each have two project files side by side in their folder: `X.csproj`
 targets `net10.0` and serves the desktop heads and the tests, and `X.Android.csproj` targets
-`net10.0-android36.1` and serves the Android head. The Android twin compiles the same source files under the
+`net11.0-android37.1` and serves the Android head. The Android twin compiles the same source files under the
 same assembly name and root namespace, and keeps its build output in its own `obj.android/` and
 `bin.android/` folders. `SimpleCbxVideoPlayer.Core.csproj` references the CodeBrix.Platform packages and
 `SimpleCbxVideoPlayer.Core.Android.csproj` their CodeBrix.Android counterparts, together with the library's

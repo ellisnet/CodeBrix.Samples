@@ -99,7 +99,7 @@ There are two solutions, and both open on Linux, macOS and Windows. Open
 
 The four desktop heads target `net10.0` and all four build on any of the three operating
 systems; each runs only on the platform it is named for. The Android head targets
-`net10.0-android36.1`, builds on any of the three operating systems as well, and runs on
+`net11.0-android37.1`, builds on any of the three operating systems as well, and runs on
 Android 13 (API level 33) and later. `GitHubIssueFinder.Core` and the Settings library each
 have a `.Android.csproj` twin beside their project file that compiles the same source files
 for the Android head, so a single change to either reaches every head.
@@ -146,7 +146,7 @@ dotnet build src/GitHubIssueFinder.Android/GitHubIssueFinder.Android.csproj -c R
 ```
 
 A Release build is trimmed and produces an installable `.apk` under
-`src/GitHubIssueFinder.Android/bin/Release/net10.0-android36.1/`. A Debug build installs
+`src/GitHubIssueFinder.Android/bin/Release/net11.0-android37.1/`. A Debug build installs
 with fast deployment, so install it with the `Install` target rather than copying its
 `.apk` to the device. The Android package name is `com.codebrix.samples.githubissuefinder`.
 
@@ -253,7 +253,7 @@ imports the shared UI the way a head does.
 
 Core and `GitHubIssueFinder.Settings` each come as two project files in the same folder.
 `X.csproj` targets `net10.0`, references the CodeBrix.Platform packages and serves the
-desktop heads and the tests; its twin `X.Android.csproj` targets `net10.0-android36.1`,
+desktop heads and the tests; its twin `X.Android.csproj` targets `net11.0-android37.1`,
 references their CodeBrix.Android counterparts and serves the Android head. The twin
 compiles the same source files under the same assembly name and root namespace, and builds
 into its own `obj.android/` and `bin.android/` folders. The Android head references

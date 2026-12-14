@@ -20,7 +20,7 @@
 
     <!-- The synthesized General MIDI instruments ("ModestSynthGm"); also arrives through MusicGeneration, named here
          because this library registers it. -->
-    <PackageReference Include="CodeBrix.Audio.ModestSynth.MitLicenseForever" Version="1.0.283.1382" />
+    <PackageReference Include="CodeBrix.Audio.ModestSynth.MitLicenseForever" Version="1.0.340.1438" />
 
     <!-- The two models and the recorded instrument library the player can choose between. -->
     <PackageReference Include="CodeBrix.Audio.MusicGeneration.SkyTNT.ApacheLicenseForever" Version="1.0.281.1184" />

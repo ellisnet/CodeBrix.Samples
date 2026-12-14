@@ -102,7 +102,7 @@ The heads:
 | `src/MediaPlayerDemo.WinWpfSkia` | Windows, Skia hosted in a WPF window |
 | `src/MediaPlayerDemo.Android` | Android phones, tablets and Android laptops |
 
-The Android head targets `net10.0-android36.1`, builds on any of the three
+The Android head targets `net11.0-android37.1`, builds on any of the three
 operating systems, and runs on Android 13 (API level 33) and later.
 `MediaPlayerDemo.Core` has an Android twin, `MediaPlayerDemo.Core.Android.csproj`,
 beside it that compiles the same source files, so a single change to Core reaches
@@ -157,7 +157,7 @@ dotnet build src/MediaPlayerDemo.Android/MediaPlayerDemo.Android.csproj -c Relea
 ```
 
 A Release build is trimmed and produces an installable `.apk` under
-`src/MediaPlayerDemo.Android/bin/Release/net10.0-android36.1/`. A Debug build
+`src/MediaPlayerDemo.Android/bin/Release/net11.0-android37.1/`. A Debug build
 installs with fast deployment, so install it with the `Install` target rather than
 copying its `.apk` to the device. The Android package name is
 `com.codebrix.samples.mediaplayerdemo`. The Android head plays the default address
@@ -196,7 +196,7 @@ MediaPlayerDemo/
       Views/MainPage.xaml.cs            Thin code-behind: hands the view model a XamlRoot getter
     MediaPlayerDemo.Core/               Class library; carries every non-head package
       MediaPlayerDemo.Core.csproj       RootNamespace MediaPlayerDemo; net10.0; framework, add-in, font, hosting and logging packages
-      MediaPlayerDemo.Core.Android.csproj   The Android twin: same sources, net10.0-android36.1, CodeBrix.Android packages, obj.android/ and bin.android/
+      MediaPlayerDemo.Core.Android.csproj   The Android twin: same sources, net11.0-android37.1, CodeBrix.Android packages, obj.android/ and bin.android/
       Helpers/HostHelper.cs             The IHostBuilderProvider that SimpleServiceResolver builds its container from
       ViewModels/MainViewModel.cs       The only view model: address, playback source and its release, status, stretch options, LoadCommand
     MediaPlayerDemo.LinuxX11/           Head: Program.cs plus a csproj with one runtime package
@@ -230,7 +230,7 @@ built. Nothing flows the other way: Core knows nothing about the UI or the heads
 Core is two project files in one folder. `MediaPlayerDemo.Core.csproj` targets
 `net10.0`, references the CodeBrix.Platform package and the
 CodeBrix.Platform.MediaPlayer add-in, and serves the desktop heads.
-`MediaPlayerDemo.Core.Android.csproj` targets `net10.0-android36.1`, references
+`MediaPlayerDemo.Core.Android.csproj` targets `net11.0-android37.1`, references
 their CodeBrix.Android counterparts, and serves the Android head. It compiles the
 same source files under the same assembly name and root namespace, and keeps its
 build output in its own `obj.android/` and `bin.android/` folders; the font,
