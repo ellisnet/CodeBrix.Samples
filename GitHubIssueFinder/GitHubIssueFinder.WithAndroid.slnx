@@ -1,20 +1,29 @@
 <Solution>
   <!-- GitHubIssueFinder.WithAndroid.slnx
        The Android solution: everything in GitHubIssueFinder.slnx PLUS the Android head and the
-       .Android twins of its library projects, which need the .NET Android workload.
+       .Android twins of its library projects, which need the .NET Android workload. Those
+       are disabled for now; see the notes at their entries.
        Open GitHubIssueFinder.slnx instead if you only have the plain .NET SDK. -->
   <Project Path="src/GitHubIssueFinder.UI/GitHubIssueFinder.UI.shproj" />
   <Project Path="src/GitHubIssueFinder.Core/GitHubIssueFinder.Core.csproj" />
-  <Project Path="src/GitHubIssueFinder.Core/GitHubIssueFinder.Core.Android.csproj" />
-  <Project Path="src/GitHubIssueFinder.LinuxX11/GitHubIssueFinder.LinuxX11.csproj" />
-  <Project Path="src/GitHubIssueFinder.LinuxWayland/GitHubIssueFinder.LinuxWayland.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/GitHubIssueFinder.Core/GitHubIssueFinder.Core.Android.csproj" /> -->
+  <Project Path="src/GitHubIssueFinder.Linux/GitHubIssueFinder.Linux.csproj" />
   <Project Path="src/GitHubIssueFinder.MacOS/GitHubIssueFinder.MacOS.csproj" />
-  <Project Path="src/GitHubIssueFinder.Win32Skia/GitHubIssueFinder.Win32Skia.csproj" />
-  <Project Path="src/GitHubIssueFinder.Android/GitHubIssueFinder.Android.csproj" />
+  <Project Path="src/GitHubIssueFinder.Windows/GitHubIssueFinder.Windows.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/GitHubIssueFinder.Android/GitHubIssueFinder.Android.csproj" /> -->
   <Folder Name="/Libraries/">
     <Project Path="src/libs/GitHubIssueFinder.GitHub/GitHubIssueFinder.GitHub.csproj" />
     <Project Path="src/libs/GitHubIssueFinder.Settings/GitHubIssueFinder.Settings.csproj" />
-    <Project Path="src/libs/GitHubIssueFinder.Settings/GitHubIssueFinder.Settings.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="src/libs/GitHubIssueFinder.Settings/GitHubIssueFinder.Settings.Android.csproj" /> -->
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/GitHubIssueFinder.PlayTests/GitHubIssueFinder.PlayTests.csproj" />

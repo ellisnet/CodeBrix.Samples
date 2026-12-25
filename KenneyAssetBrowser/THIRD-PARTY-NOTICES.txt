@@ -13,7 +13,8 @@ not reproduced here.
 ------------------------------------------------------------------------
 Android head  (src/KenneyAssetBrowser.Android)
 ------------------------------------------------------------------------
-The Android head contains no third-party files of its own. Its build brings
+The Android head is disabled for now (see README.md); this section describes
+it as it is when enabled. It contains no third-party files of its own. Its build brings
 in, as NuGet packages, the following third-party code that ends up inside the
 Android application package:
 
@@ -24,8 +25,9 @@ Android application package:
 
   - SkiaSharp (MIT) and its Android native assets, with the Skia library they
     bundle (BSD-3-Clause). They arrive through CodeBrix.Android.SkiaSharp.Views
-    and CodeBrix.Android.Graphics3DGL, and the Rendering library references
-    SkiaSharp directly as on the desktop.
+    and CodeBrix.Android.Graphics3DGL, and the Rendering library's Android
+    project references SkiaSharp directly. The desktop heads ship no
+    SkiaSharp.
 
   - SQLitePCLRaw (Eric Sink), licensed under the Apache License, Version 2.0,
     with the SQLite library it bundles (public domain). It arrives through

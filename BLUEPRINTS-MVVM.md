@@ -238,6 +238,7 @@ The page's side of the contract is a plain binding, with
 ```xml
 <!-- From CodeBrix.Samples/MediaPlayerDemo/src/MediaPlayerDemo.UI/Views/MainPage.xaml -->
 <TextBox Grid.Column="0" Height="40"
+         a:AutomationProperties.AutomationId="MediaAddress"
          VerticalAlignment="Center" VerticalContentAlignment="Center"
          Text="{d:Binding MediaAddress, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 <Button Grid.Column="1" Margin="8,0,0,0" Height="40"
@@ -486,8 +487,10 @@ testable because it holds delegates rather than a reference to its owner.
 public AssetCellViewModel(string title, AssetCellKind kind, string kindLabel, string glyph,
     string subtitle, string detailText, object payload,
     Func<AssetCellViewModel, Task> openAsync, Func<Task<byte[]>> thumbnailBytesAsync)
-{ /* ... */ }
-
+{
+    // ...
+}
+// ...
 /// <summary>
 /// Opens this cell's asset in the viewer. Living on the cell itself keeps the cell
 /// template's binding a plain <c>{Binding OpenCommand}</c> - a template binds to its own item.
@@ -846,12 +849,13 @@ reads the process arguments itself.
 // From CodeBrix.Samples/PdfSideBySide/src/PdfSideBySide.Core/ViewModels/MainViewModel.cs
     /// <summary>
     /// Convenience for repeated comparisons: launching a head as
-    /// <c>PdfSideBySide.LinuxX11 left.pdf right.pdf</c> pre-loads the two documents, so the
+    /// <c>PdfSideBySide.Linux left.pdf right.pdf</c> pre-loads the two documents, so the
     /// user need not browse for them. Anything that goes wrong is reported in the status line.
     /// </summary>
     private async Task OpenStartupDocumentsAsync()
     {
-        var arguments = GetService<IStartupArguments>()?.GetCommandLineArgs() ?? Environment.GetCommandLineArgs();
+        var arguments = GetService<IStartupArguments>(returnNullForUnregistered: true)?.GetCommandLineArgs()
+            ?? Environment.GetCommandLineArgs();
         if (arguments.Length < 3) { return; }
 
         IsBusy = true;
@@ -2029,7 +2033,7 @@ private async Task DebounceRebuildAsync()
 
 ```xml
 <!-- From CodeBrix.Samples/PolyHavenBrowser/src/PolyHavenBrowser.UI/Views/MainPage.xaml -->
-<TextBox Width="300" VerticalAlignment="Center"
+<TextBox a:AutomationProperties.AutomationId="SearchText" a:AutomationProperties.Name="Search Text" Width="300" VerticalAlignment="Center"
          PlaceholderText="Search models…"
          Text="{d:Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
          CornerRadius="8" />
@@ -2261,6 +2265,7 @@ public Visibility TreeVisibility => GetVisibility(IsConnected);
     <TextBlock Text="Connect to see your pages"
                FontSize="15.5" FontWeight="SemiBold" TextAlignment="Center"
                Foreground="{StaticResource TextPrimaryBrush}" />
+    <!-- ... -->
 </StackPanel>
 
 <TreeView Grid.Row="1" Padding="10,0,10,12"
@@ -2462,6 +2467,23 @@ interrupted.
 
 ```csharp
 // From CodeBrix.Samples/WebcamPainter/src/WebcamPainter.Core/ViewModels/MainViewModel.cs
+private async Task DoGoBack()
+{
+    if (!CanGoBack()) { return; }
+
+    if (HasDrawing)
+    {
+        var discard = await ConfirmDialog(
+            "Going back to the camera will discard your painting. Are you sure?",
+            "Discard painting?");
+        if (!discard) { return; }
+    }
+
+    LeavePaintMode();
+    // ...
+}
+
+// ...
 private async Task DoClear()
 {
     if (!CanClear()) { return; }
@@ -2479,22 +2501,6 @@ private async Task DoClear()
         _paintSession.Clear();
         StatusText = "Cleared - paint something new.";
     }
-}
-// ...
-private async Task DoGoBack()
-{
-    if (!CanGoBack()) { return; }
-
-    if (HasDrawing)
-    {
-        var discard = await ConfirmDialog(
-            "Going back to the camera will discard your painting. Are you sure?",
-            "Discard painting?");
-        if (!discard) { return; }
-    }
-
-    LeavePaintMode();
-    // ...
 }
 ```
 
@@ -2656,7 +2662,7 @@ returns.
 public bool HasDownloadFolder => !string.IsNullOrWhiteSpace(_downloadFolder);
 
 /// <summary>The folder-picker button's caption: an invitation, or the chosen path.</summary>
-public string DownloadFolderLabel => HasDownloadFolder ? _downloadFolder : "Choose download folder…";
+public string DownloadFolderLabel => HasDownloadFolder ? _downloadFolderLabel ?? _downloadFolder : "Choose download folder…";
 
 /// <summary>Opens the folder picker to choose where models download to.</summary>
 public SimpleCommand PickFolderCommand => field ??=
@@ -2673,12 +2679,24 @@ private async Task PickFolderAsync()
     var folder = await picker.PickSingleFolderAsync();
     if (folder == null) { return; }
 
-    //Same encoding trap as the save picker: a folder called "My Models" would otherwise
-    //  come back as "My%20Models" and every download would go to the wrong place.
-    _downloadFolder = FileDialogHelper.ToFileSystemPath(folder.Path);
+    if (string.IsNullOrEmpty(folder.Path))
+    {
+        //A folder picked on Android has no local path for the download code to write to;
+        //  download into the app's own storage instead (the button caption says so)
+        _downloadFolder = Path.Combine(ApplicationData.Current.LocalFolder.Path, "Downloads");
+        Directory.CreateDirectory(_downloadFolder);
+        _downloadFolderLabel = $"App storage (“{folder.Name}” has no local path)";
+    }
+    else
+    {
+        //Same encoding trap as the save picker: a folder called "My Models" would otherwise
+        //  come back as "My%20Models" and every download would go to the wrong place.
+        _downloadFolder = FileDialogHelper.ToFileSystemPath(folder.Path);
+        _downloadFolderLabel = null;
+    }
+
     NotifyPropertyChanged(nameof(HasDownloadFolder));
     NotifyPropertyChanged(nameof(DownloadFolderLabel));
-    // ...
 }
 // ...
 private async Task DownloadAsync(ModelCellViewModel cell)
@@ -2745,7 +2763,10 @@ private void LoadMedia()
         StatusText = $"Cannot load '{MediaAddress}': {ex.Message}";
     }
 }
-// ...
+```
+
+```csharp
+// From CodeBrix.Samples/MediaPlayerDemo/src/MediaPlayerDemo.Core/ViewModels/MainViewModel.cs
 public string StatusText
 {
     get;
@@ -2755,7 +2776,8 @@ public string StatusText
 
 ```xml
 <!-- From CodeBrix.Samples/MediaPlayerDemo/src/MediaPlayerDemo.UI/Views/MainPage.xaml -->
-<TextBlock Grid.Row="2" Text="{d:Binding StatusText}" />
+<TextBlock Grid.Row="2" a:AutomationProperties.AutomationId="Status"
+           Text="{d:Binding StatusText}" />
 ```
 
 **Where to look.**
@@ -3014,7 +3036,7 @@ Two identical regions are the same idea with a scoped `DataContext`:
         <Grid Grid.Column="0" DataContext="{d:Binding LeftPane}" RowSpacing="6">
             <!-- ... -->
                 <Button Content="{d:Binding BrowseLabel}" Command="{d:Binding BrowseCommand}" FontWeight="SemiBold"
-                        Height="24" MinHeight="0" Padding="8,0" />
+                        a:AutomationProperties.AutomationId="BrowseLeft" Height="24" MinHeight="0" Padding="8,0" />
 ```
 
 **Where to look.**
@@ -3124,6 +3146,7 @@ public Stretch SelectedStretch
 ```xml
 <!-- From CodeBrix.Samples/MediaPlayerDemo/src/MediaPlayerDemo.UI/Views/MainPage.xaml -->
 <ComboBox Grid.Column="2" Margin="8,0,0,0" Height="40"
+          a:AutomationProperties.AutomationId="Stretch"
           VerticalAlignment="Center"
           ItemsSource="{d:Binding StretchOptions}"
           SelectedItem="{d:Binding SelectedStretch, Mode=TwoWay}" />
@@ -3190,7 +3213,7 @@ of their properties to show:
 
 ```xml
 <!-- From CodeBrix.Samples/JustBetweenUs/CodeBrixPlatform/JustBetweenUs.UI/Views/MainPage.xaml -->
-            <ComboBox HorizontalAlignment="Center"
+            <ComboBox a:AutomationProperties.Name="Encryption mode" a:AutomationProperties.AutomationId="encryption-mode" HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Width="300"
                 ItemsSource="{d:Binding EncryptionModes}"
@@ -3859,6 +3882,7 @@ public class AssetCatalogService
     public Task<AssetFolderCatalog> LoadCatalogAsync(string folderPath) =>
         Task.Run(() => AssetFolderCatalog.LoadFrom(folderPath));
 
+    // ...
     /// <summary>
     /// Opens one bundle's archive for on-demand entry reads on a worker thread.
     /// The caller owns (and must dispose) the returned archive.
@@ -3868,7 +3892,7 @@ public class AssetCatalogService
         Task.Run(() => new BundleArchive(bundle.ZipPath));
 
     /// <summary>
-    /// Reads one entry's bytes from a bundle without keeping the archive open - used for
+    /// Reads one entry's bytes from a bundle without keeping the archive open — used for
     /// one-off reads like the sidebar cover thumbnails.
     /// </summary>
     /// <param name="bundle">The bundle to read from.</param>
@@ -3895,8 +3919,12 @@ private async Task ReloadCatalogCoreAsync()
     Cells = new AssetCellCollection([]);
     ResultCountText = string.Empty;
 
-    _catalog = await _catalogService.LoadCatalogAsync(_assetsFolder);
+    _catalog = _pickedFolder != null
+        ? await _catalogService.LoadCatalogAsync(_pickedFolder)
+        : await _catalogService.LoadCatalogAsync(_assetsFolder);
+
     // ... build the sidebar cards ...
+
     IsCatalogLoading = false;
 
     //Restore the bundle the user browsed last time, or start with the first one
@@ -3936,7 +3964,8 @@ private async Task SelectAsync(SampleAssetKind kind)
         });
         var asset = await _assets.EnsureSampleAsync(kind, progress, _lifetime.Token);
 
-        //Decode off the UI thread; the painters upload to GL lazily during Paint.
+        //Decode off the UI thread; the model painter uploads to the GPU lazily during Paint,
+        //while an HDRI's painter sets up (and uploads to) WebGPU right here.
         var decoded = await Task.Run(() => DecodeSample(kind, asset), _lifetime.Token);
 
         //Hand the decoded content to a painter back on the UI thread: the painters, their
@@ -3946,9 +3975,13 @@ private async Task SelectAsync(SampleAssetKind kind)
         await InvokeOnMainThreadAsync(() =>
         {
             finished = true;
-            if (_isDisposed) { return Task.FromResult(false); }
+            if (_isDisposed)
+            {
+                decoded.PanoramaPainter?.Dispose();
+                return Task.FromResult(false);
+            }
             CurrentPainter = ApplyDecodedSample(kind, decoded);
-            StatusText = $"{Label(kind)}: {asset.Name}    ·    {Hint(kind)}";
+            StatusText = $"{Label(kind)}: {asset.Name}    ·    {RendererNote(kind, decoded)}{Hint(kind)}";
             return Task.FromResult(true);
         });
     }
@@ -3971,8 +4004,9 @@ private async Task SelectAsync(SampleAssetKind kind)
 
 ```csharp
 // From CodeBrix.Samples/PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Core/ViewModels/MainViewModel.cs
-    //Runs on a worker thread: decodes the downloaded file and builds the mesh. It touches no
-    //painter, no camera and no bound state, so nothing here needs the UI thread.
+    //Runs on a worker thread: decodes the downloaded file and builds the mesh (or, for an HDRI,
+    //the panorama painter, whose WebGPU setup is the slow part). It touches no displayed painter,
+    //no camera and no bound state, so nothing here needs the UI thread.
     private static DecodedSample DecodeSample(SampleAssetKind kind, SampleAsset asset)
 ```
 
@@ -4091,21 +4125,23 @@ written to bound status text, and the selection reverted.
 ```csharp
 // From CodeBrix.Samples/PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Core/ViewModels/MainViewModel.cs
 IsBusy = true;
+IModelRenderEngine engine = null;
 try
 {
-    var engine = _engineSelector.Create(kind, GetXamlRoot);
-    if (kind is RenderEngineKind.Vulkan or RenderEngineKind.Metal)
+    engine = _engineSelector.Create(kind, GetXamlRoot);
+    if (kind is RenderEngineKind.WebGpu or RenderEngineKind.Vulkan or RenderEngineKind.Metal)
     {
         //Fail fast off the UI thread (a supported platform can still lack a working
         //driver) so a failure never surfaces inside the Skia paint callback. Safe for the
-        //own-stack engines (Vulkan, Metal): they have no thread-affinity, unlike the
-        //OpenGL engine's native GL context, which must be created on the render thread at
-        //first paint.
+        //own-stack engines (WebGPU, Vulkan, Metal): they have no thread-affinity, unlike
+        //the OpenGL engine's native GL context, which must be created on the render thread
+        //at first paint.
         await Task.Run(() => engine.RenderFrame(1, 1, (0f, 0f, 0f, 1f)));
     }
 
     var oldPainter = _modelPainter;
     _modelPainter = new ModelScenePainter(engine);
+    engine = null; //The painter owns it now.
     _currentEngineKind = kind;
     if (ReferenceEquals(CurrentPainter, oldPainter))
     {
@@ -4115,6 +4151,8 @@ try
 }
 catch (Exception ex)
 {
+    //An engine that never reached a painter is released here, or its device would leak.
+    engine?.Dispose();
     StatusText = $"Could not switch to {kind} rendering: {ex.Message}";
     RevertEngineSelection();
     return;
@@ -4129,9 +4167,17 @@ finally
 `PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Core/ViewModels/MainViewModel.cs`
 
 **Sharp edges.**
-- The pre-warm is only safe for backends with no thread affinity. The OpenGL
-  engine is deliberately excluded, because its native context must be created on
-  the render thread at first paint.
+- The pre-warm is only safe for backends with no thread affinity, which is why the
+  condition names them. The OpenGL engine is deliberately left out, because its
+  native context must be created on the render thread at first paint.
+- The condition covers more engines than the application offers: its selector lists
+  WebGPU, and the OpenGL, Vulkan and Metal engines are in the repository but disabled.
+- The engine the application starts on gets the same treatment before the first
+  sample loads: `StartDefaultEngineCoreAsync()` renders the throwaway frame on a
+  worker thread and only then builds the painter.
+- Clear the local once the painter owns the engine, and dispose the local in the
+  catch. An engine that failed before a painter took it would otherwise keep its
+  device.
 - The current painter is cleared before the old one is disposed, so the page's
   paint handler cannot call into a disposed painter between the two statements.
 - After a successful switch the current asset is re-displayed from the local
@@ -4176,10 +4222,10 @@ the pixel coordinates of the event, and the pointer capture.
 
 ```csharp
 // From CodeBrix.Samples/PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Core/ViewModels/MainViewModel.cs
-    public void PaintCanvas(SKSurface surface, SKImageInfo info)
+    public void PaintCanvas(SKCanvas canvas, SKImageInfo info)
     {
         _renderPending = false;
-        _currentPainter?.Paint(surface, info);
+        _currentPainter?.Paint(canvas, info);
     }
 
     /// <summary>
@@ -4779,11 +4825,11 @@ public string TinglingButtonText => ActiveLayerName == TinglingLayerName ? "✓ 
 ```xml
 <!-- From CodeBrix.Samples/PainDiagram/CodeBrixPlatform/PainDiagram.UI/Views/MainPage.xaml -->
 <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
-    <Button Content="{d:Binding PainButtonText}" Command="{d:Binding SelectPainCommand}" MinWidth="110"
+    <Button a:AutomationProperties.AutomationId="PainLayer" Content="{d:Binding PainButtonText}" Command="{d:Binding SelectPainCommand}" MinWidth="110"
             Background="#66FF1EE6" />
-    <Button Content="{d:Binding NumbnessButtonText}" Command="{d:Binding SelectNumbnessCommand}" MinWidth="110"
+    <Button a:AutomationProperties.AutomationId="NumbnessLayer" Content="{d:Binding NumbnessButtonText}" Command="{d:Binding SelectNumbnessCommand}" MinWidth="110"
             Background="#661E80CC" />
-    <Button Content="{d:Binding TinglingButtonText}" Command="{d:Binding SelectTinglingCommand}" MinWidth="110"
+    <Button a:AutomationProperties.AutomationId="TinglingLayer" Content="{d:Binding TinglingButtonText}" Command="{d:Binding SelectTinglingCommand}" MinWidth="110"
             Background="#66CCAA0A" />
 </StackPanel>
 ```
@@ -5510,9 +5556,8 @@ public interface IVideoFrameSource
 
 ```csharp
 // From CodeBrix.Samples/WebcamViewer/src/WebcamViewer.Core/Video/VideoCanvas.cs
-    public static void RenderFrame(SKSurface surface, SKImageInfo info, IVideoFrameSource frameSource)
+    public static void RenderFrame(SKCanvas canvas, Size area, IVideoFrameSource frameSource)
     {
-        SKCanvas canvas = surface.Canvas;
         canvas.Clear(SKColors.Black);
 
         if (frameSource == null
@@ -5521,6 +5566,7 @@ public interface IVideoFrameSource
         {
             return;
         }
+
         // ...
     }
 ```
@@ -5601,7 +5647,8 @@ IsMicAvailable = _session.IsAudioCaptureActive;
 
 ```xml
 <!-- From CodeBrix.Samples/WebcamViewer/src/WebcamViewer.UI/Views/MainPage.xaml -->
-<CheckBox Content="Monitor audio" VerticalAlignment="Center"
+<CheckBox a:AutomationProperties.AutomationId="MonitorAudio"
+          Content="Monitor audio" VerticalAlignment="Center"
           IsChecked="{d:Binding IsAudioMonitorOn, Mode=TwoWay}"
           IsEnabled="{d:Binding IsMicAvailable}" />
 ```
@@ -5691,7 +5738,8 @@ private bool CanTakePhoto() => (!IsBusy) && HasFrame && IsValidFolder(FolderPath
 
 ```xml
 <!-- From CodeBrix.Samples/WebcamViewer/src/WebcamViewer.UI/Views/MainPage.xaml -->
-<TextBox Grid.Column="1" Text="{d:Binding FolderPath, Mode=TwoWay}"
+<TextBox Grid.Column="1" a:AutomationProperties.AutomationId="FolderPath" a:AutomationProperties.Name="Folder Path"
+         Text="{d:Binding FolderPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
          PlaceholderText="Where frame-photos get saved" VerticalAlignment="Center" />
 <Button Grid.Column="2" Content="Browse…" Command="{d:Binding BrowseFolderCommand}"
         Margin="8,0,0,0" MinWidth="100" />
@@ -5708,9 +5756,9 @@ private bool CanTakePhoto() => (!IsBusy) && HasFrame && IsValidFolder(FolderPath
   attribute. That, plus the predicate, is the entire enablement mechanism; there
   is not a line of code about it in the page.
 - The attribute refreshes the command when the property changes, and a text box
-  changes its bound property when it pushes its value to the source. Add
-  `UpdateSourceTrigger=PropertyChanged` to the binding if the button should follow
-  the typing rather than the commit.
+  changes its bound property when it pushes its value to the source. The
+  `UpdateSourceTrigger=PropertyChanged` in the binding makes the button follow the
+  typing; without it the button follows the commit.
 - Touching the disk from a `CanExecute` predicate runs it every time enablement is
   re-evaluated. It is cheap enough here and honest about a folder that has
   disappeared; cache the answer if your check is expensive.
@@ -6599,7 +6647,11 @@ private void ShowCardMoved(ReadingCard model, bool animate)
 }
 
 /// <summary>A card was turned the other way up.</summary>
-private void ShowCardFlipped(ReadingCard model) => ItemFor(model)?.View.ToggleReversed();
+private void ShowCardFlipped(ReadingCard model)
+{
+    _starfield.Duck(TimeSpan.FromMilliseconds(500));
+    ItemFor(model)?.View.ToggleReversed();
+}
 ```
 
 `ReadingCard` is the seam that makes this safe. It is a small class in the Core

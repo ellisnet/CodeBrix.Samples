@@ -110,7 +110,8 @@ public sealed partial class MainPage : Page
 }
 ```
 
-The same getter also serves platform services that need a root of their own:
+The same getter also serves platform services that need a root of their own, or is
+handed on as it is to one that may need a root later:
 
 ```csharp
 // From CodeBrix.Samples/PolyHavenBrowser/src/PolyHavenBrowser.Core/ViewModels/MainViewModel.cs
@@ -122,7 +123,7 @@ if (OffscreenGLContext.TryCreate(GetXamlRoot(), out var glContext))
 
 ```csharp
 // From CodeBrix.Samples/PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Core/ViewModels/MainViewModel.cs
-_modelPainter = new ModelScenePainter(_engineSelector.Create(RenderEngineKind.OpenGL, GetXamlRoot));
+engine = _engineSelector.Create(kind, GetXamlRoot);
 ```
 
 A native head satisfies the same interface with whatever its own dialog API
@@ -290,7 +291,7 @@ private static async Task<string> PickSavePdfPathAsync(string suggestedFileName)
     var file = await picker.PickSaveFileAsync();
     if (file == null) { return null; }
 
-    //Some heads percent-encode the path they return, which would save "My Book.pdf" as
+    //A head that returned a percent-encoded path would save "My Book.pdf" as
     //  "My%20Book.pdf"; decode it before anything touches the disk. That is the only thing
     //  done to it here: what the chosen path then means is the view model's business.
     return FileDialogHelper.ToFileSystemPath(file.Path);
@@ -405,7 +406,7 @@ and `NotionDocumentCreator/src/NotionDocumentCreator.UI/Views/MainPage.xaml.cs`
 **Also shown by.**
 `PainDiagram/Shared/ViewModels/MainViewModel.cs` and the three page code-behinds
 that satisfy it (Skia, WinUI 3, WPF),
-`WikipediaPublisher/Shared/ViewModels/MainViewModel.cs` and its four heads,
+`WikipediaPublisher/Shared/ViewModels/MainViewModel.cs` and its heads,
 `PolyHavenBrowser/src/PolyHavenBrowser.Core/ViewModels/MainViewModel.cs` (the
 picker call kept in the view model behind a private static method, with
 `NotSupportedException` caught specifically),
@@ -623,9 +624,9 @@ settable `Func<Task<string?>>` that a head with no dialog simply leaves null)
 
 ### Clean up the path a file picker returns
 
-**When you want this.** A picker on one head hands back a percent-encoded
-URI-shaped path, or creates an empty placeholder file at the chosen location, and
-your application then behaves differently per head.
+**When you want this.** A picker can hand back a percent-encoded or URI-shaped
+path, or create an empty placeholder file at the chosen location, and your
+application would then behave differently per head.
 
 **The MVVM shape.** Two small static helpers in the shared library, called by
 whichever head-side picker code needs them, so every head hands the view model the
@@ -637,13 +638,12 @@ same kind of plain file-system path and the same truthful answer to
 ```csharp
 // From CodeBrix.Samples/NotionDocumentCreator/src/NotionDocumentCreator.Core/Helpers/FileDialogHelper.cs
 /// <summary>
-/// Turns the path a picker hands back into a real file-system path. The Linux Skia heads
-/// build theirs out of the desktop portal's <c>file://</c> URI and leave it
-/// percent-encoded, so a name with a space in it arrives as <c>My%20Book.pdf</c> and
-/// would be written to disk under that literal name; accented names fare worse still
-/// (<c>Ölberg</c> arrives as <c>%C3%96lberg</c>). Nothing is decoded unless the text
-/// really does carry escapes, so paths from heads that already return a plain one — the
-/// Win32 and WPF save dialogs — pass through untouched.
+/// Turns the path a picker hands back into a real file-system path. The Linux desktop
+/// portal answers with a <c>file://</c> URI, and a head that passed it on still
+/// percent-encoded would turn a name with a space in it into <c>My%20Book.pdf</c>, which
+/// would be written to disk under that literal name; accented names would fare worse still
+/// (<c>Ölberg</c> would become <c>%C3%96lberg</c>). Nothing is decoded unless the text
+/// really does carry escapes, so the plain path a head returns passes through untouched.
 /// </summary>
 public static string ToFileSystemPath(string path)
 {
@@ -721,12 +721,15 @@ library and the WinUI head only - the WPF head does not link it, because a WPF
 `InannaOctaquetra/src/InannaOctaquetra.Core/Helpers/FileDialogHelper.cs`
 (`ToFileSystemPath` unescapes only when the text really carries a `%` followed by
 two hex digits, so a name like "100% done.pdf" is left alone and a plain path
-from a Win32 dialog passes through untouched, and `RemoveEmptyPlaceholder`
+from a Windows dialog passes through untouched, and `RemoveEmptyPlaceholder`
 deletes the picker's placeholder only when it is genuinely zero length)
 
 **Sharp edges.**
 - Decoding unconditionally would corrupt a legitimate name containing a percent
   sign, which is why the helper looks for a real `%XX` escape first.
+- CodeBrix.Platform's Linux head decodes the desktop portal's answer itself, so its
+  paths pass through the helper unchanged. The helper is there for a head or a
+  dialog that does not.
 - The placeholder is deleted only when its length is zero, so a real file is never
   lost before the application's own overwrite confirmation.
 - Failure to delete is deliberately swallowed: the worst case is one extra
@@ -862,7 +865,7 @@ on, which is also the graceful-degradation path when no page has wired one.
 /// two Skia canvases; frames and tracking results arrive on capture/worker threads, so the
 /// page's delegates are responsible for marshalling their invalidates onto the UI thread.
 /// The other direction is <see cref="RenderMainCanvas"/>: the page's paint handler forwards
-/// the surface, so what the main canvas shows stays the view model's decision.
+/// the canvas, so what the main canvas shows stays the view model's decision.
 /// </summary>
 public interface ICanvasBridge
 {
@@ -1239,8 +1242,6 @@ public static void InitializeClipboard (IClipboardService clipboard)
 public void SetImage (ImageSurface surface)
 {
     // Encode as PNG and hand the platform a stream reference.
-    // (Image WRITE is not yet supported by the X11 clipboard backend;
-    // this degrades gracefully there.)
     using SKImage image = SKImage.FromBitmap (surface.Bitmap);
     using SKData data = image.Encode (SKEncodedImageFormat.Png, 100);
 
@@ -1272,8 +1273,6 @@ missing seam in its constructor - see
 [Open a link from the game engine thread with ExternalLinks and answer with a task](BLUEPRINTS-PlatformServices.md#open-a-link-from-the-game-engine-thread-with-externallinks-and-answer-with-a-task))
 
 **Sharp edges.**
-- Clipboard image writing is not supported by every backend; the code notes it and
-  degrades rather than throwing.
 - Image transfer goes through an in-memory random-access stream holding the
   encoded bytes, seeked back to zero before the package is set.
 - The reads are asynchronous and the writes are not, which is why the interface is
@@ -1293,10 +1292,6 @@ page - or, in a cleaner shape, the view model - installs them once it has a
 
 ```csharp
 // From CodeBrix.Samples/Pinta.Brix/src/libs/Pinta.Brix.Engine/Managers/ChromeManager.cs
-public delegate Task<ErrorDialogResponse> ErrorDialogHandler (string message, string body, string details);
-public delegate Task MessageDialogHandler (string message, string body);
-public delegate Task<bool> SimpleEffectDialogHandler (BaseEffect effect, IWorkspaceService workspace);
-// ...
 public interface IProgressDialog
 {
 	void Show ();
@@ -1306,6 +1301,10 @@ public interface IProgressDialog
 	double Progress { get; set; }
 	event EventHandler Canceled;
 }
+
+public delegate Task<ErrorDialogResponse> ErrorDialogHandler (string message, string body, string details);
+public delegate Task MessageDialogHandler (string message, string body);
+public delegate Task<bool> SimpleEffectDialogHandler (BaseEffect effect, IWorkspaceService workspace);
 ```
 
 ```csharp
@@ -1506,7 +1505,7 @@ installs it on the service, and the window-close handler resolves the service.
 ```csharp
 // From CodeBrix.Samples/Pinta.Brix/src/Pinta.Brix.UI/App.xaml.cs
 //Window-close save prompt. Closed is the platform's cancellable-close
-//event: setting Handled vetoes the close, and the X11 head reports
+//event: setting Handled vetoes the close, and the desktop heads report
 //SupportsClosingCancellation. The save-prompt loop is async, so when
 //dirty documents exist the close is vetoed first and re-issued once
 //the user has decided. Mirrors upstream's exit-path prompt loop; it
@@ -1800,14 +1799,15 @@ private void InitializeBrowser()
 }
 ```
 
-Every Skia head has a `WebView2` control to host: the Windows, Skia-on-WPF and
-macOS runtimes have one built in, and the Linux heads get one from the
-CodeBrix.Platform WebView add-in. The page's XAML declares it and nothing else:
+Every Skia head has a `WebView2` control to host: the Windows and macOS runtimes
+have one built in, and the Linux heads get one from the CodeBrix.Platform WebView
+add-in. The page's XAML declares it and nothing else:
 
 ```xml
 <!-- From CodeBrix.Samples/WikipediaPublisher/CodeBrixPlatform/WikipediaPublisher.UI/Views/MainPage.xaml -->
 <!-- ... -->
-<WebView2 Grid.Row="1" x:Name="Browser" />
+<WebView2 Grid.Row="1" x:Name="Browser" a:AutomationProperties.AutomationId="Browser"
+          a:AutomationProperties.Name="Wikipedia article browser" />
 ```
 
 **Using the CodeBrix.Platform WebView add-in.** The Linux Skia heads have no
@@ -1818,8 +1818,8 @@ library that carries the application's packages so every head inherits it:
 <!-- From CodeBrix.Samples/WikipediaPublisher/CodeBrixPlatform/WikipediaPublisher.Core/WikipediaPublisher.Core.csproj -->
 <!-- WebView add-in: gives the Linux Skia heads an embedded WebView2 (WPE WebKit,
      offscreen). Referenced once here in Core; every Skia head inherits it transitively.
-     The Windows, Skia-on-WPF and macOS runtimes already have WebView2 built in, so the
-     add-in is inert there. The Linux heads need the system WPE WebKit engine at run time:
+     The Windows and macOS runtimes already have WebView2 built in, so the add-in is
+     inert there. The Linux heads need the system WPE WebKit engine at run time:
      sudo apt install libwpewebkit-2.0-1 libwpebackend-fdo-1.0-1 libwpe-1.0-1 -->
 ```
 
@@ -2853,7 +2853,7 @@ private static async Task<string> PickSavePdfPathAsync(string suggestedFileName)
     var file = await picker.PickSaveFileAsync();
     if (file == null) { return null; }
 
-    //Some heads percent-encode the path they return, which would save "My Article.pdf" as
+    //A head that returned a percent-encoded path would save "My Article.pdf" as
     //  "My%20Article.pdf"; decode it before anything touches the disk. Decoding is the only
     //  thing the page does to the path: what to make of an empty file already sitting there
     //  is application policy, and the view model applies it for every head.
@@ -3102,8 +3102,8 @@ carries repaint requests from the view model to the page; this is the same
 interface used in the other direction.
 
 **The MVVM shape.** The bridge gains a method - not a delegate, because the view
-model is the one implementing it - that takes the surface and draws. The page's
-`PaintSurface` handler forwards and does nothing else, so the mode decision, the
+model is the one implementing it - that takes the canvas and its size, and draws.
+The page's `Paint` handler forwards and does nothing else, so the mode decision, the
 renderers and the overlay state all stay in the view model, and the page keeps no
 opinion about what it is showing.
 
@@ -3114,11 +3114,11 @@ opinion about what it is showing.
 /// <summary>
 /// Draws whatever the main canvas should be showing right now - the mirrored live preview
 /// in Capture Mode, the painting and its crosshair in Paint Mode. Called from the page's
-/// <c>PaintSurface</c> handler, so always on the UI thread.
+/// <c>Paint</c> handler, so always on the UI thread.
 /// </summary>
-/// <param name="surface">The Skia surface to render onto.</param>
-/// <param name="info">The image info describing the surface.</param>
-void RenderMainCanvas(SKSurface surface, SKImageInfo info);
+/// <param name="canvas">The Skia canvas to render onto.</param>
+/// <param name="area">The size to fill, in device-independent pixels.</param>
+void RenderMainCanvas(SKCanvas canvas, Size area);
 ```
 
 ```csharp
@@ -3128,19 +3128,19 @@ void RenderMainCanvas(SKSurface surface, SKImageInfo info);
 /// hand crosshair in Paint Mode. The mode decision lives here, so the page's paint handler
 /// is a single forward (see <see cref="ICanvasBridge"/>) and stays out of application state.
 /// </summary>
-/// <param name="surface">The Skia surface to render onto.</param>
-/// <param name="info">The image info describing the surface.</param>
-public void RenderMainCanvas(SKSurface surface, SKImageInfo info)
+/// <param name="canvas">The Skia canvas to render onto.</param>
+/// <param name="area">The size to fill, in device-independent pixels.</param>
+public void RenderMainCanvas(SKCanvas canvas, Size area)
 {
     var session = _paintSession;
     if (IsPaintMode && session != null)
     {
-        PaintCanvasHelper.Render(surface, info, session,
+        PaintCanvasHelper.Render(canvas, area, session,
             CrosshairNormX, CrosshairNormY, IsBrushPainting);
     }
     else
     {
-        _mainRenderer.Render(surface, info, _captureService, mirror: true);
+        _mainRenderer.Render(canvas, area, _captureService, mirror: true);
     }
 }
 ```
@@ -3148,9 +3148,9 @@ public void RenderMainCanvas(SKSurface surface, SKImageInfo info)
 ```csharp
 // From CodeBrix.Samples/WebcamPainter/src/WebcamPainter.UI/Views/MainPage.xaml.cs
 //Which of the two things the main canvas shows is application state, so the handler
-//  forwards the surface and lets the view model draw (see ICanvasBridge)
-MainCanvas.PaintSurface += (_, e) =>
-    (DataContext as ICanvasBridge)?.RenderMainCanvas(e.Surface, e.Info);
+//  forwards the canvas and lets the view model draw (see ICanvasBridge)
+MainCanvas.Paint += (canvas, area) =>
+    (DataContext as ICanvasBridge)?.RenderMainCanvas(canvas, area);
 ```
 
 **Where to look.**
@@ -3277,8 +3277,19 @@ hand a file to the operating system stays a view-model decision.
 private async Task ShowReportSavedAsync(string path)
 {
     var stack = new StackPanel { Spacing = 12, Width = 430 };
-    stack.Children.Add(Text("The report has been written to:", 12, Ornament.Ivory, opacity: 0.9, wrap: true));
-    stack.Children.Add(Text(path, 11, Ornament.GoldPale, wrap: true));
+    if (OperatingSystem.IsAndroid())
+    {
+        //On Android the path is the save panel's working copy in the app's private cache, which
+        //  means nothing to a person; the document itself is in the folder they chose, by name
+        stack.Children.Add(Text("The report has been saved as:", 12, Ornament.Ivory, opacity: 0.9, wrap: true));
+        stack.Children.Add(Text(System.IO.Path.GetFileName(path), 11, Ornament.GoldPale, wrap: true));
+        stack.Children.Add(Text("in the folder you chose.", 12, Ornament.Ivory, opacity: 0.9, wrap: true));
+    }
+    else
+    {
+        stack.Children.Add(Text("The report has been written to:", 12, Ornament.Ivory, opacity: 0.9, wrap: true));
+        stack.Children.Add(Text(path, 11, Ornament.GoldPale, wrap: true));
+    }
 
     //Handing the file to the operating system is the view model's job, so the button runs
     //  its command rather than starting anything itself
@@ -3288,7 +3299,8 @@ private async Task ShowReportSavedAsync(string path)
         Style = (Style)Application.Current.Resources["TempleButtonStyle"],
         Command = ViewModel?.OpenSavedReportCommand,
     };
-    // ... the button into a row, the row into the panel, the panel into a ContentDialog
+    // ... the button into a row (with two more on macOS), the row into the panel, the
+    // ... panel into a ContentDialog
 }
 ```
 

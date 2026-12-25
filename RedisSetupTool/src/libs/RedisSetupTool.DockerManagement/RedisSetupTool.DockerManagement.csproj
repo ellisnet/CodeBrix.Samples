@@ -5,7 +5,7 @@
 
   <ItemGroup>
     <!-- The DI registration extension method lives in this library, so it needs the abstractions -->
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.13" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
   </ItemGroup>
 
   <!-- CodeBrix.Docker - the whole reason this library exists. PrivateAssets=all keeps the

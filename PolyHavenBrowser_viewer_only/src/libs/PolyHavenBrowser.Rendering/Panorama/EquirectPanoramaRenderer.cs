@@ -1,5 +1,5 @@
 using System.Numerics;
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 
 namespace PolyHavenBrowser.Rendering;
 

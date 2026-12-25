@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+
+    <!-- Not the default, the project's name: the code generated for the XAML would create a namespace
+         InannaOctaquetra.Windows, and "Windows.UI" in the application's own code would then mean that
+         one. Not the .Core project's either: both projects would then generate a class
+         InannaOctaquetra.GlobalStaticResources (warning CS0436). -->
+    <RootNamespace>InannaOctaquetra.WindowsHead</RootNamespace>
+
+    <!-- The shared UI code is written without nullable annotations or implicit usings, so
+         every project that compiles it in (each head and the PlayTests project) builds it
+         with the same language settings. -->
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- Tell MSBuild to treat .xaml files as CodeBrix.Platform XAML pages -->
+  <ItemGroup>
+    <Page Include="**\*.xaml" Exclude="bin\**\*.xaml;obj\**\*.xaml" />
+    <None Remove="**\*.xaml" />
+  </ItemGroup>
+
+  <!-- Shared UI files (App.xaml + Views + Controls) -->
+  <Import Project="..\InannaOctaquetra.UI\InannaOctaquetra.UI.projitems" Label="Shared" />
+  <ItemGroup>
+    <ProjectReference Include="..\InannaOctaquetra.Core\InannaOctaquetra.Core.csproj" />
+  </ItemGroup>
+
+  <!-- EXACTLY ONE platform head package; all other packages come from InannaOctaquetra.Core -->
+  <ItemGroup>
+    <PackageReference Include="CodeBrix.Platform.Runtime.Skia.Windows.ApacheLicenseForever" Version="1.0.357.1306" />
+  </ItemGroup>
+</Project>

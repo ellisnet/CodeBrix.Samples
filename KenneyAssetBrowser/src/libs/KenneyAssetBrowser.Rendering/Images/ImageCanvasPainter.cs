@@ -1,4 +1,4 @@
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 
 namespace KenneyAssetBrowser.Rendering;
 
@@ -44,7 +44,11 @@ public sealed class ImageCanvasPainter
     /// <param name="height">The canvas height, in pixels.</param>
     public void Paint(SKCanvas canvas, float width, float height)
     {
-        canvas.Clear(Backdrop);
+        //A rectangle, not a Clear: in the application the canvas is the window's own
+        using (var backdropPaint = new SKPaint { Color = Backdrop })
+        {
+            canvas.DrawRect(0, 0, width, height, backdropPaint);
+        }
 
         var bitmap = Bitmap;
         if (bitmap == null || width <= 0 || height <= 0) { return; }

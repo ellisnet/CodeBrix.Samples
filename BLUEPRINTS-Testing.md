@@ -203,7 +203,6 @@ application root selects the runner for every project below it.
        matching the CodeBrix family test convention. -->
   <OutputType>Exe</OutputType>
   <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
-  <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
 </PropertyGroup>
 
 <ItemGroup>
@@ -255,9 +254,10 @@ public void TryCopyLatestFrame_returns_false_before_any_frame()
 `KenneyAssetBrowser/tests/libs/KenneyAssetBrowser.Rendering.Tests/KenneyAssetBrowser.Rendering.Tests.csproj`
 
 **Also shown by.**
-`NotionDocumentCreator`, `WebcamPainter`, `Pinta.Brix`, `WikipediaPublisher`,
-`CodeBrixVideoTool` - these test projects carry the same two properties and
-the same comment. (`JustBetweenUs/tests/JustBetweenUs.Encryption.Tests` sets
+`NotionDocumentCreator`, `WebcamPainter`, `Pinta.Brix`, `CodeBrixVideoTool` -
+these test projects carry the same two properties and
+the same comment. (`JustBetweenUs/tests/JustBetweenUs.Encryption.Tests` and
+`WikipediaPublisher/Tests/WikipediaPublisher.RenderArticle.Tests` set
 neither property explicitly.)
 `InannaOctaquetra/tests/libs/InannaOctaquetra.Reading.Tests/InannaOctaquetra.Reading.Tests.csproj`
 and `InannaOctaquetra/global.json`
@@ -274,12 +274,15 @@ the log sink are process-global)
 - The output type must be `Exe`. The comment appears in every one of these
   projects: xUnit v3 test projects are self-executing binaries, and a library
   test project will not run.
-- Because the runner is the Microsoft Testing Platform, `dotnet test` can report
-  that it discovered no tests on some SDK builds; running the built test
-  executable directly always works.
-- Two applications (`PdfSideBySide` and `CodeBrixVideoTool`) have no `global.json`
-  at all, so the runner is selected by the project properties alone. Adding the
-  `global.json` shown above matches the rest of the repository.
+- Because the runner is the Microsoft Testing Platform, an option that `dotnet test`
+  does not know is handed to the test executable, and an executable that does not
+  know it either stops there, so the run reports zero tests. MSBuild's `-m` is one:
+  build first, then test with `--no-build`. In a folder with more than one solution
+  file, name the project with `--project` or the solution with `--solution`.
+- An application folder's own `global.json` selects the runner for every test
+  project below it, even one that sets no property. BrixInvaders has no such file:
+  its test projects rely on their properties, and on the `global.json` at the root
+  of the repository. Give a new application the file shown above.
 - Every async test passes `TestContext.Current.CancellationToken` to the method
   under test; it satisfies the analyzer that flags a missing token and makes the
   test cancellable. A test that waits on a background thread passes it to the
@@ -333,8 +336,9 @@ CodeBrix.Platform, and calls into platform types.
 
 ### Add the native assets a head would have supplied
 
-**When you want this.** Your library binds to a native runtime - Skia, text
-shaping, computer vision - and the tests exercise it for real.
+**When you want this.** Your library binds to a native runtime - the Skia and
+HarfBuzz inside CodeBrix.GraphicsCore, computer vision - and the tests exercise it
+for real.
 
 **The MVVM shape.** Not a view-model concern. The test project references the
 native package for the current operating system, with an MSBuild platform
@@ -355,12 +359,14 @@ condition.
 ```
 
 ```xml
-<!-- Adapted from CodeBrix.Samples/Pinta.Brix/tests/libs/Pinta.Brix.Engine.Tests/Pinta.Brix.Engine.Tests.csproj -->
-<!-- The engine's SkiaSharp reference is managed-only; on Linux the native
-     libSkiaSharp must be pulled in explicitly for the tests to run. -->
-<!-- Text layout shapes with HarfBuzz, so its native library is needed here
-     for the same reason libSkiaSharp is: an application head gets these
-     from its runtime package, a bare test project does not. -->
+<!-- Adapted from CodeBrix.Samples/Pinta.Brix/tests/libs/Pinta.Brix.Engine.Tests/Pinta.Brix.Engine.Tests.csproj
+     (package IDs and versions removed - see the project's csproj) -->
+<!-- The engine's CodeBrix.GraphicsCore reference is managed-only: an application head brings the
+     native libraries (the Skia renderer and HarfBuzz) itself, a bare test project names the
+     platform package of the machine it runs on. -->
+<PackageReference Include="(GraphicsCore native, Linux x64)"   Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
+<PackageReference Include="(GraphicsCore native, macOS arm64)" Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
+<PackageReference Include="(GraphicsCore native, Windows x64)" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
 ```
 
 **Where to look.**
@@ -378,11 +384,13 @@ the native library although nothing is ever rendered)
 
 **Sharp edges.**
 - In a running application the head's runtime package supplies these; a bare test
-  host does not. The list is exactly what your library touches: the graphics
-  native for anything that rasterizes, the shaping native for anything that lays
-  out text, the vision native for anything that infers.
-- Conditioning on the operating system only brings in the host architecture's
-  package; a build machine on another architecture needs its own reference added.
+  host does not. The list is exactly what your library touches: the
+  CodeBrix.GraphicsCore platform package for anything that rasterizes or lays out
+  text (one package holds both natives), the vision native for anything that infers.
+- Each native package is for one operating system and one architecture. Naming only
+  the x64 one is enough until the tests run on an arm64 machine; PalmVisualizer and
+  WebcamPainter name both for the libraries that draw, under one operating-system
+  condition.
 - Shader tests are worth this on their own: compiling and evaluating real shader
   source on raster surfaces needs the native library present, with no engine, no
   window and no GPU.
@@ -505,9 +513,13 @@ public class EncryptionServiceTests : IClassFixture<EncryptionTestingFixture>
 
 ```xml
 <!-- From CodeBrix.Samples/JustBetweenUs/tests/JustBetweenUs.Encryption.Tests/JustBetweenUs.Encryption.Tests.csproj -->
-<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+<!-- Every configuration: EncryptionServiceTests uses the shared SimpleTestOutputHelper /
+     CreateAndRegisterLogger helpers unconditionally, and those compile only under this symbol.
+     A Debug-only define made the project fail to build in Release. -->
+<PropertyGroup>
   <DefineConstants>$(DefineConstants);SIMPLE_OUTPUT_LOGGING</DefineConstants>
 </PropertyGroup>
+
 <ItemGroup>
   <Compile Include="..\..\Shared\Testing\SimpleTestFixture.cs" Link="SimpleTestFixture.cs" />
 </ItemGroup>
@@ -525,8 +537,9 @@ fixture file, linked in).
 **Sharp edges.**
 - The fixture is a single file linked into the test project, not a package, and it
   is feature-gated by two compilation constants - one for the test-output logging,
-  one for an HTTP client factory stub. Define them, or build in the configuration
-  that defines them, because the test classes use the gated types unconditionally.
+  one for an HTTP client factory stub. Define the one your test classes rely on, in
+  every configuration: classes that use the gated types unconditionally do not
+  compile without it.
 - The fixture also scans its own assembly for registration classes and calls their
   registration methods after checking that each names this fixture, which gives a
   second hook for tests that want their setup in a separate file.
@@ -752,7 +765,11 @@ internal static class TestAssets
     /// Builds a single-triangle .glb via CodeBrix.Graphics3D.Gltf2: vertices (0,0,0), (1,0,0),
     /// (0,1,0) with a red, double-sided material, optionally translated.
     /// </summary>
-    public static byte[] BuildTriangleGlb(Vector3? translation = null) { /* ... */ }
+    public static byte[] BuildTriangleGlb(Vector3? translation = null)
+    {
+        // ...
+    }
+    // ...
 }
 ```
 
@@ -931,6 +948,7 @@ public static string InannaPath => Path.Combine(AppContext.BaseDirectory, "asset
 ```xml
 <!-- From CodeBrix.Samples/WikipediaPublisher/Tests/WikipediaPublisher.RenderArticle.Tests/WikipediaPublisher.RenderArticle.Tests.csproj -->
 <ItemGroup>
+  <!-- ... -->
   <Compile Include="..\..\Shared\Helpers\EmbeddedResourceHelper.cs" Link="Helpers\EmbeddedResourceHelper.cs" />
 </ItemGroup>
 
@@ -1063,13 +1081,13 @@ a lower bound on its size in pages.
 [Fact]
 public async Task Compose_and_render_fixture_offline_produces_multipage_pdf()
 {
-    //Arrange - parse the embedded article fixture (no network, no images)
+    //Arrange — parse the embedded article fixture (no network, no images)
     var html = await EmbeddedResourceHelper.GetResourceAsString(
         FixtureResource, typeof(ArticleRenderServiceTests).Assembly);
     var article = new ArticleParser(CuneiformUrl).Parse(html);
     article.Blocks.Should().NotBeEmpty();
 
-    //Act - compose the book and render it to a PDF
+    //Act — compose the book and render it to a PDF
     var composer = new BookComposer(article, BookTheme.For(PageSizeOption.EightByTen), DateTime.Now);
     var document = composer.Compose();
     var renderer = new PdfDocumentRenderer(unicode: true) { Document = document };
@@ -1200,7 +1218,9 @@ down).
 - Skipping in the constructor makes the whole class inert, so nobody has to
   remember an attribute per test.
 - A live class takes the shared fixture and carries both the collection attribute
-  and the category trait; the trait is what a filter can exclude.
+  and the category trait. The trait excludes nothing by itself: a run without a
+  filter includes the live tests. Where they must stay out unless asked for, skip
+  them on an environment variable, as the first excerpt does.
 - Split the fast live test (fetch and parse, no downloads) from the slow
   end-to-end one, so a regression can be caught without paying for the rest.
 - Assertions against live content are deliberately loose, because the content
@@ -1423,14 +1443,17 @@ public class GlModelSceneRendererTests
 
 **Also shown by.**
 `PolyHavenBrowser_viewer_only/tests/libs/PolyHavenBrowser.Rendering.Tests/TestDoubles/EglTestContext.cs`
+(in the repository, but out of the build for now together with that application's
+OpenGL renderer)
 
 **Sharp edges.**
 - Bind the core EGL 1.5 platform-display entry point, not the extension one: only
   the former is a real exported symbol under the vendor-neutral dispatcher.
 - Two contexts are worth having. The surfaceless one gives OpenGL ES; a second
-  binds the desktop GL API and asks for a core profile, which is what the X11,
-  Win32, WPF and macOS heads actually hand you. A bug that only appears on desktop
-  GL is invisible in an ES-only suite.
+  binds the desktop GL API and asks for a core profile, which is the kind the
+  Windows head and, in an X11 session, the Linux head hand you, while a Wayland
+  session and the framebuffer head hand you OpenGL ES. A bug that only appears on
+  desktop GL is invisible in an ES-only suite.
 - Catch the two native-loading exceptions and return null, so a machine with no
   software GL stack skips instead of failing.
 - Trait the class so the whole GPU suite can be excluded by filter, and delete
@@ -1443,9 +1466,23 @@ behaviors proven for each of them.
 
 **The MVVM shape.** Not applicable; test infrastructure. Each backend gets a
 requirement helper that skips with an actionable message, and each suite is
-trait-tagged.
+trait-tagged. The application this comes from has four such suites. The WebGPU one
+is in the build; the OpenGL, Vulkan and Metal ones are disabled for now together
+with their renderers, kept in the repository and taken out of the build by
+`Compile Remove` items in the test project.
 
 **Code.**
+
+```csharp
+// From CodeBrix.Samples/PolyHavenBrowser_viewer_only/tests/libs/PolyHavenBrowser.Rendering.Tests/WebGpu/WebGpuSceneRendererTests.cs
+[Trait("Category", "RequiresWebGpu")]
+public class WebGpuSceneRendererTests
+{
+    private static void RequireWebGpu() =>
+        Assert.SkipWhen(
+            !WebGpuSceneRenderer.IsRuntimeAvailable(),
+            "No WebGPU device available on this machine.");
+```
 
 ```csharp
 // From CodeBrix.Samples/PolyHavenBrowser_viewer_only/tests/libs/PolyHavenBrowser.Rendering.Tests/Vulkan/VulkanSceneRendererTests.cs
@@ -1459,20 +1496,23 @@ public class VulkanSceneRendererTests
 ```
 
 **Where to look.**
-`PolyHavenBrowser_viewer_only/tests/libs/PolyHavenBrowser.Rendering.Tests/Gl/`,
-`.../Vulkan/`, `.../Metal/`, `.../TestData/TestAssets.cs`
+`PolyHavenBrowser_viewer_only/tests/libs/PolyHavenBrowser.Rendering.Tests/WebGpu/`
+(in the build), `.../Gl/`, `.../Vulkan/` and `.../Metal/` (disabled for now), and
+`.../TestData/TestAssets.cs`
 
 **Sharp edges.**
-- The three suites deliberately mirror each other test for test - draws a triangle
+- The suites deliberately mirror each other test for test - draws a triangle
   onto the background, clearing the model renders only the background, resizing
   between frames renders at the new size, a textured material shows its texture
   color, the full path from model file to pixels, and the depth-ordering
   regression - so every backend proves the same behaviors.
+- A backend that promises an orientation gets one test more: the WebGPU suite also
+  checks that its readback is top-down.
 - The backend that may hand back its pixels the other way up needs
   orientation-agnostic checks: scan the whole buffer, or assert on a vertically
   symmetric pixel.
-- Each requirement helper names what to install, so a skip is actionable rather
-  than mysterious.
+- A requirement helper that names what to install, as the Vulkan one does, makes a
+  skip actionable rather than mysterious.
 
 ### Pin a fixed bug with a regression test that says why it is shaped that way
 
@@ -1485,9 +1525,7 @@ and put the reason in the arrange comment.
 **Code.**
 
 ```csharp
-// Adapted from CodeBrix.Samples/JustBetweenUs/tests/JustBetweenUs.Encryption.Tests/Services/EncryptionServiceTests.cs
-// (the source file prepends the control character as a literal inside the string;
-//  here it stands in as a named constant so it stays visible)
+// From CodeBrix.Samples/JustBetweenUs/tests/JustBetweenUs.Encryption.Tests/Services/EncryptionServiceTests.cs
 [Theory]
 [InlineData("27544076", "This is a test.")]
 public async Task AES_decrypt_tolerates_stray_control_chars_from_clipboard(string key, string message)
@@ -1497,7 +1535,7 @@ public async Task AES_decrypt_tolerates_stray_control_chars_from_clipboard(strin
     //  which made IsBase64Text() return false and blocked decryption.
     var crypt = GetService();
     var encrypted = await crypt.AES_EncryptToBase64(key, message);
-    var corrupted = StrayControlChar + encrypted; //stray SOH char at index 0, as seen in the diagnostic output
+    var corrupted = "\u0001" + encrypted; //stray SOH char at index 0, as seen in the [DIAG] output
 
     //Act + Assert - the corrupted text must still be recognized as encrypted...
     crypt.IsBase64Text(corrupted).Should().BeTrue();
@@ -2115,7 +2153,7 @@ public void A_real_drn_file_opens_through_the_app_boot_path(string fileName, str
         string relPath = String.IsNullOrWhiteSpace(relativePath)
             ? fileName
             : relativePath + "/" + fileName;
-        Console.WriteLine("DRN-OPEN: " + relPath + " - " + openTimer.ElapsedMilliseconds + " ms");
+        Console.WriteLine("DRN-OPEN: " + relPath + " — " + openTimer.ElapsedMilliseconds + " ms");
     }
     finally
     {
@@ -3114,16 +3152,6 @@ becomes nothing, and two spellings of the same figure have to agree:
 ```csharp
 // From CodeBrix.Samples/InannaOctaquetra/tests/libs/InannaOctaquetra.Reading.Tests/SvgPathToPdfTests.cs
     [Fact]
-    public void a_half_circle_arc_is_emitted_as_two_quarter_turns()
-    {
-        //Act
-        var segments = SvgPathToPdf.CountSegments("M20,50 A30,30 0 0 1 80,50");
-
-        //Assert - pieces of at most ninety degrees
-        segments.Should().Be(2);
-    }
-    // ...
-    [Fact]
     public void an_implicit_line_to_follows_a_move_to()
     {
         //Arrange - the second and third coordinate pairs are implicit L commands
@@ -3134,6 +3162,16 @@ becomes nothing, and two spellings of the same figure have to agree:
 
         //Assert
         implicitForm.Should().Be(explicitForm);
+    }
+    // ...
+    [Fact]
+    public void a_half_circle_arc_is_emitted_as_two_quarter_turns()
+    {
+        //Act
+        var segments = SvgPathToPdf.CountSegments("M20,50 A30,30 0 0 1 80,50");
+
+        //Assert - pieces of at most ninety degrees
+        segments.Should().Be(2);
     }
 ```
 
@@ -3768,6 +3806,10 @@ The props file links the base classes into each suite that imports it:
 
 ```xml
 <!-- From CodeBrix.Samples/PdfSideBySide/tests/PdfSideBySide.PlayTests/PdfSideBySide.PlayTests.csproj -->
+<!-- The CodeBrix.Platform version of this sample, for the PlayTest package the shared props reference; set before the import -->
+<PropertyGroup>
+  <!-- ... the CodeBrixPlayTestPackageVersion property ... -->
+</PropertyGroup>
 <Import Project="../../../PlayTestSupport/CodeBrix.Sample.PlayTests.props" />
 ```
 
@@ -3874,6 +3916,11 @@ public sealed partial class ApplicationTests(AppFixture fixture) : SampleTest<Ap
   test may leave behind in a shared fake.
 - The application's services are not rebuilt between tests; only the page is.
   A fake that records calls has to be cleared in a reset hook.
+- The PlayTest head has to be the same release as the application's
+  CodeBrix.Platform packages. Each project states it in
+  `CodeBrixPlayTestPackageVersion`; one that does not gets the default in the
+  shared props file, which is the version of the applications on the earlier
+  line-up of heads.
 - `SampleFixture.cs` also sets assembly-wide `Parallelization(Mode = ParallelMode.None)`,
   so every suite that links it runs its tests one at a time against one head.
 - The view model is disposed from `DisposeAsync` when it implements

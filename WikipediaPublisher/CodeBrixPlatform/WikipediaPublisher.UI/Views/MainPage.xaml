@@ -40,9 +40,9 @@
                     Command="{d:Binding SearchCommand}" />
         </Grid>
 
-        <!-- Center: embedded browser. Every Skia head now has a WebView2 - the Windows,
-             Skia-on-WPF and macOS runtimes have it built in, and the Linux heads get it
-             from the CodeBrix.Platform.WebView.ApacheLicenseForever add-in (WPE WebKit). -->
+        <!-- Center: embedded browser. Every Skia head has a WebView2 - the Windows and
+             macOS runtimes have it built in, and the Linux heads get it from the
+             CodeBrix.Platform.WebView.ApacheLicenseForever add-in (WPE WebKit). -->
         <WebView2 Grid.Row="1" x:Name="Browser" a:AutomationProperties.AutomationId="Browser"
                   a:AutomationProperties.Name="Wikipedia article browser" />
 

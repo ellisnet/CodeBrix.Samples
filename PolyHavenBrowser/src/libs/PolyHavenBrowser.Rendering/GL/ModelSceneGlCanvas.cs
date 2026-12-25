@@ -1,5 +1,5 @@
 using CodeBrix.Platform.OpenGL;
-using CodeBrix.Platform.WinUI.Graphics3DGL;
+using CodeBrix.Platform.UI.Graphics3DGL;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 
@@ -105,7 +105,7 @@ public sealed class ModelSceneGlCanvas : GLCanvasElement
         // here too (idempotent) keeps the control robust against any host lifecycle ordering.
         EnsureInitialized(gl);
 
-        // Both this preview and the head's own Skia renderer share the GL context, so save the
+        // The GL context is shared with the other OpenGL elements of the window, so save the
         // state we touch and restore it afterwards (the GLCanvasElement contract). The base has
         // already bound the off-screen framebuffer and set the viewport before calling us.
         var depthWasEnabled = gl.IsEnabled(EnableCap.DepthTest);

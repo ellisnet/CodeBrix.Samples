@@ -13,14 +13,11 @@
   <!-- This library owns the GPU references; the app's .Core project depends on this library
        rather than referencing them directly. -->
   <ItemGroup>
-    <!-- Ethereal - OpenGL: GPU-accelerated Skia through SkiaGpuContext (OpenGL/GLES on every
-         head except macOS, where it is Metal) -->
-    <PackageReference Include="CodeBrix.Platform.Graphics3DGL.ApacheLicenseForever" Version="1.0.291.1177" />
+    <!-- Ethereal - OpenGL: SKCanvasElement, which draws with Skia straight into the window's
+         frame - on the GPU whenever the window is -->
+    <PackageReference Include="CodeBrix.Platform.ApacheLicenseForever" Version="1.0.357.1306" />
 
-    <!-- Ethereal - WebGPU: the WebGpuRenderView element and the raw WebGPU binding -->
-    <PackageReference Include="CodeBrix.Platform.WebGpu.ApacheLicenseForever" Version="1.0.291.1177" />
-
-    <!-- SKXamlCanvas - the surface the OpenGL visualizer presents its frames on -->
-    <PackageReference Include="CodeBrix.Platform.SkiaSharp.Views.MitLicenseForever" Version="4.153.1" />
+    <!-- The WebGPU visualizers: the WebGpuRenderView element and the raw WebGPU binding -->
+    <PackageReference Include="CodeBrix.Platform.WebGpu.ApacheLicenseForever" Version="1.0.357.1306" />
   </ItemGroup>
 </Project>

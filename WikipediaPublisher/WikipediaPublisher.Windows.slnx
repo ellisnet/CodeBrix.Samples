@@ -2,7 +2,8 @@
   <!-- WikipediaPublisher.Windows.slnx
        The Windows-only solution: everything in WikipediaPublisher.slnx PLUS the
        native (non-Skia) WinUI 3 and WPF heads, which require Windows-host-only
-       build tooling. Open this one on a Windows machine. -->
+       build tooling. Open this one on a Windows machine. Those two heads and the
+       Android projects are disabled for now; see the notes at their entries. -->
   <!-- WikipediaPublisher.WinUi only declares Platforms x86/x64/ARM64 (no Any CPU),
        so the solution platforms are restricted to match - otherwise VS offers
        "Any CPU" and fails to map it to the WinUi project. -->
@@ -14,22 +15,32 @@
   <Folder Name="/CodeBrixPlatform/">
     <Project Path="CodeBrixPlatform/WikipediaPublisher.UI/WikipediaPublisher.UI.shproj" />
     <Project Path="CodeBrixPlatform/WikipediaPublisher.Core/WikipediaPublisher.Core.csproj" />
-    <Project Path="CodeBrixPlatform/WikipediaPublisher.Core/WikipediaPublisher.Core.Android.csproj" />
-    <Project Path="CodeBrixPlatform/WikipediaPublisher.Win32Skia/WikipediaPublisher.Win32Skia.csproj" />
-    <Project Path="CodeBrixPlatform/WikipediaPublisher.WinWpfSkia/WikipediaPublisher.WinWpfSkia.csproj" />
-    <Project Path="CodeBrixPlatform/WikipediaPublisher.LinuxX11/WikipediaPublisher.LinuxX11.csproj" />
-    <Project Path="CodeBrixPlatform/WikipediaPublisher.LinuxWayland/WikipediaPublisher.LinuxWayland.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="CodeBrixPlatform/WikipediaPublisher.Core/WikipediaPublisher.Core.Android.csproj" /> -->
+    <Project Path="CodeBrixPlatform/WikipediaPublisher.Windows/WikipediaPublisher.Windows.csproj" />
+    <Project Path="CodeBrixPlatform/WikipediaPublisher.Linux/WikipediaPublisher.Linux.csproj" />
     <Project Path="CodeBrixPlatform/WikipediaPublisher.LinuxFrameBuffer/WikipediaPublisher.LinuxFrameBuffer.csproj" />
     <Project Path="CodeBrixPlatform/WikipediaPublisher.MacOS/WikipediaPublisher.MacOS.csproj" />
-    <Project Path="CodeBrixPlatform/WikipediaPublisher.Android/WikipediaPublisher.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="CodeBrixPlatform/WikipediaPublisher.Android/WikipediaPublisher.Android.csproj" /> -->
   </Folder>
-  <Project Path="WikipediaPublisher.WinUI/WikipediaPublisher.WinUI.csproj">
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="WikipediaPublisher.WinUI/WikipediaPublisher.WinUI.csproj">
     <Platform Solution="*|x86" Project="x86" />
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|ARM64" Project="ARM64" />
     <Deploy Solution="Debug|x64" />
-  </Project>
-  <Project Path="WikipediaPublisher.Wpf/WikipediaPublisher.Wpf.csproj" />
+  </Project> -->
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="WikipediaPublisher.Wpf/WikipediaPublisher.Wpf.csproj" /> -->
   <Folder Name="/CodeBrixPlatform/Tests/">
     <Project Path="tests/WikipediaPublisher.PlayTests/WikipediaPublisher.PlayTests.csproj" />
   </Folder>

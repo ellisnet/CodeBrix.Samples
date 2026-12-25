@@ -13,23 +13,24 @@ on. The encryption is real, but this is a demonstration, not a security-audited
 product. The application is adapted from a sample provided by Paul Ainsworth.
 
 This folder is the reference for the "one view model, many heads" shape. A
-single `MainViewModel.cs` is compiled into ten separate application heads: the
-six CodeBrix.Platform Skia desktop heads and a CodeBrix.Platform Android head,
+single `MainViewModel.cs` is written to be compiled into every application head: the
+CodeBrix.Platform Skia desktop heads and a CodeBrix.Platform Android head,
 plus a native WinUI 3 head, a native WPF head and a .NET MAUI head that also runs
-on phones and tablets. It is the only application in the repository with two
+on phones and tablets. The Android, WinUI 3, WPF and MAUI heads are switched off in
+the solutions for now; see [Building, running and testing](#building-running-and-testing). It is the only application in the repository with two
 mobile heads side by side, and the one to read when you want to see how far one
 view model, one service library and one set of image assets can be pushed across
 completely different UI stacks.
 
 ## What this sample shows a CodeBrix.Platform developer
 
-- Compiling one `SimpleViewModel` into ten heads across four UI stacks by
+- Compiling one `SimpleViewModel` into heads across four UI stacks by
   linking the same source file into each project: [Run one view model on Skia heads and on native WinUI 3 WPF and MAUI heads](../BLUEPRINTS-AppStructureAndStartup.md#run-one-view-model-on-skia-heads-and-on-native-winui-3-wpf-and-maui-heads).
-- Six almost identical `Program.cs` files, each selecting exactly one platform
+- Almost identical `Program.cs` files, each selecting exactly one platform
   backend and running the same shared `App`: [Start each head from a Program Main and pick the platform backend](../BLUEPRINTS-AppStructureAndStartup.md#start-each-head-from-a-program-main-and-pick-the-platform-backend).
 - Keeping every framework and add-in package in one `net10.0` Core library so
   each head adds only its own runtime package: [Carry every package in one Core library and give each head exactly one runtime package](../BLUEPRINTS-ProjectLayoutAndPackaging.md#carry-every-package-in-one-core-library-and-give-each-head-exactly-one-runtime-package).
-- Sharing `App.xaml` and the page across the six Skia heads through a shared
+- Sharing `App.xaml` and the page across the Skia heads through a shared
   project that every head imports: [Share App xaml and the views across heads with a shared project](../BLUEPRINTS-ProjectLayoutAndPackaging.md#share-app-xaml-and-the-views-across-heads-with-a-shared-project).
 - Doing the whole application bootstrap in the `App` constructor, in the right
   order, before any view is constructed: [Bootstrap the application in the App constructor](../BLUEPRINTS-AppStructureAndStartup.md#bootstrap-the-application-in-the-app-constructor).
@@ -69,8 +70,8 @@ completely different UI stacks.
   application's log and as an event instead: [Report a control's load failure with an event and a log line](../BLUEPRINTS-ViewsAndControls.md#report-a-controls-load-failure-with-an-event-and-a-log-line).
 - Embedding the same asset files into two assemblies, once by link path and once
   by an explicit logical name: [Embed an asset with an explicit logical name and load it by reflection](../BLUEPRINTS-ProjectLayoutAndPackaging.md#embed-an-asset-with-an-explicit-logical-name-and-load-it-by-reflection).
-- Rendering the same SVG icons through the same Skia SVG engine on the Skia heads
-  and on native WinUI: [Rasterize SVG art with the CodeBrix SkiaSvg library](../BLUEPRINTS-GraphicsAndRendering.md#rasterize-svg-art-with-the-codebrix-skiasvg-library).
+- Rendering the same SVG icons with a Skia SVG engine on the Skia heads and on
+  native WinUI: [Rasterize SVG art with the CodeBrix GraphicsCore Svg library](../BLUEPRINTS-GraphicsAndRendering.md#rasterize-svg-art-with-the-codebrix-graphicscore-svg-library).
 - Playing the same Lottie JSON on a Skia head and on native WinUI, with the two
   XML namespace forms side by side: [Play a Lottie animation on a Skia head and on native WinUI](../BLUEPRINTS-GraphicsAndRendering.md#play-a-lottie-animation-on-a-skia-head-and-on-native-winui).
 - Setting a bundled Open Sans as the default text font for the whole application
@@ -89,10 +90,8 @@ completely different UI stacks.
   system so every solution opens and builds everything it contains: [Ship a separate solution where some heads cannot build everywhere](../BLUEPRINTS-ProjectLayoutAndPackaging.md#ship-a-separate-solution-where-some-heads-cannot-build-everywhere).
 - Declaring the architectures a WinUI head supports and mapping `Any CPU` onto a
   real one in the solution: [Restrict the solution platforms to what a WinUI head declares](../BLUEPRINTS-ProjectLayoutAndPackaging.md#restrict-the-solution-platforms-to-what-a-winui-head-declares).
-- Switching the WinWpfSkia head to the software render surface between `Build()`
-  and `Run()` so its window actually composites: [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
-- Turning on the on-screen keyboard and the direct Skia canvas mode in the
-  LinuxFrameBuffer head, with no change to the shared UI: [Enable a picker and the software keyboard on the Linux framebuffer head](../BLUEPRINTS-AppStructureAndStartup.md#enable-a-picker-and-the-software-keyboard-on-the-linux-framebuffer-head).
+- Turning on the on-screen keyboard in the LinuxFrameBuffer head, with no change
+  to the shared UI: [Enable a picker and the software keyboard on the Linux framebuffer head](../BLUEPRINTS-AppStructureAndStartup.md#enable-a-picker-and-the-software-keyboard-on-the-linux-framebuffer-head).
 - One static `InitializeLogging()` on `App`, entirely inside `#if DEBUG`, called
   from every head's `Main` before the host is built: [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds).
 - An xUnit v3 test project for the encryption library, with SilverAssertions and
@@ -111,20 +110,22 @@ this file, each containing only the projects that can build there.
 
 | Solution | Open on | Contains |
 | --- | --- | --- |
-| `JustBetweenUs.slnx` | Linux, macOS, Windows | All six Skia heads including WinWpfSkia, the shared UI shared-project, Core, the encryption library, its test project and the PlayTests. No Android head and no native heads |
-| `JustBetweenUs.WithAndroid.slnx` | Linux, macOS, Windows | Everything in `JustBetweenUs.slnx`, plus the Android head and `JustBetweenUs.Core.Android` |
-| `JustBetweenUs.Windows.slnx` | Windows | Everything: all six Skia heads including WinWpfSkia, the Android head, the shared UI shared-project, Core and `JustBetweenUs.Core.Android`, the WinUI 3 head, the WPF head, the MAUI head, the encryption library, its test project and the PlayTests |
-| `JustBetweenUs.Linux.slnx` | Linux | The Skia heads except WinWpfSkia, the Android head, the shared UI shared-project, Core and `JustBetweenUs.Core.Android`, the encryption library, its test project and the PlayTests. No native heads |
-| `JustBetweenUs.MacOS.slnx` | macOS | The same set as the Linux solution, plus the MAUI head |
+| `JustBetweenUs.slnx` | Linux, macOS, Windows | All the Skia desktop heads, the shared UI shared-project, Core, the encryption library, its test project and the PlayTests. No Android head and no native heads |
+| `JustBetweenUs.WithAndroid.slnx` | Linux, macOS, Windows | Everything in `JustBetweenUs.slnx`, plus the Android head and `JustBetweenUs.Core.Android` (both disabled for now) |
+| `JustBetweenUs.Windows.slnx` | Windows | Everything: the Skia desktop heads, the shared UI shared-project, Core, the encryption library, its test project and the PlayTests; and, disabled for now, the Android head, `JustBetweenUs.Core.Android`, the WinUI 3 head, the WPF head and the MAUI head |
+| `JustBetweenUs.Linux.slnx` | Linux | The Skia desktop heads, the shared UI shared-project, Core, the encryption library, its test project and the PlayTests; and, disabled for now, the Android head and `JustBetweenUs.Core.Android`. No native heads |
+| `JustBetweenUs.MacOS.slnx` | macOS | The same set as the Linux solution, plus the MAUI head (disabled for now) |
 
-Open `JustBetweenUs.slnx` if you only have the .NET 10 SDK; open
-`JustBetweenUs.WithAndroid.slnx` to also get the Android head. The Windows, Linux
-and macOS solutions include the Android head and `JustBetweenUs.Core.Android` too,
-so they need the Android workload as well. WinWpfSkia targets `net10.0-windows` and
-sets `EnableWindowsTargeting`, so it builds inside the two cross-platform solutions
-on any host, though it only runs on Windows; the Linux and macOS solutions leave it
-out. Win32Skia targets plain `net10.0`, so it restores and builds anywhere even
-though it only runs on Windows.
+**The Android, WinUI 3, WPF and MAUI projects are disabled for now.** They still build
+on SkiaSharp-based packages, while the source they share with the CodeBrix.Platform
+desktop projects has moved to CodeBrix.GraphicsCore. Their files stay in the repository
+and their entries in the solutions above are commented out, to be brought back when
+their packages move. What this document says about them describes those projects as
+they are when enabled. Until then all of these solutions build the same projects, and
+`JustBetweenUs.slnx` is the one to open.
+
+Every Skia desktop head targets plain `net10.0`, so each restores and builds on any of
+the three operating systems, though it runs only on the platform it is named for.
 
 `CodeBrixPlatform/JustBetweenUs.Core/` holds both `JustBetweenUs.Core.csproj` and
 its Android twin `JustBetweenUs.Core.Android.csproj`, so a bare `dotnet build` in
@@ -134,14 +135,12 @@ The CodeBrix.Platform Skia heads, all under `CodeBrixPlatform/`:
 
 | Project | Platform |
 | --- | --- |
-| `JustBetweenUs.Win32Skia` | Windows, native Win32 window |
-| `JustBetweenUs.WinWpfSkia` | Windows, Skia hosted in a WPF window |
-| `JustBetweenUs.LinuxX11` | Linux desktop, X11 |
-| `JustBetweenUs.LinuxWayland` | Linux desktop, native Wayland |
+| `JustBetweenUs.Windows` | Windows |
+| `JustBetweenUs.Linux` | Linux desktop, in an X11 or a Wayland session |
 | `JustBetweenUs.LinuxFrameBuffer` | Linux framebuffer, no display server |
 | `JustBetweenUs.MacOS` | macOS |
 
-The CodeBrix.Platform Android head, also under `CodeBrixPlatform/`:
+The CodeBrix.Platform Android head (disabled for now), also under `CodeBrixPlatform/`:
 
 | Project | Platform |
 | --- | --- |
@@ -149,14 +148,14 @@ The CodeBrix.Platform Android head, also under `CodeBrixPlatform/`:
 
 It targets `net11.0-android37.1`, builds on any of the three operating systems,
 and runs on Android 13 (API level 33) and later. It imports the same shared UI
-project as the six Skia heads and references `JustBetweenUs.Core.Android`, the
+project as the Skia desktop heads and references `JustBetweenUs.Core.Android`, the
 `net11.0-android37.1` twin of the Core project they reference, and installs
 beside the MAUI head on the same device, because the two have different Android
 package names. The page was laid out for a desktop window: on a tablet or an Android
 laptop it fits as it is, while on a phone held upright the top row is wider than the
 screen and the algorithm picker and the key box are cut off at the edges.
 
-The native (non-Skia) heads:
+The native (non-Skia) heads (disabled for now):
 
 | Project | Platform |
 | --- | --- |
@@ -167,10 +166,13 @@ The native (non-Skia) heads:
 Prerequisites:
 
 - The .NET 10 SDK. Every project targets `net10.0` or a `net10.0-*` platform
-  framework. `JustBetweenUs.slnx` and the test runs need nothing more.
-- For the Android head, which every solution except `JustBetweenUs.slnx`
-  includes, the `android` workload (`dotnet workload install android`) and the
-  Android SDK; to run it, an Android device or emulator reachable with `adb`.
+  framework, except the Android head, `JustBetweenUs.Core.Android` and the .NET MAUI
+  head (`Mobile`), which target the platform frameworks of a newer .NET that their
+  project files name. With the Android and native projects disabled, the solutions
+  and the test runs need nothing more.
+- For the Android head, once it is enabled again, the `android` workload
+  (`dotnet workload install android`) and the Android SDK; to run it, an Android
+  device or emulator reachable with `adb`.
 - No accounts, tokens, network access, downloaded data or special hardware. The
   default key is embedded in the encryption library and every image asset is in
   this folder.
@@ -183,26 +185,20 @@ Prerequisites:
 - The WinUI head needs Windows, the Windows App SDK and, for the packaged
   profile, MSIX tooling. Two launch profiles are defined, packaged and
   unpackaged, so you do not have to package the application to run it.
-- LinuxWayland requires a running Wayland compositor and never falls back to X11
-  or XWayland. Started from an X11 session it prints a message saying a Wayland
-  compositor is required and exits with a non-zero code; use LinuxX11 for X11 and
-  XWayland sessions. LinuxFrameBuffer is for embedded and kiosk systems with no
-  display server.
-- On Linux ARM64 the native Skia library may need FreeType preloaded before the
-  application starts. Prefix the run command with
-  `LD_PRELOAD=/usr/lib/aarch64-linux-gnu/libfreetype.so.6`. The long comment at
-  the top of `CodeBrixPlatform/JustBetweenUs.LinuxX11/Program.cs` explains why,
-  and records a second Raspberry Pi finding about borderless windows under the
-  labwc compositor.
+- The Linux head is one program for both kinds of session: it is a Wayland client in
+  a Wayland session and an X11 client in an X11 session. LinuxFrameBuffer is for
+  embedded and kiosk systems with no display server.
+- The comment at the top of `CodeBrixPlatform/JustBetweenUs.Linux/Program.cs` records
+  a Raspberry Pi finding about borderless windows under the labwc compositor.
 
-Run one head from the command line, for example the X11 head:
+Run one head from the command line, for example the Linux head:
 
 ```text
-dotnet run --project JustBetweenUs/CodeBrixPlatform/JustBetweenUs.LinuxX11/JustBetweenUs.LinuxX11.csproj
+dotnet run --project JustBetweenUs/CodeBrixPlatform/JustBetweenUs.Linux/JustBetweenUs.Linux.csproj
 ```
 
-Build the Android head, and install it on a device or emulator. The install target
-needs the device's runtime identifier on the command line - `android-arm64` for most
+Once the Android projects are enabled again, build the Android head, and install it on
+a device or emulator. The install target needs the device's runtime identifier on the command line - `android-arm64` for most
 phones and tablets, `android-x64` for an emulator or an x86-64 Android laptop - and
 it works per project, not on a solution. Add `-p:AdbTarget="-s <serial>"` when more
 than one device is attached:
@@ -229,30 +225,28 @@ that AES and Twofish round-trip, that AES decrypts a known Base64 string, and a
 regression test for a stray control character arriving on a clipboard paste. The
 tests need no network, no GPU and no files on disk.
 
-`global.json` beside this file selects the Microsoft.Testing.Platform runner. With
-that runner selected, a plain `dotnet test` against the solution or the project
-can report that zero tests ran, depending on the SDK. The way that always works is
-to build the test project and run the built test executable directly:
+`global.json` beside this file selects the Microsoft.Testing.Platform runner. From
+this folder:
 
 ```text
-dotnet build JustBetweenUs/tests/JustBetweenUs.Encryption.Tests/JustBetweenUs.Encryption.Tests.csproj -c Debug
-JustBetweenUs/tests/JustBetweenUs.Encryption.Tests/bin/Debug/net10.0/JustBetweenUs.Encryption.Tests
+dotnet test --project tests/JustBetweenUs.Encryption.Tests/JustBetweenUs.Encryption.Tests.csproj -c Release
 ```
 
-Build and run the tests in Debug. The test project defines `SIMPLE_OUTPUT_LOGGING`
-only for the `Debug|AnyCPU` configuration, and the xUnit-output logging types the
-test class uses unconditionally exist only inside that conditional in
-`Shared/Testing/SimpleTestFixture.cs`.
+The test project defines `SIMPLE_OUTPUT_LOGGING` for every configuration, because the
+xUnit-output logging types the test class uses unconditionally exist only inside that
+conditional in `Shared/Testing/SimpleTestFixture.cs`.
 
 ## How the projects and folders are organized
 
 ```text
 JustBetweenUs/
-  JustBetweenUs.slnx                  All six Skia heads, library and tests; needs only the .NET 10 SDK
-  JustBetweenUs.WithAndroid.slnx      The above plus the Android head and JustBetweenUs.Core.Android
-  JustBetweenUs.Windows.slnx          All ten heads plus the library and tests; open on Windows
-  JustBetweenUs.Linux.slnx            Skia heads except WinWpfSkia, the Android head, library and tests; open on Linux
-  JustBetweenUs.MacOS.slnx            The Linux set plus the MAUI head; open on macOS
+  JustBetweenUs.slnx                  All the Skia desktop heads, library and tests; needs only the .NET 10 SDK
+  JustBetweenUs.WithAndroid.slnx      The above plus the Android head and JustBetweenUs.Core.Android (disabled for now)
+  JustBetweenUs.Windows.slnx          Every head plus the library and tests; open on Windows; the Android,
+                                        native and MAUI entries are disabled for now
+  JustBetweenUs.Linux.slnx            Skia desktop heads, the Android head (disabled for now), library and tests;
+                                        open on Linux
+  JustBetweenUs.MacOS.slnx            The Linux set plus the MAUI head (disabled for now); open on macOS
   global.json                         Selects the Microsoft.Testing.Platform test runner
   README.md                           This file
   THIRD-PARTY-NOTICES.txt             Third-party attribution for the application
@@ -264,20 +258,18 @@ JustBetweenUs/
       JustBetweenUs.Core.Android.csproj
                                       net11.0-android37.1 twin, CodeBrix.Android packages, for the
                                         Android head; builds into obj.android/ and bin.android/
-    JustBetweenUs.Win32Skia/          Head: Program.cs plus one runtime package
-    JustBetweenUs.WinWpfSkia/         Head: Program.cs plus one runtime package; forces software rendering
-    JustBetweenUs.LinuxX11/           Head: Program.cs plus one runtime package; carries the ARM64 and
-                                        window-decoration notes
-    JustBetweenUs.LinuxWayland/       Head: Program.cs plus one runtime package; no X11 fallback
+    JustBetweenUs.Windows/            Head: Program.cs plus one runtime package
+    JustBetweenUs.Linux/              Head: Program.cs plus one runtime package; X11 and Wayland; carries
+                                        the window-decoration note
     JustBetweenUs.LinuxFrameBuffer/   Head: Program.cs plus one runtime package; enables the software keyboard
     JustBetweenUs.MacOS/              Head: Program.cs plus one runtime package
-    JustBetweenUs.Android/            Head: the Android application and activity, the manifest, one
+    JustBetweenUs.Android/            Head (disabled for now): the Android application and activity, the manifest, one
                                         runtime package
     tests/JustBetweenUs.PlayTests/    PlayTest UI suite for the CodeBrix.Platform page
-  JustBetweenUs.WinUI/                Native WinUI 3 head: its own App.xaml(.cs), Views/MainPage.xaml(.cs),
+  JustBetweenUs.WinUI/                Native WinUI 3 head (disabled for now): its own App.xaml(.cs), Views/MainPage.xaml(.cs),
                                         Assets/, app.manifest and Package.appxmanifest
-  JustBetweenUs.Wpf/                  Native WPF head: its own App.xaml(.cs), Views/MainWindow.xaml(.cs)
-  Mobile/                             .NET MAUI head: MauiProgram.cs, App/AppShell, Views/MainPage,
+  JustBetweenUs.Wpf/                  Native WPF head (disabled for now): its own App.xaml(.cs), Views/MainWindow.xaml(.cs)
+  Mobile/                             .NET MAUI head (disabled for now): MauiProgram.cs, App/AppShell, Views/MainPage,
                                         Platforms/, Resources/
   Shared/                             Source and assets file-linked into other projects; not a project itself
     ViewModels/                       MainViewModel.cs (all behavior) and EncryptionMode.cs (the enum picker)
@@ -293,10 +285,10 @@ JustBetweenUs/
 The dependency direction runs one way. `JustBetweenUs.Encryption` is the bottom:
 it references no UI framework at all, only the cryptography library and the
 Microsoft.Extensions hosting and logging abstractions. Every head that needs
-encryption ends up on it, the six Skia heads transitively through Core and the
+encryption ends up on it, the Skia heads transitively through Core and the
 WinUI, WPF and MAUI heads by a direct project reference. Above that,
 `JustBetweenUs.Core` carries all the platform package references for the Skia
-heads and holds the two custom controls, and each of the six Skia heads
+heads and holds the two custom controls, and each of the Skia desktop heads
 project-references Core and adds exactly one runtime package; the Android head does
 the same with `JustBetweenUs.Core.Android`. Nothing references
 `Shared/` as a project, because it is not one. `MainViewModel.cs`,
@@ -310,8 +302,8 @@ linked as embedded resources into Core and its Android twin and, with explicit
 logical names, into the WinUI head; the WPF and MAUI heads use none of them.
 
 Core is two project files in one folder. `JustBetweenUs.Core.csproj` targets
-`net10.0`, references the CodeBrix.Platform packages and add-ins and serves the six
-Skia heads and the PlayTests; `JustBetweenUs.Core.Android.csproj` targets
+`net10.0`, references the CodeBrix.Platform packages and add-ins and serves the
+Skia desktop heads and the PlayTests; `JustBetweenUs.Core.Android.csproj` targets
 `net11.0-android37.1`, references their CodeBrix.Android counterparts and serves the
 Android head. The twin compiles the same linked source and controls, embeds the same
 assets, keeps the same assembly name and root namespace, and uses its own
@@ -325,13 +317,12 @@ head adds no code of its own beyond its application and activity classes;
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
 | CodeBrix.Platform | The Skia XAML framework and the Simple MVVM toolkit: `SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`, `SimpleEnumInfo`, `SimpleOsInfo`, `IHostBuilderProvider`, `IXamlRootGetter`, the dialog helpers and `CodeBrixPlatformHostBuilder` | `CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.csproj`, `CodeBrixPlatform/JustBetweenUs.UI/App.xaml.cs`, `Shared/ViewModels/MainViewModel.cs` |
-| CodeBrix.Platform Skia runtime, one per head | The Win32, WPF-hosted, X11, Wayland, framebuffer and macOS backends. Each head csproj adds exactly one and nothing else | the six csproj files under `CodeBrixPlatform/JustBetweenUs.*/` |
-| CodeBrix.Platform Graphics2DSK add-in | 2D SkiaSharp drawing integration, referenced by Core so the drawing stack is present. No application code calls it directly | `CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.csproj` |
+| CodeBrix.Platform Skia runtime, one per head | The Linux, Windows, macOS and framebuffer backends. Each head csproj adds exactly one and nothing else | the head csproj files under `CodeBrixPlatform/JustBetweenUs.*/` |
 | CodeBrix.Platform Lottie add-in | Supplies `AnimatedVisualPlayer` and `LottieVisualSource` for the animated star button on the Skia heads | `CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.csproj`, `CodeBrixPlatform/JustBetweenUs.UI/Views/MainPage.xaml` |
 | CodeBrix.Platform Svg add-in | Supplies `SvgImageSource`, which `EmbeddedImage` uses for any resource whose name ends in `.svg` | `CodeBrixPlatform/JustBetweenUs.Core/Controls/EmbeddedImage.cs` |
-| CodeBrix.Platform SkiaSharp Views | SkiaSharp view and canvas integration used by the Lottie and SVG paths | `CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.csproj` |
+| CodeBrix.GraphicsCore | The Skia renderer CodeBrix.Platform draws with, the Skottie player behind the Lottie add-in and, as CodeBrix.GraphicsCore.Svg, the SVG engine behind `SvgImageSource`. It arrives with CodeBrix.Platform and the add-ins, and no project here names it; the PlayTests decode their screenshots with it | `CodeBrixPlatform/tests/JustBetweenUs.PlayTests/ThemeTests.cs` |
 | CodeBrix.Platform Fonts.OpenSans | Bundles Open Sans and exposes it at an `ms-appx:` path; the application sets it as the default text font and as a `FontFamily` resource | `CodeBrixPlatform/JustBetweenUs.UI/App.xaml`, `CodeBrixPlatform/JustBetweenUs.UI/App.xaml.cs` |
-| CodeBrix.SkiaSvg | The Skia SVG parsing and rendering engine underneath `SvgImageSource`, referenced by Core and by the WinUI head so both render the same files the same way | `CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.csproj`, `JustBetweenUs.WinUI/JustBetweenUs.WinUI.csproj` |
+| CodeBrix.SkiaSvg | The SVG parsing and rendering engine of the native WinUI head and of the Android twin of Core | `JustBetweenUs.WinUI/JustBetweenUs.WinUI.csproj`, `CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.Android.csproj` |
 | CodeBrix.Platform.WinUI | The Simple MVVM toolkit for native WinUI 3, so the same `MainViewModel` compiles and binds there | `JustBetweenUs.WinUI/App.xaml.cs`, `JustBetweenUs.WinUI/Views/MainPage.xaml.cs` |
 | CodeBrix.Platform.WinUI.Skia | Supplies the `EmbeddedImageButton` the WinUI page uses, with the same `embedded://` scheme and the same SVG rendering | `JustBetweenUs.WinUI/Views/MainPage.xaml` |
 | CodeBrix.Platform.WinUI.Lottie | Supplies `AnimatedVisualPlayer` and `LottieVisualSource` for native WinUI | `JustBetweenUs.WinUI/Views/MainPage.xaml` |
@@ -345,17 +336,17 @@ Third-party libraries:
 
 | Library | What it does in this application | Where |
 | --- | --- | --- |
-| SkiaSharp.Skottie | The Lottie playback engine behind the animated star on the Skia heads | `CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.csproj` |
+| SkiaSharp.Skottie | The Lottie playback engine behind the animated star on the native WinUI head and the Android head | `JustBetweenUs.WinUI/JustBetweenUs.WinUI.csproj`, `CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.Android.csproj` |
 | Microsoft.Extensions.Hosting | `Host.CreateDefaultBuilder()`, which `HostHelper` hands to the service resolver, and the host the test fixture builds | `Shared/Helpers/HostHelper.cs`, `Shared/Testing/SimpleTestFixture.cs` |
 | Microsoft.Extensions.Logging (console, debug, abstractions) | Console logging for the Skia heads, debug logging for the MAUI head, and the `ILogger<EncryptionService>` the service takes in its constructor | `CodeBrixPlatform/JustBetweenUs.UI/App.xaml.cs`, `Mobile/MauiProgram.cs`, `JustBetweenUs.Encryption/Services/EncryptionService.cs` |
 | Microsoft.Extensions.DependencyInjection | The `IServiceCollection` the `AddEncryption()` extension and the test fixture container are built on | `JustBetweenUs.Encryption/RegisterServices.cs`, `Shared/Testing/SimpleTestFixture.cs` |
-| .NET MAUI (Microsoft.Maui.Controls and Compatibility) | The mobile UI stack for the MAUI head | `Mobile/JustBetweenUs.Mobile.csproj` |
+| .NET MAUI (Microsoft.Maui.Controls) | The mobile UI stack for the MAUI head | `Mobile/JustBetweenUs.Mobile.csproj` |
 | Windows App SDK and the Windows SDK build tools | The WinUI 3 UI stack and MSIX packaging support | `JustBetweenUs.WinUI/JustBetweenUs.WinUI.csproj` |
 | xUnit v3 and the Microsoft test SDK | The test framework and host for the encryption tests | `tests/JustBetweenUs.Encryption.Tests/JustBetweenUs.Encryption.Tests.csproj` |
 
 ## Worth studying in this application
 
-### One view model, ten heads
+### One view model, many heads
 
 `Shared/ViewModels/MainViewModel.cs` is the whole application. It holds the three
 bound text properties (`EncryptionKey`, `EnteredText`, `ProcessedText`), the
@@ -363,12 +354,12 @@ algorithm selection, four `SimpleCommand` instances, the two bridge interfaces t
 heads satisfy, the dialog calls and the `Dispose` override. It derives from
 `SimpleViewModel` and references nothing but the Simple toolkit and
 `IEncryptionService`. Every head pulls it in as a linked `<Compile>` item and
-compiles its own copy: Core does it once on behalf of the six Skia heads, its
+compiles its own copy: Core does it once on behalf of the Skia desktop heads, its
 Android twin on behalf of the Android head, and the WinUI, WPF and MAUI heads each
 do it themselves.
 
 The one framework-specific concession in the file is a `[Bindable]` attribute
-guarded by `#if HAS_CODEBRIX`, a symbol Core and all six Skia head csproj files
+guarded by `#if HAS_CODEBRIX`, a symbol Core and every Skia head csproj file
 define (the Android twin of Core gets the same symbol from the CodeBrix.Android
 package). That single symbol is the complete list of places where a head can drift in
 the shared source, which is the point: keep them countable. The WinUI head csproj
@@ -381,20 +372,21 @@ confirm they are the same three lines. See
 [Run one view model on Skia heads and on native WinUI 3 WPF and MAUI heads](../BLUEPRINTS-AppStructureAndStartup.md#run-one-view-model-on-skia-heads-and-on-native-winui-3-wpf-and-maui-heads)
 and [Write bound properties and commands the family way](../BLUEPRINTS-MVVM.md#write-bound-properties-and-commands-the-family-way).
 
-### Six heads, one Core library, one runtime package each
+### One Core library, one runtime package per head
 
 `CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.csproj` is the only project
 in the Skia half of the application with a list of packages, and its Android twin
 beside it carries the CodeBrix.Android form of the same list. It carries the
-framework, the add-ins, the font, the SVG engine and the Lottie engine, links the
+framework, the add-ins (which bring the SVG and Lottie engines) and the font, links the
 shared view models, embeds the assets, holds `Controls/`, and project-references
-the encryption library. Each of the six head csproj files beside it does four
+the encryption library. Each of the desktop head csproj files beside it does four
 things and nothing more: it declares the two `<Page Include>` and `<None Remove>`
 lines that make MSBuild treat the imported `.xaml` as XAML pages, imports the
 shared project's `.projitems`, project-references Core, and adds exactly one
-runtime package. Every one of the six repeats the same comment saying that all
+runtime package. Every one of them repeats the same comment saying that all
 other packages come from Core, and keeping that comment literally true is what
-makes six heads maintainable.
+makes a set of heads maintainable. The Windows head sets one property more, a
+`RootNamespace` of its own, and a comment there says why.
 
 Read the Core csproj, then any one head csproj, then diff two head csproj files
 against each other. See
@@ -406,7 +398,7 @@ and [Start each head from a Program Main and pick the platform backend](../BLUEP
 `CodeBrixPlatform/JustBetweenUs.UI/` is a shared project: a `.shproj` and a
 `.projitems` that list `App.xaml`, `Views/MainPage.xaml` and their code-behind.
 Each Skia head imports the `.projitems` with `Label="Shared"`, so the same markup
-compiles into six different assemblies with six sets of generated partial classes.
+compiles into a different assembly per head, each with its own generated partial classes.
 The shared project produces no assembly of its own, but every solution lists it so
 it appears in the tree.
 
@@ -717,7 +709,7 @@ items. See
 [Load an SVG or bitmap from an embedded resource with a custom URI scheme](../BLUEPRINTS-ViewsAndControls.md#load-an-svg-or-bitmap-from-an-embedded-resource-with-a-custom-uri-scheme),
 [Build a button that combines an embedded image with text](../BLUEPRINTS-ViewsAndControls.md#build-a-button-that-combines-an-embedded-image-with-text),
 [Embed an asset with an explicit logical name and load it by reflection](../BLUEPRINTS-ProjectLayoutAndPackaging.md#embed-an-asset-with-an-explicit-logical-name-and-load-it-by-reflection),
-[Rasterize SVG art with the CodeBrix SkiaSvg library](../BLUEPRINTS-GraphicsAndRendering.md#rasterize-svg-art-with-the-codebrix-skiasvg-library),
+[Rasterize SVG art with the CodeBrix GraphicsCore Svg library](../BLUEPRINTS-GraphicsAndRendering.md#rasterize-svg-art-with-the-codebrix-graphicscore-svg-library),
 [Play a Lottie animation on a Skia head and on native WinUI](../BLUEPRINTS-GraphicsAndRendering.md#play-a-lottie-animation-on-a-skia-head-and-on-native-winui),
 [Report a control's load failure with an event and a log line](../BLUEPRINTS-ViewsAndControls.md#report-a-controls-load-failure-with-an-event-and-a-log-line)
 and [Set the Core library root namespace to the application namespace](../BLUEPRINTS-ProjectLayoutAndPackaging.md#set-the-core-library-root-namespace-to-the-application-namespace).
@@ -725,43 +717,33 @@ and [Set the Core library root namespace to the application namespace](../BLUEPR
 ### Head-specific plumbing, all of it in Program.cs
 
 Everything a head needs that the others do not lives in that head's `Program.cs` or
-csproj, never in shared code. Four cases are worth reading together.
+csproj, never in shared code. A few cases are worth reading together.
 
-`JustBetweenUs.WinWpfSkia` casts the built host to its concrete type and sets
-`RenderSurfaceType.Software` between `Build()` and `Run()`. The comment explains
-why: the WPF host's default OpenGL renderer draws through raw `opengl32` onto WPF's
-own DirectX-composited window handle, which conflicts on many systems, so the
-window appears but the content never composites. Its csproj is also the only Skia
-head that targets `net10.0-windows`, because the runtime package flows a WPF
-framework reference and the SDK then demands a Windows target platform, and it
-deliberately does not set `UseWPF` — that would make WPF's build targets try to
-treat the shared `<Page>` XAML items as WPF XAML.
+`JustBetweenUs.Windows` keeps `Main` synchronous, and a comment says why: web views,
+and dragging between applications, need a UI thread in a single-threaded COM
+apartment, and on an `async Task Main` the `[STAThread]` attribute is ignored. Its
+csproj sets a `RootNamespace` that ends in `WindowsHead`: with the default, the
+generated XAML code would create a namespace `JustBetweenUs.Windows`, and
+`Windows.UI` in the application's own code would then mean that one.
 
-`JustBetweenUs.LinuxFrameBuffer` chains `EnableSoftwareKeyboard` with a
-`SoftwareKeyboardOptions` and then `UseDirectSkiaCanvasMode()`. It records both
+`JustBetweenUs.LinuxFrameBuffer` calls `EnableSoftwareKeyboard` with a
+`SoftwareKeyboardOptions`. It records both
 defaults in comments next to its overrides and chooses the half-height keyboard so
 more of the page stays visible. Nothing in the shared UI or the view model changes;
 the same `MainPage` simply gets a usable keyboard on a device with no hardware one.
 
-`JustBetweenUs.LinuxWayland` carries a header comment stating its contract: it
-requires a Wayland compositor, never falls back, and exits cleanly with a message
-if started from X11.
+`JustBetweenUs.Linux` serves X11 and Wayland sessions with the same `UseLinux()`
+call. Its header comment records a Raspberry Pi finding about borderless windows
+under the labwc compositor, the kind of environment note that saves the next reader
+a day.
 
-`JustBetweenUs.LinuxX11` carries the longest comment in the application, recording
-the Linux ARM64 FreeType linkage problem and its `LD_PRELOAD` workaround, and a
-second Raspberry Pi finding about borderless windows under the labwc compositor.
-Both are the kind of environment note that saves the next reader a day.
+One shape note across all of them: every head uses `void Main` with `host.Run()`,
+every one carries `[STAThread]`, including the Linux and macOS heads, and every one
+calls `App.InitializeLogging()` before the host is built.
 
-One shape note across all six: five heads use `void Main` with `host.Run()` and
-Win32Skia uses `async Task Main` with `await host.RunAsync()`. Pick one form and
-use it everywhere unless a head genuinely needs the other. All six carry
-`[STAThread]`, including the Linux and macOS heads, and all six call
-`App.InitializeLogging()` before the host is built.
-
-Read the six files under `CodeBrixPlatform/JustBetweenUs.*/Program.cs` in one
+Read the files under `CodeBrixPlatform/JustBetweenUs.*/Program.cs` in one
 sitting. See
 [Start each head from a Program Main and pick the platform backend](../BLUEPRINTS-AppStructureAndStartup.md#start-each-head-from-a-program-main-and-pick-the-platform-backend),
-[Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head),
 [Enable a picker and the software keyboard on the Linux framebuffer head](../BLUEPRINTS-AppStructureAndStartup.md#enable-a-picker-and-the-software-keyboard-on-the-linux-framebuffer-head)
 and [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds).
 

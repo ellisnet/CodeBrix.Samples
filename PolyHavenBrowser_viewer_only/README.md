@@ -1,12 +1,12 @@
 # PolyHavenBrowser_viewer_only
 
-PolyHavenBrowser_viewer_only is a single-page CodeBrix.Platform application, for the desktop and
-Android, that shows three fixed sample assets from Poly Haven, one at a time, on one shared Skia canvas: a PBR texture
+PolyHavenBrowser_viewer_only is a single-page CodeBrix.Platform application that shows three fixed
+sample assets from Poly Haven, one at a time, on one shared Skia canvas: a PBR texture
 (wrapped on a lit, orbitable cube over a darkened backdrop of the same texture), an HDRI
 environment (an interactive drag-to-look equirectangular panorama), and a glTF 3D model. Three
 buttons across the top switch modes and the active one carries the accent style. Beside them a
-**Rendering engine** dropdown picks the 3D graphics backend while the application is running;
-it is hidden in HDRI mode, because the panorama picks its own renderer (WebGPU, falling back to
+**Rendering engine** dropdown picks the 3D graphics backend while the application is running (it
+lists WebGPU alone for now, see below); it is hidden in HDRI mode, because the panorama picks its own renderer (WebGPU, falling back to
 the CPU) and is unaffected by the choice. Dragging orbits the cube or the model and looks around the panorama, the scroll wheel
 zooms, an indeterminate progress bar shows while an asset downloads, and a status line under the
 canvas reports what is loaded and how to drive it. Each sample is downloaded on demand and cached
@@ -14,11 +14,19 @@ per user under `LocalApplicationData/PolyHavenBrowser/cache`, keyed by the curat
 after the first run every sample loads with no network.
 
 It is the reference application for **rendering 3D content off screen with a swappable graphics
-API and compositing the result onto an `SKXamlCanvas` in ordinary XAML**: one interface,
-`IModelRenderEngine`, with four independent implementations behind it (WebGPU through
-CodeBrix.WebGpu - the default, on every head including Android -, OpenGL through Graphics3DGL's
-off-screen context, Vulkan through a self-contained Silk.NET renderer, and Metal through the raw
-Objective-C runtime), the last two gated to the heads that can run them. Secondarily it is
+API and compositing the result onto a Skia canvas in ordinary XAML**: one interface,
+`IModelRenderEngine`, with the graphics API behind it. The application renders with **WebGPU**,
+through CodeBrix.GraphicsCore, on every head.
+
+> **The OpenGL, Vulkan and Metal engines are disabled for now.** Three more implementations of
+> `IModelRenderEngine` are in this repository: OpenGL through Graphics3DGL's off-screen context,
+> Vulkan through a self-contained Silk.NET renderer, and Metal through the raw Objective-C runtime.
+> Their source files and the tests that only test them are left out of the build in the project
+> files (`<Compile Remove=…>`, with the reason beside it), and the packages only they use are
+> commented out, while the code around them has moved to CodeBrix.GraphicsCore. What this document
+> says about them describes the source as it is in the repository.
+
+Secondarily it is
 the reference for the "application that carries extra library assemblies" layout, `src/libs` plus
 `tests/libs`. The architecture of the rendering layer has its own in-repo document,
 [`src/PolyHavenBrowser.Core/Display/RENDERING-PIPELINE.md`](src/PolyHavenBrowser.Core/Display/RENDERING-PIPELINE.md),
@@ -29,33 +37,33 @@ whole Poly Haven library instead of three curated samples.
 ## What this sample shows a CodeBrix.Platform developer
 
 - Putting one interface between the application and the graphics API, so a dropdown can change
-  the backend at run time while the painter, camera, loaders and XAML above it stay unchanged:
+  the backend at run time while the painter, camera, loaders and XAML above it stay unchanged
+  (with one backend in the build, the dropdown has one entry for now):
   [Swap the 3D graphics backend at run time from a dropdown](../BLUEPRINTS-GraphicsAndRendering.md#swap-the-3d-graphics-backend-at-run-time-from-a-dropdown).
-- Rendering a GPU scene into an off-screen framebuffer and drawing the pixels onto an
-  `SKXamlCanvas` that sits in a normal XAML page:
-  [Render an OpenGL scene off screen and composite it onto an SKXamlCanvas](../BLUEPRINTS-GraphicsAndRendering.md#render-an-opengl-scene-off-screen-and-composite-it-onto-an-skxamlcanvas).
+- Rendering a GPU scene into an off-screen target and drawing the pixels onto a Skia canvas that
+  sits in a normal XAML page (the OpenGL engine this shows is disabled for now):
+  [Render an OpenGL scene off screen and composite it onto a Skia canvas](../BLUEPRINTS-GraphicsAndRendering.md#render-an-opengl-scene-off-screen-and-composite-it-onto-a-skia-canvas).
 - Letting each backend declare the vertical orientation of its readback so one compositing path
   is correct for all of them:
   [Composite engine pixels onto Skia with the right vertical orientation](../BLUEPRINTS-GraphicsAndRendering.md#composite-engine-pixels-onto-skia-with-the-right-vertical-orientation).
 - Adding a Vulkan backend that owns its whole stack and embeds pre-compiled SPIR-V, so no shader
-  compiler is a build or run-time prerequisite:
+  compiler is a build or run-time prerequisite (disabled for now):
   [Add a self contained Vulkan renderer that needs no shader toolchain](../BLUEPRINTS-GraphicsAndRendering.md#add-a-self-contained-vulkan-renderer-that-needs-no-shader-toolchain).
 - Adding a macOS backend by P/Invoking the Objective-C runtime directly, with no managed Apple
-  bindings and no package of any kind:
+  bindings and no package of any kind (disabled for now):
   [Add a direct to Metal renderer with no NuGet package or Apple bindings](../BLUEPRINTS-GraphicsAndRendering.md#add-a-direct-to-metal-renderer-with-no-nuget-package-or-apple-bindings).
 - Deciding which heads an optional capability is offered on with a hard-coded, testable policy
   list instead of a driver probe:
   [Gate an optional graphics backend to specific heads with an allow list](../BLUEPRINTS-GraphicsAndRendering.md#gate-an-optional-graphics-backend-to-specific-heads-with-an-allow-list).
-- Letting a headless library work out which of the six heads is hosting it without referencing
-  any of them:
+- Letting a headless library work out which head is hosting it without referencing any of them:
   [Detect which platform head is running without referencing it](../BLUEPRINTS-AppStructureAndStartup.md#detect-which-platform-head-is-running-without-referencing-it).
 - Writing the camera math once, in `System.Numerics`, and feeding the same matrices to GLSL,
-  SPIR-V and MSL without an extra transpose:
+  SPIR-V, MSL and WGSL without an extra transpose:
   [Share one camera and one matrix convention across graphics APIs](../BLUEPRINTS-GraphicsAndRendering.md#share-one-camera-and-one-matrix-convention-across-graphics-apis).
-- Rendering with WebGPU on every head through CodeBrix.WebGpu - the model engine and the HDRI
-  panorama alike - into a headless target that is read back for the Skia canvas, and falling
-  back (to OpenGL, or to the CPU) when the machine has no GPU driver WebGPU can use: see
-  [WebGPU, the default backend on every head](#webgpu-the-default-backend-on-every-head) below.
+- Rendering with WebGPU on every head through CodeBrix.GraphicsCore - the model engine and the
+  HDRI panorama alike - into an off-screen target that is read back for the Skia canvas, and coping
+  when WebGPU cannot start on the machine: see
+  [WebGPU, the backend on every head](#webgpu-the-backend-on-every-head) below.
 - Producing an interactive view entirely on the CPU, for a head with no GPU or as a fallback
   path:
   [Paint a CPU ray traced panorama into an SKBitmap](../BLUEPRINTS-GraphicsAndRendering.md#paint-a-cpu-ray-traced-panorama-into-an-skbitmap).
@@ -134,25 +142,23 @@ whole Poly Haven library instead of three curated samples.
   [Bootstrap the application in the App constructor](../BLUEPRINTS-AppStructureAndStartup.md#bootstrap-the-application-in-the-app-constructor).
 - Writing the one-screen `Program.Main` each head needs, differing only in its `Use…()` call:
   [Start each head from a Program Main and pick the platform backend](../BLUEPRINTS-AppStructureAndStartup.md#start-each-head-from-a-program-main-and-pick-the-platform-backend).
-- Setting the software render surface on the WinWpfSkia head after `Build()`:
-  [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
 - Making the bundled Roboto font the application's default text font in code and a `FontFamily`
   resource in XAML:
   [Set a bundled font as the default text font and register script fallbacks](../BLUEPRINTS-AppStructureAndStartup.md#set-a-bundled-font-as-the-default-text-font-and-register-script-fallbacks).
-- Laying an application out as a shared UI project, a Core library, six heads, and reusable
+- Laying an application out as a shared UI project, a Core library, thin heads, and reusable
   assemblies under `src/libs` with mirrored tests under `tests/libs`:
   [Organize an application as src libs plus tests libs around a shared UI project](../BLUEPRINTS-ProjectLayoutAndPackaging.md#organize-an-application-as-src-libs-plus-tests-libs-around-a-shared-ui-project).
 - Setting `RootNamespace` on the Core library so XAML can reach its types with a namespace that
   differs from the assembly name:
   [Set the Core library root namespace to the application namespace](../BLUEPRINTS-ProjectLayoutAndPackaging.md#set-the-core-library-root-namespace-to-the-application-namespace).
 - Referencing Graphics3DGL and letting the `GL` binding arrive transitively, rather than
-  referencing the binding package directly:
+  referencing the binding package directly (disabled for now, with the OpenGL engine):
   [Code to the higher-level graphics package and let the binding arrive transitively](../BLUEPRINTS-ProjectLayoutAndPackaging.md#code-to-the-higher-level-graphics-package-and-let-the-binding-arrive-transitively).
-- Writing one test suite per backend, mirrored test for test, so all three prove the same
+- Writing one test suite per backend, mirrored test for test, so they all prove the same
   behaviors:
   [Prove every graphics backend with the same mirrored suite](../BLUEPRINTS-Testing.md#prove-every-graphics-backend-with-the-same-mirrored-suite).
 - Creating a real GL context with no window system so GPU code can be exercised on a build
-  machine:
+  machine (disabled for now, with the OpenGL engine):
   [Test GL code headlessly with a surfaceless EGL context](../BLUEPRINTS-Testing.md#test-gl-code-headlessly-with-a-surfaceless-egl-context).
 - Standing in for a renderer or an API client with CodeBrix.TestMocks, using the interfaces the
   production code already has:
@@ -160,35 +166,40 @@ whole Poly Haven library instead of three curated samples.
 - Testing an HTTP client offline against a stub message handler that records requests and 404s
   anything unrouted:
   [Test an HTTP client offline with a stub handler](../BLUEPRINTS-Testing.md#test-an-http-client-offline-with-a-stub-handler).
-- Keeping the tests that really hit the API out of the default run with a trait and a shared
-  fixture:
+- Marking the tests that really hit the API with a trait, so that a filter can leave them out,
+  and giving them a shared fixture:
   [Make live tests opt in and keep them out of the default run](../BLUEPRINTS-Testing.md#make-live-tests-opt-in-and-keep-them-out-of-the-default-run).
 - Generating the binary fixtures the tests need in memory instead of committing them:
   [Build the binary inputs your tests need instead of committing them](../BLUEPRINTS-Testing.md#build-the-binary-inputs-your-tests-need-instead-of-committing-them).
 
 ## Building, running and testing
 
-There are two solutions, and both open on Linux, macOS and Windows. Open `PolyHavenBrowser.slnx`
-if you only have the .NET 10 SDK; open `PolyHavenBrowser.WithAndroid.slnx` to also get the Android
+There are two solutions, and both open on Linux, macOS and Windows. Open `PolyHavenBrowser.slnx`;
+it needs only the .NET 10 SDK. `PolyHavenBrowser.WithAndroid.slnx` is the solution for the Android
 head.
+
+> **The Android projects are disabled for now.** The Android head, `PolyHavenBrowser.Core.Android.csproj`
+> and `PolyHavenBrowser.Rendering.Android.csproj` still build on SkiaSharp-based packages, while the
+> source they share with the desktop projects has moved to CodeBrix.GraphicsCore. Their files stay in
+> the repository and their entries in `PolyHavenBrowser.WithAndroid.slnx` are commented out, to be
+> brought back when their packages move. What this document says about Android describes those projects
+> as they are when enabled.
 
 | Solution | Contains |
 | --- | --- |
-| `PolyHavenBrowser.slnx` | The shared UI project, the Core library, all six desktop heads, and, under the solution folders `Libraries/` and `Tests/`, the two side libraries, their test projects and the PlayTests UI suite; needs only the .NET 10 SDK |
-| `PolyHavenBrowser.WithAndroid.slnx` | Everything in `PolyHavenBrowser.slnx`, plus the Android head and the `.Android` twins of `PolyHavenBrowser.Core` and `PolyHavenBrowser.Rendering`; needs the .NET Android workload and the Android SDK |
+| `PolyHavenBrowser.slnx` | The shared UI project, the Core library, all the desktop heads, and, under the solution folders `Libraries/` and `Tests/`, the two side libraries, their test projects and the PlayTests UI suite; needs only the .NET 10 SDK |
+| `PolyHavenBrowser.WithAndroid.slnx` | Everything in `PolyHavenBrowser.slnx`, plus (disabled for now) the Android head and the `.Android` twins of `PolyHavenBrowser.Core` and `PolyHavenBrowser.Rendering`; with those it needs the .NET Android workload and the Android SDK |
 
 This is a pure CodeBrix.Platform application: there are no native WinUI 3, WPF or .NET MAUI heads,
 so there is no separate Windows-only solution.
 
 | Head project | Platform / windowing |
 | --- | --- |
-| `src/PolyHavenBrowser.Win32Skia` | Windows, native Win32 window |
-| `src/PolyHavenBrowser.WinWpfSkia` | Windows, Skia hosted in WPF (`net10.0-windows`) |
-| `src/PolyHavenBrowser.LinuxX11` | Linux desktop, X11 |
-| `src/PolyHavenBrowser.LinuxWayland` | Linux desktop, native Wayland |
+| `src/PolyHavenBrowser.Windows` | Windows |
+| `src/PolyHavenBrowser.Linux` | Linux desktop, in an X11 or a Wayland session |
 | `src/PolyHavenBrowser.LinuxFrameBuffer` | Linux framebuffer |
 | `src/PolyHavenBrowser.MacOS` | macOS |
-| `src/PolyHavenBrowser.Android` | Android phones, tablets and Android laptops |
+| `src/PolyHavenBrowser.Android` | Android phones, tablets and Android laptops (disabled for now) |
 
 The desktop heads target `net10.0`. The Android head targets `net11.0-android37.1`, builds on any
 of the three operating systems, and runs on Android 13 (API level 33) and later.
@@ -197,9 +208,8 @@ same folder that compiles the same source files, so a single change to either re
 
 Prerequisites:
 
-- The .NET 10 SDK. That is all the desktop heads, the libraries and the test runs need. The
-  WinWpfSkia head targets `net10.0-windows` and sets `EnableWindowsTargeting`, so the whole
-  solution still restores and builds on Linux and macOS.
+- The .NET 10 SDK. That is all the desktop heads, the libraries and the test runs need, and every
+  one of them restores and builds on Linux, macOS and Windows alike.
 - For the Android head (`PolyHavenBrowser.WithAndroid.slnx`, or the head project built on its
   own), the `android` workload (`dotnet workload install android`) and the Android SDK; to run it,
   an Android device or emulator reachable with `adb`.
@@ -208,24 +218,18 @@ Prerequisites:
   configured in `src/PolyHavenBrowser.Core/RegisterServices.cs`.
 - Network access the first time each of the three samples is opened. After that the cached copy
   under `LocalApplicationData/PolyHavenBrowser/cache` is used and the application runs offline.
-- A GPU or a software rasterizer for the texture and model modes. WebGPU is the default and is
-  offered on every head, Android included: CodeBrix.WebGpu ships its native library for Windows
-  (Direct3D 12), Linux and Android (Vulkan) and macOS (Metal), so it needs only a working GPU
-  driver for that API. When WebGPU cannot start, the application starts on OpenGL instead and says
-  so on the status line. OpenGL works on every head, because Graphics3DGL resolves the head's own
-  native GL machinery (WGL on the Windows heads, GLX on X11, EGL on Wayland and the framebuffer
-  head, OpenGL ES through ANGLE on macOS). Vulkan additionally needs a Vulkan loader and driver,
-  and is offered only on the LinuxX11, LinuxWayland, Win32Skia and WinWpfSkia heads. Metal is
-  offered only on macOS. On Android the OpenGL engine renders through OpenGL ES, and Vulkan is not
-  available: the Vulkan renderer is not built for Android, so the dropdown answers a Vulkan pick
-  (or a Metal one) with its "not available on this platform" alert. The HDRI mode needs no GPU at
-  all: it renders with WebGPU when it can and on the CPU otherwise, and the status line names
-  which.
+- A GPU or a software rasterizer for the texture and model modes. They render with WebGPU, on every
+  head: CodeBrix.GraphicsCore ships its native library for Windows (Direct3D 12), Linux (Vulkan) and
+  macOS (Metal), so it needs only a working GPU driver for that API, and without a GPU it takes the
+  platform's software adapter where there is one (WARP on Windows, Mesa's lavapipe on Linux). When
+  WebGPU cannot start at all, the status line says why and these two modes show nothing. The HDRI
+  mode needs no GPU: it renders with WebGPU when it can and on the CPU otherwise, and the status
+  line names which.
 
 Run one head from the application folder:
 
 ```bash
-dotnet run --project src/PolyHavenBrowser.LinuxX11
+dotnet run --project src/PolyHavenBrowser.Linux
 ```
 
 Build the Android head, and install it on a device or emulator. The install target needs the
@@ -249,7 +253,7 @@ The Android package name is `com.codebrix.samples.polyhavenviewer` and the launc
 | Test project | Covers |
 | --- | --- |
 | `tests/libs/PolyHavenBrowser.PolyHavenApiClient.Tests` | Offline unit tests over a stub `HttpMessageHandler` (request URLs, JSON parsing, file-tree traversal, thumbnail URLs, download progress and MD5 verification, error mapping), factory and DI registration tests, mocked-consumer tests, and a separate `Live/` suite that hits the real API |
-| `tests/libs/PolyHavenBrowser.Rendering.Tests` | Pure unit tests (orbit and panorama cameras, the EXR, Radiance HDR and LDR decoders, tone mapping, float images, glTF loading, texture-loader dispatch), real-GPU suites for each of the four model renderers and for the WebGPU HDRI renderer (checked pixel for pixel against the CPU one), and platform-gate tests for the Vulkan and Metal allow lists |
+| `tests/libs/PolyHavenBrowser.Rendering.Tests` | Pure unit tests (orbit and panorama cameras, the EXR, Radiance HDR and LDR decoders, tone mapping, float images, glTF loading, texture-loader dispatch), real-GPU suites for the WebGPU model renderer and the WebGPU HDRI renderer (checked pixel for pixel against the CPU one), and tests of the head detection and of the Vulkan and Metal allow lists. The mirrored suites for the OpenGL, Vulkan and Metal renderers are disabled with them |
 | `tests/PolyHavenBrowser.ViewerOnly.PlayTests` | UI tests through CodeBrix.Platform.PlayTest over an offline HTTP fixture and a CPU stand-in rendering engine: sample switching, the busy state, download failures, the cache, the rendering-engine dropdown and its alert, canvas drag and zoom, the HDRI panorama pixels, page teardown, theme and orientation; see its own README.md |
 
 `global.json` in this folder selects the Microsoft.Testing.Platform runner:
@@ -262,24 +266,20 @@ The Android package name is `com.codebrix.samples.polyhavenviewer` and the launc
 }
 ```
 
-Because that runner is selected, a plain `dotnet test` can report that zero tests ran, depending
-on the SDK. The way that always works is to build a test project and run the executable it
-produces directly:
+`dotnet test` takes the project to run with `--project`; running a test project's built
+executable directly works too:
 
 ```bash
-dotnet build tests/libs/PolyHavenBrowser.Rendering.Tests -c Release
-./tests/libs/PolyHavenBrowser.Rendering.Tests/bin/Release/net10.0/PolyHavenBrowser.Rendering.Tests
+dotnet test --project tests/libs/PolyHavenBrowser.Rendering.Tests/PolyHavenBrowser.Rendering.Tests.csproj -c Release
 ```
 
-Suites that need something the machine may not have skip themselves rather than fail. The GL
-suite carries `[Trait("Category", "RequiresGL")]` and skips when a surfaceless EGL context cannot
-be created (Linux, Mesa, llvmpipe or a hardware render node is enough); the Vulkan suite carries
-`[Trait("Category", "RequiresVulkan")]` and skips when no Vulkan stack is present (lavapipe is
-enough); the Metal suite carries `[Trait("Category", "RequiresMetal")]` and skips everywhere
-except macOS; the two WebGPU suites carry `[Trait("Category", "RequiresWebGpu")]` and skip when
-no WebGPU device can be created. The live API tests carry `[Trait("Category", "LiveApi")]`, share one `LiveApiFixture`
-through `[Collection("LiveApi")]`, and need network; the fixture's own doc comment records the
-exclusion filter `Category!=LiveApi`.
+Suites that need something the machine may not have skip themselves rather than fail. The two
+WebGPU suites carry `[Trait("Category", "RequiresWebGpu")]` and skip when no WebGPU device can be
+created. The suites that are disabled for now work the same way: GL (`RequiresGL`) skips when a
+surfaceless EGL context cannot be created, Vulkan (`RequiresVulkan`) when no Vulkan stack is
+present, and Metal (`RequiresMetal`) everywhere except macOS. The live API tests carry `[Trait("Category", "LiveApi")]`, share one `LiveApiFixture`
+through `[Collection("LiveApi")]`, and need network. A run without a filter includes them; the
+fixture's own doc comment records the filter that leaves them out, `Category!=LiveApi`.
 
 ## How the projects and folders are organized
 
@@ -292,7 +292,7 @@ PolyHavenBrowser_viewer_only/
   src/
     PolyHavenBrowser.UI/                   Shared XAML UI (.shproj + .projitems), compiled into every head
       App.xaml / App.xaml.cs               Default font, DI bootstrap, logging, first navigation
-      Views/MainPage.xaml(.cs)             Buttons, engine dropdown, SKXamlCanvas, pointer
+      Views/MainPage.xaml(.cs)             Buttons, engine dropdown, SceneCanvas, pointer
                                              forwarding and coordinate conversion
     PolyHavenBrowser.Core/                 The app library that carries every package the heads need
       PolyHavenBrowser.Core.csproj         The desktop build (net10.0), obj/ and bin/
@@ -304,26 +304,26 @@ PolyHavenBrowser_viewer_only/
                                              pointer policy, ICanvasInvalidator
       Display/                             The reusable "3D in a CodeBrix view" layer
         RENDERING-PIPELINE.md              In-repo architecture document for this folder
+        SceneCanvas.cs                     The drawing surface: an SKCanvasElement that paints in pixels
         IScenePainter.cs                   The paint plus pointer contract the view model drives
         IModelRenderEngine.cs              The swappable graphics-API seam, and RenderedFrame
-        IModelRenderEngineFactory.cs       Per-backend factories; the OpenGL factory lives here
+        IModelRenderEngineFactory.cs       What a per-backend engine factory is
         IModelRenderEngineSelector.cs      RenderEngineKind, the platform gate, the dropdown source
         WebGpuModelRenderEngine.cs         Adapter over WebGpuSceneRenderer, and its factory
-        OpenGlModelRenderEngine.cs         OffscreenGLContext, an FBO, and glReadPixels
-        VulkanModelRenderEngine.cs         Adapter over VulkanSceneRenderer, and its factory
-        MetalModelRenderEngine.cs          Adapter over MetalSceneRenderer, and its factory
+        OpenGlModelRenderEngine.cs         OffscreenGLContext, an FBO, and glReadPixels (disabled for now)
+        OpenGlModelRenderEngineFactory.cs  Its factory (disabled for now)
+        VulkanModelRenderEngine.cs         Adapter over VulkanSceneRenderer, and its factory (disabled for now)
+        MetalModelRenderEngine.cs          Adapter over MetalSceneRenderer, and its factory (disabled for now)
         ModelScenePainter.cs               API-agnostic pointer input and Skia compositing
         PanoramaScenePainter.cs            The HDRI panorama painter: WebGPU, or the CPU as fallback
         CubeMeshBuilder.cs                 Texture to a textured cube LoadedModel
       Services/SampleAssetService.cs       Picks, downloads and slug-caches the three samples
-    PolyHavenBrowser.Win32Skia/            }
-    PolyHavenBrowser.WinWpfSkia/           }  Six thin heads. Each is a Program.cs plus a csproj
-    PolyHavenBrowser.LinuxX11/             }  that imports the shared .projitems, references
-    PolyHavenBrowser.LinuxWayland/         }  PolyHavenBrowser.Core, and adds exactly one
-    PolyHavenBrowser.LinuxFrameBuffer/     }  CodeBrix.Platform Skia runtime package
-    PolyHavenBrowser.MacOS/                }
+    PolyHavenBrowser.Windows/              }  Thin heads. Each is a Program.cs plus a csproj
+    PolyHavenBrowser.Linux/                }  that imports the shared .projitems, references
+    PolyHavenBrowser.LinuxFrameBuffer/     }  PolyHavenBrowser.Core, and adds exactly one
+    PolyHavenBrowser.MacOS/                }  CodeBrix.Platform Skia runtime package
     PolyHavenBrowser.Android/              Head: the Android application and activity, the manifest,
-                                             one runtime package
+                                             one runtime package (disabled for now)
     libs/
       PolyHavenBrowser.PolyHavenApiClient/ Typed REST client for the Poly Haven API
         Models/                            Asset, author, file tree, file reference, progress
@@ -333,10 +333,13 @@ PolyHavenBrowser_viewer_only/
         PolyHavenBrowser.Rendering.csproj  The desktop build (net10.0), obj/ and bin/
         PolyHavenBrowser.Rendering.Android.csproj  The Android twin, obj.android/ and bin.android/
         Cameras/OrbitCamera.cs             Turntable camera plus model framing
-        GL/                                IModelSceneRenderer and GlModelSceneRenderer
-        Vulkan/                            VulkanSceneRenderer, VulkanShaders, VulkanPlatformSupport
-        Metal/                             MetalSceneRenderer, MetalShaders, MetalInterop, MetalPlatformSupport
-        WebGpu/                            WebGpuSceneRenderer, WebGpuPanoramaRenderer, WebGpuShaders (WGSL), WebGpuSupport
+        WebGpu/                            WebGpuSceneRenderer, WebGpuPanoramaRenderer, WebGpuOffscreenTarget,
+                                             WebGpuShaders (WGSL), WebGpuSupport
+        GL/                                IModelSceneRenderer and GlModelSceneRenderer (disabled for now)
+        Vulkan/                            VulkanPlatformSupport (the head detection and the Vulkan gate);
+                                             VulkanSceneRenderer and VulkanShaders (disabled for now)
+        Metal/                             MetalPlatformSupport (the Metal gate);
+                                             MetalSceneRenderer, MetalShaders and MetalInterop (disabled for now)
         Models/                            IModelLoader, GltfModelLoader, LoadedModel and materials
         Images/                            FloatImage, ExrDecoder, RadianceHdrDecoder, LdrImageDecoder
         Panorama/                          EquirectPanoramaRenderer and PanoramaCamera
@@ -375,10 +378,8 @@ files, a bare `dotnet build` there is ambiguous; build a solution or name the pr
 Android twins leave out what has no Android form: the rendering library's
 `Vulkan/VulkanSceneRenderer.cs`, `Vulkan/VulkanShaders.cs` and `Images/ExrDecoder.cs`, with the
 Silk.NET.Vulkan and TinyEXR.NET packages they need, and Core's `Display/VulkanModelRenderEngine.cs`.
-Two short `#if HAS_CODEBRIX_ANDROID` sections cover the rest: the Vulkan case of
-`ModelRenderEngineSelector.Create`, and the `.exr` branches of `TextureImageLoader`, which report
-OpenEXR as not supported on Android. The WebGPU backend is built for Android unchanged - the
-CodeBrix.WebGpu package carries the Android natives - so both twins compile its files too.
+The `#if HAS_CODEBRIX_ANDROID` branches of `TextureImageLoader` report OpenEXR as not supported on
+Android.
 `PolyHavenBrowser.PolyHavenApiClient` holds no UI types and
 references no CodeBrix package, so it stays `net10.0` and the Android head uses it as it is. The
 Android head adds no code of its own beyond its application and activity classes; `App.xaml`,
@@ -388,25 +389,23 @@ Android head adds no code of its own beyond its application and activity classes
 
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
-| CodeBrix.Platform | The XAML framework and the Simple MVVM toolkit: `SimpleViewModel`, `SimpleCommand`, `[AffectsCommands]`, `SimpleServiceResolver`, `IXamlRootGetter` and `CreateDialog`, plus `FeatureConfiguration.Font` and the logging adapter | `src/PolyHavenBrowser.Core/PolyHavenBrowser.Core.csproj`, `src/PolyHavenBrowser.UI/App.xaml.cs`, `src/PolyHavenBrowser.Core/ViewModels/MainViewModel.cs` |
-| CodeBrix.Platform Skia runtime for the head | Exactly one runtime package per head project, and nothing else | `src/PolyHavenBrowser.<Head>/PolyHavenBrowser.<Head>.csproj` |
-| CodeBrix.Platform SkiaSharp Views | `SKXamlCanvas`, the surface the off-screen 3D frame and the CPU panorama are composited onto | `src/PolyHavenBrowser.UI/Views/MainPage.xaml`, `src/PolyHavenBrowser.Core/Display/ModelScenePainter.cs`, `src/PolyHavenBrowser.Core/Display/PanoramaScenePainter.cs` |
-| CodeBrix.Platform Graphics3DGL | `OffscreenGLContext`, the cross-platform off-screen native GL context, and transitively the `GL` binding the shader renderer draws with | `src/PolyHavenBrowser.Core/Display/OpenGlModelRenderEngine.cs`, `src/libs/PolyHavenBrowser.Rendering/GL/GlModelSceneRenderer.cs` |
+| CodeBrix.Platform | The XAML framework and the Simple MVVM toolkit: `SimpleViewModel`, `SimpleCommand`, `[AffectsCommands]`, `SimpleServiceResolver`, `IXamlRootGetter` and `CreateDialog`, `SKCanvasElement` (the surface the 3D frame and the panorama are composited onto, through `SceneCanvas`), plus `FeatureConfiguration.Font` and the logging adapter | `src/PolyHavenBrowser.Core/PolyHavenBrowser.Core.csproj`, `src/PolyHavenBrowser.UI/App.xaml.cs`, `src/PolyHavenBrowser.Core/ViewModels/MainViewModel.cs` |
+| CodeBrix.Platform Skia runtime for the head | Exactly one runtime package per head project, and nothing else; it also brings the CodeBrix.GraphicsCore native libraries of its platform | `src/PolyHavenBrowser.<Head>/PolyHavenBrowser.<Head>.csproj` |
+| CodeBrix.GraphicsCore | The Skia drawing types (`SKBitmap`, `SKImage`, `SKCanvas`) the painters, decoders and tone mapper work in, and the WebGPU backend: `WebGpuDevice` creates the device on the platform's GPU API, and the raw `WebGpu` binding builds the WGSL pipelines, records the draws and reads the frames back | throughout `src/PolyHavenBrowser.Core/Display/` and `src/libs/PolyHavenBrowser.Rendering/`, above all `src/libs/PolyHavenBrowser.Rendering/WebGpu/` |
+| CodeBrix.Platform Graphics3DGL (disabled for now) | `OffscreenGLContext`, the cross-platform off-screen native GL context, and transitively the `GL` binding the OpenGL renderer draws with | `src/PolyHavenBrowser.Core/Display/OpenGlModelRenderEngine.cs`, `src/libs/PolyHavenBrowser.Rendering/GL/GlModelSceneRenderer.cs` |
 | CodeBrix.Platform Fonts (Roboto) | The bundled application font, set as the default text font family and also exposed as a `FontFamily` resource | `src/PolyHavenBrowser.UI/App.xaml`, `src/PolyHavenBrowser.UI/App.xaml.cs` |
 | CodeBrix.Graphics3D.Gltf2 | Reads `.gltf` and `.glb`, walks the node tree, and exposes material channels including `Transmission`; its builders make in-memory `.glb` fixtures in the tests | `src/libs/PolyHavenBrowser.Rendering/Models/GltfModelLoader.cs`, `tests/libs/PolyHavenBrowser.Rendering.Tests/TestData/TestAssets.cs` |
 | CodeBrix.Imaging | Decodes the downloaded JPEG, PNG and WebP maps and glTF embedded textures to `SKBitmap` or raw RGBA | `src/libs/PolyHavenBrowser.Rendering/Images/LdrImageDecoder.cs` |
-| CodeBrix.Android | The Android implementation of the same framework, with the Android forms of the SkiaSharp Views and Graphics3DGL add-ins; the Android head and the `.Android` twins of Core and the rendering library reference these instead of the CodeBrix.Platform packages | `src/PolyHavenBrowser.Android/PolyHavenBrowser.Android.csproj`, `src/PolyHavenBrowser.Core/PolyHavenBrowser.Core.Android.csproj`, `src/libs/PolyHavenBrowser.Rendering/PolyHavenBrowser.Rendering.Android.csproj` |
-| CodeBrix.WebGpu.Skia (with CodeBrix.WebGpu.Native) | The WebGPU backend: `WebGpuSkiaDevice` creates the device on the platform's GPU API, a headless `WebGpuSkiaTarget` is the colour target each frame renders into and is read back from, and the raw `WebGpu` binding builds the WGSL pipelines and records the draws; on desktop and Android alike | `src/libs/PolyHavenBrowser.Rendering/WebGpu/`, `src/PolyHavenBrowser.Core/Display/WebGpuModelRenderEngine.cs`, `src/PolyHavenBrowser.Core/Display/PanoramaScenePainter.cs` |
-| CodeBrix.TestMocks | `Mock<T>` doubles for `IModelLoader`, `IModelSceneRenderer`, `IPolyHavenApiClient` and its factory | `tests/libs/PolyHavenBrowser.Rendering.Tests/Mocked/`, `tests/libs/PolyHavenBrowser.PolyHavenApiClient.Tests/Mocked/` |
+| CodeBrix.Android (disabled for now) | The Android implementation of the same framework, with the Android forms of the SkiaSharp Views and Graphics3DGL add-ins; the Android head and the `.Android` twins of Core and the rendering library reference these instead of the CodeBrix.Platform packages | `src/PolyHavenBrowser.Android/PolyHavenBrowser.Android.csproj`, `src/PolyHavenBrowser.Core/PolyHavenBrowser.Core.Android.csproj`, `src/libs/PolyHavenBrowser.Rendering/PolyHavenBrowser.Rendering.Android.csproj` |
+| CodeBrix.TestMocks | `Mock<T>` doubles for `IModelLoader`, `IPolyHavenApiClient` and its factory | `tests/libs/PolyHavenBrowser.Rendering.Tests/Mocked/`, `tests/libs/PolyHavenBrowser.PolyHavenApiClient.Tests/Mocked/` |
 | SilverAssertions | The assertion style in both test projects | both projects under `tests/libs/` |
 
 Third-party libraries:
 
 | Library | What it does in this application | Where |
 | --- | --- | --- |
-| Silk.NET.Vulkan | The whole Vulkan backend: instance, device, off-screen images, pipelines and readback (desktop builds only) | `src/libs/PolyHavenBrowser.Rendering/Vulkan/VulkanSceneRenderer.cs` |
+| Silk.NET.Vulkan (disabled for now) | The whole Vulkan backend: instance, device, off-screen images, pipelines and readback (desktop builds only) | `src/libs/PolyHavenBrowser.Rendering/Vulkan/VulkanSceneRenderer.cs` |
 | TinyEXR.NET | Decodes OpenEXR images to linear floats (desktop builds only) | `src/libs/PolyHavenBrowser.Rendering/Images/ExrDecoder.cs` |
-| SkiaSharp | The `SKBitmap`, `SKImage` and `SKCanvas` types the painters, decoders and tone mapper work in | throughout `src/PolyHavenBrowser.Core/Display/` and `src/libs/PolyHavenBrowser.Rendering/` |
 | Microsoft.Extensions.Http, Hosting and Logging.Console | `IHttpClientFactory` for the API client, the generic host behind `SimpleServiceResolver`, and console logging in Debug builds | `src/libs/PolyHavenBrowser.PolyHavenApiClient/PolyHavenServiceCollectionExtensions.cs`, `src/PolyHavenBrowser.Core/Helpers/HostHelper.cs`, `src/PolyHavenBrowser.UI/App.xaml.cs` |
 
 The Metal backend deliberately takes no library at all: `MetalInterop` P/Invokes
@@ -421,12 +420,12 @@ The Metal backend deliberately takes no library at all: `MetalInterop` P/Invokes
 `RenderFrame(width, height, background)`, and returns a `RenderedFrame` of RGBA bytes that says
 how wide, how tall and whether the first row is the bottom of the image. Everything above that
 interface, `ModelScenePainter`, the camera, `CubeMeshBuilder`, `GltfModelLoader`, the view model
-and the XAML, is graphics-API-agnostic and is reused unchanged by all four backends. Everything
+and the XAML, is graphics-API-agnostic and is reused unchanged by every backend. Everything
 below it is one class cluster per API.
 
 The choice is owned by a service, not by the page. `ModelRenderEngineSelector` is registered as a
-singleton in `RegisterServices.cs`, exposes `AvailableKinds` (WebGPU, OpenGL, Vulkan, Metal, in
-dropdown order), answers `IsSupported(kind)` and creates engines on demand. The view model resolves it and
+singleton in `RegisterServices.cs`, exposes `AvailableKinds` (in dropdown order; WebGPU alone while
+the other engines are disabled), answers `IsSupported(kind)` and creates engines on demand. The view model resolves it and
 exposes `AvailableKinds` as `RenderEngineKinds`, which the dropdown binds to directly, so the
 choices are the enum members themselves and the selected value is a `RenderEngineKind` rather than
 a parsed string; the dropdown never sees an engine, a factory or a platform check. `Create()`
@@ -438,7 +437,7 @@ for the diagram.
 
 ### Off-screen OpenGL that never disturbs the head's own renderer
 
-`Display/OpenGlModelRenderEngine.cs` is the backend that works everywhere. It never P/Invokes a
+`Display/OpenGlModelRenderEngine.cs` is disabled for now; this is how it works. It never P/Invokes a
 platform GL loader: `OffscreenGLContext.TryCreate(xamlRoot, out context)` from Graphics3DGL
 resolves the running head's own native GL machinery. Two details are the whole reason the file is
 shaped the way it is. First, a GL context must be created and used on the thread that renders, so
@@ -453,11 +452,12 @@ recreated on every size change and is checked with `CheckFramebufferStatus`; wit
 attachment geometry does not occlude correctly. The per-frame cost is dominated by the
 `glReadPixels()` GPU-to-CPU sync, which is why the application drops frames under load rather than
 lowering resolution.
-[Render an OpenGL scene off screen and composite it onto an SKXamlCanvas](../BLUEPRINTS-GraphicsAndRendering.md#render-an-opengl-scene-off-screen-and-composite-it-onto-an-skxamlcanvas)
+[Render an OpenGL scene off screen and composite it onto a Skia canvas](../BLUEPRINTS-GraphicsAndRendering.md#render-an-opengl-scene-off-screen-and-composite-it-onto-a-skia-canvas)
 
 ### The Vulkan and Metal backends own their whole stack, and take almost nothing with them
 
-`VulkanSceneRenderer` and `MetalSceneRenderer` live in the headless rendering library and own
+Both backends are disabled for now. `VulkanSceneRenderer` and `MetalSceneRenderer` live in the
+headless rendering library and own
 everything from the device down to the readback, so neither has any ambient thread state and
 neither can collide with the head's renderer. `Display/VulkanModelRenderEngine.cs` and
 `Display/MetalModelRenderEngine.cs` are each a thin adapter that implements `IModelRenderEngine`
@@ -478,28 +478,31 @@ texture, with rows padded to the 256-byte alignment buffer-to-texture blits requ
 [Add a self contained Vulkan renderer that needs no shader toolchain](../BLUEPRINTS-GraphicsAndRendering.md#add-a-self-contained-vulkan-renderer-that-needs-no-shader-toolchain) ·
 [Add a direct to Metal renderer with no NuGet package or Apple bindings](../BLUEPRINTS-GraphicsAndRendering.md#add-a-direct-to-metal-renderer-with-no-nuget-package-or-apple-bindings)
 
-### WebGPU, the default backend on every head
+### WebGPU, the backend on every head
 
-`WebGpu/WebGpuSceneRenderer.cs` is the fourth model renderer and the one the application starts
-on. It is built on CodeBrix.WebGpu: `WebGpuSkiaDevice.Create()` makes a device on the platform's
-own GPU API (Direct3D 12 on Windows, Vulkan on Linux and Android, Metal on macOS), a headless
-`WebGpuSkiaTarget` is the colour target each frame renders into, and `target.ReadPixels(...)` is
-the readback; the pipelines, buffers and draws are the raw `CodeBrix.WebGpu.Native` binding. Like
-Metal, WebGPU compiles its shader language at run time, so `WebGpuShaders.cs` is just WGSL source
-that mirrors the GLSL, SPIR-V and MSL shading, and like Metal its clip-space Y points up over a
+`WebGpu/WebGpuSceneRenderer.cs` is the model renderer the application draws with. It is built on
+CodeBrix.GraphicsCore: `WebGpuDevice` makes a device on the platform's own GPU API (Direct3D 12 on
+Windows, Vulkan on Linux, Metal on macOS), and the pipelines, buffers and draws are the raw
+`CodeBrix.GraphicsCore.WebGpu.Native` binding. `WebGpu/WebGpuOffscreenTarget.cs` is the color target
+each frame renders into and the whole of the read-back: the texture is copied into a mappable buffer
+in the frame's own submit (its rows padded to the 256 bytes WebGPU asks for), the buffer is mapped,
+and the rows are copied out. The renderer has a device of its own, so it cannot disturb the one the
+head draws the window with. WebGPU compiles its shader language at run time, so `WebGpuShaders.cs` is
+just WGSL source that mirrors the GLSL, SPIR-V and MSL shading, and its clip-space Y points up over a
 top-left framebuffer origin, so `WebGpuModelRenderEngine` reports `IsBottomUp: false`. Two
 bind-group layouts (the per-draw uniform block, then texture plus sampler) are declared explicitly
 rather than taken from the pipelines, so one set of bind groups serves both the opaque and the
-translucent pipeline. WebGPU's validation errors are collected by the owned device instead of
-ending the process, and `WebGpuSupport.ThrowIfErrors` turns any reported during setup into an
-ordinary exception the application can fall back from.
+translucent pipeline. WebGPU does not throw: its validation errors go to the callback the device was
+created with, which collects them, and `WebGpuSupport.ThrowIfErrors` turns any reported during setup
+or a frame into an ordinary exception the application can report or fall back from.
 
-There is no allow-list: the CodeBrix.WebGpu package carries a native library for every platform the
-application runs on, Android included, so `ModelRenderEngineSelector.IsSupported(WebGpu)` is always
-true and a machine without a usable driver is caught at run time instead. At startup the view model
-creates the WebGPU engine and pre-warms it off the UI thread before the first sample loads; if that
-fails it starts on OpenGL, selects OpenGL in the dropdown and names the reason once on the status
-line.
+There is no allow-list: CodeBrix.GraphicsCore, which also draws the CodeBrix.Platform heads
+themselves, carries a native library for every platform the application runs on, so
+`ModelRenderEngineSelector.IsSupported(WebGpu)` is always true and a machine without a usable driver
+is caught at run time instead. At startup the view model creates the WebGPU engine and pre-warms it
+off the UI thread before the first sample loads. If that fails it falls back to OpenGL where the
+selector offers it; while the OpenGL engine is disabled there is nothing to fall back to, and the
+texture and model samples report the reason on the status line.
 
 The HDRI panorama uses WebGPU too. `WebGpu/WebGpuPanoramaRenderer.cs` uploads the panorama once as
 an `RGBA16Float` texture (filterable on every WebGPU device, unlike 32-bit float) and draws one
@@ -514,19 +517,21 @@ the spot, keeping the current view.
 
 `Vulkan/VulkanPlatformSupport.cs` and `Metal/MetalPlatformSupport.cs` are deliberate policy lists,
 not driver probes: an API is never even attempted on a head that has not been okayed. Vulkan is
-allowed on LinuxX11, LinuxWayland, Win32Skia and WinWpfSkia; macOS and LinuxFrameBuffer are
+allowed on the Linux desktop head and the Windows head; macOS and the framebuffer head are
 excluded. Metal mirrors it exactly: macOS only, and additionally only when
 `RuntimeInformation.ProcessArchitecture` is arm64 or x64, keyed off the process architecture so a
-translated process is correctly treated as x64.
+translated process is correctly treated as x64. Both files are in the build and tested, but the
+selector does not consult them while the two engines are disabled.
 
 The head detection underneath is the reusable part. Each head's `Program.Main` loads exactly one
 CodeBrix.Platform Skia runtime assembly, so a one-time `Lazy<PlatformHead>` scan of the loaded
-assemblies classifies the head by assembly-name prefix, and the library needs no reference to any
-head project. Prefix matching is used so a head's satellite assemblies still classify correctly,
-and anything unrecognized classifies as `Unknown` and is conservatively unsupported, which is also
-what a unit-test host is; there is a test asserting exactly that. The Android head loads no
-CodeBrix.Platform Skia runtime either, so it classifies as `Unknown` too, and both Vulkan and
-Metal report "not available" there. `MetalPlatformSupport` forwards
+assemblies classifies the head by its assembly name, and the library needs no reference to any head
+project. The whole name is compared, because the Linux desktop head's name
+(`CodeBrix.Platform.UI.Runtime.Skia.Linux`) is also the beginning of the framebuffer head's
+(`….Skia.Linux.FrameBuffer`). The Linux head is one assembly for X11 and Wayland, so the scan cannot
+tell those two apart. Anything unrecognized classifies as `Unknown` and is conservatively
+unsupported, which is also what a unit-test host is; there is a test asserting exactly that.
+`MetalPlatformSupport` forwards
 to the same detection rather than duplicating it. The one caveat is that the scan relies on the
 runtime assembly already being loaded, which holds by the time any UI runs but not in a static
 initializer that runs before the host is built.
@@ -537,18 +542,19 @@ initializer that runs before the host is built.
 
 `Display/ModelScenePainter.cs` is API-agnostic: it asks the engine for a frame, reads
 `frame.IsBottomUp`, and applies a vertical flip only when the flag says so. Each engine declares
-its own orientation and nothing else in the application knows about it. OpenGL's first pixel row
+its own orientation and nothing else in the application knows about it. WebGPU's readback is
+top-down, so its engine reports `false`. OpenGL's first pixel row
 is the image bottom, so it reports `true`. Vulkan uses the same unmodified camera matrices and its
 clip-space Y points down, so its readback comes out inverted too and it also reports `true`,
-sharing the flip. Metal is the exception: its clip-space Y points up while its framebuffer origin
+sharing the flip. Metal is like WebGPU: its clip-space Y points up while its framebuffer origin
 is top-left, so its readback is already top-down and it reports `false`. The painter also uses
 `SKAlphaType.Unpremul`, without which the transparent clear used behind the texture backdrop does
 not composite correctly.
 
-The matching pitfall lives in `Cameras/OrbitCamera.cs` and the three renderers: do not add a
-`Matrix4x4.Transpose()`. `System.Numerics` stores matrices row-major, and GLSL, SPIR-V and MSL all
-read a `mat4` column-major, which already applies the transpose the APIs need; transposing again
-silently flattens the depth axis, and only for rotated cameras, so an axis-aligned test view hides
+The matching pitfall lives in `Cameras/OrbitCamera.cs` and the renderers: do not add a
+`Matrix4x4.Transpose()`. `System.Numerics` stores matrices row-major, and GLSL, SPIR-V, MSL
+and WGSL all read a 4x4 matrix column-major, which already applies the transpose the APIs need;
+transposing again silently flattens the depth axis, and only for rotated cameras, so an axis-aligned test view hides
 the bug entirely. The regression test that pins it,
 `nearer_geometry_occludes_farther_geometry_regardless_of_draw_order`, uses a rotated camera on
 purpose, tries both draw orders, and exists once per renderer.
@@ -558,8 +564,10 @@ purpose, tries both draw orders, and exists once per renderer.
 ### Switching engines safely: alert, revert, pre-warm
 
 `MainViewModel.SelectedRenderEngine` is the model for any picker that can offer something the
-running machine cannot do. The dropdown deliberately lists every kind rather than filtering to the
-supported ones, so the user learns *why* an option is unavailable instead of never seeing it. The
+running machine cannot do. The dropdown lists every kind the selector names rather than filtering to
+the supported ones, so the user learns *why* an option is unavailable instead of never seeing it
+(while the other engines are disabled the selector names only WebGPU, so the switching described
+here runs in the PlayTests, whose stand-in selector names them all). The
 setter is optimistic: it shows the new selection at once through `SetEnumProperty(...)`, then
 starts the switch. Because that task is discarded, it is started through a small wrapper,
 `RunSwitchEngineAsync`, whose only job is to catch anything `SwitchEngineAsync` lets escape and
@@ -572,7 +580,7 @@ failed switch returns to whatever is really live.
 
 A supported platform can still have a missing or broken driver, so before the new engine is handed
 to a paint callback the view model renders one throwaway 1x1 frame inside `Task.Run()`. A failure
-there becomes bound `StatusText`, not an exception inside `PaintSurface`. That pre-warm is applied
+there becomes bound `StatusText`, not an exception inside the paint callback. That pre-warm is applied
 only to WebGPU, Vulkan and Metal: the OpenGL engine is excluded on purpose, because its native context has
 thread affinity and must be created on the render thread at first paint. The swap order matters
 too: `_currentPainter` is cleared before the old painter is disposed, so the page's paint handler
@@ -583,7 +591,7 @@ re-displayed from the local cache, so changing engines never touches the network
 
 ### Three sample kinds, one canvas, two painters
 
-`Display/IScenePainter.cs` is the contract the view model drives: `Paint(surface, info)` plus
+`Display/IScenePainter.cs` is the contract the view model drives: `Paint(canvas, info)` plus
 `PointerDown`, `PointerDrag`, `PointerSkip`, `PointerUp` and `Zoom`. There are two implementations.
 `ModelScenePainter` wraps whichever `IModelRenderEngine` is current and serves both the texture and
 the model modes. `PanoramaScenePainter` renders with `WebGpuPanoramaRenderer` when WebGPU is
@@ -624,7 +632,7 @@ own lifetime token, so an in-flight download stops when the view model is dispos
 resulting `OperationCanceledException` is caught separately and left silent. Nothing GPU-related
 happens on the worker thread: the "safe from any thread" contract is enforced in the renderers,
 which take a lock, stash the model as pending, and upload it on the next render, on the render
-thread. All three renderers do this the same way.
+thread. Every renderer does this the same way.
 
 The first load starts in the constructor and is kept as `MainViewModel.Initialization`, so a page
 or a test can await the first display rather than racing it; the task never faults, because
@@ -655,8 +663,8 @@ declared in XAML the `DataContext` is not yet set when the constructor body runs
 Every pointer handler on the canvas is a short forward to the view model: convert the position,
 call one view-model method, and set `e.Handled = true` when it reports that a painter took the
 event. The page keeps only what needs the control itself. Pointer positions arrive in view units
-while the canvas renders in pixels, so `ToCanvasPixels` scales by `CanvasSize / ActualWidth` and
-the height equivalent, or input drifts from the image at any non-default DPI and after a resize.
+while the painters work in pixels, so `ToCanvasPixels` scales by `SceneCanvas.PixelScale`, the same
+factor the canvas sizes the frame with, or input drifts from the image at any non-default DPI.
 `PointerMoved` must set `e.Handled = true`, or an unhandled move bubbles to the window manager,
 which then drags the window instead of orbiting the scene. And the pointer must be captured on
 press, released on `PointerReleased`, and the drag also ended on `PointerCaptureLost` (both forward
@@ -666,7 +674,7 @@ The interesting policy is what happens when a repaint costs more than the input 
 it lives on the view model, which is what owns the painter. Two independent mechanisms handle it.
 Coalescing keeps at most one paint queued: `MainViewModel.RequestRender()` returns early when a
 paint is already pending and otherwise calls the page's `InvalidateCanvas` delegate, and the flag
-is cleared at the *top* of `MainViewModel.PaintCanvas(...)`, which the page's `PaintSurface`
+is cleared at the *top* of `MainViewModel.PaintCanvas(...)`, which the page's `PaintScene`
 handler forwards to, so a request made during a paint still queues the next frame. Backlog
 detection compares the pointer event's own timestamp, which the page passes along with the
 converted position, against a `Stopwatch` started at the beginning of the gesture; a frame that has
@@ -744,10 +752,11 @@ is acceptable for the small amount of transparent geometry in preview models.
 assembly. Its GL suite creates a real context with no window system through
 `TestDoubles/EglTestContext.cs`, which asks Mesa for a surfaceless EGL display; the entry point it
 uses is `eglGetPlatformDisplay`, core EGL, rather than `eglGetPlatformDisplayEXT`, because only the
-former is a real exported symbol under the GLVND dispatcher. The four model-renderer GPU suites
+former is a real exported symbol under the GLVND dispatcher. The model-renderer GPU suites
 deliberately mirror each other test for test, covering drawing over the background, clearing the
 model, resizing between frames, a textured material's color, the full path from a `.glb` to pixels,
-and the depth-ordering regression, so all four backends prove the same behaviors; the WebGPU suite
+and the depth-ordering regression, so every backend proves the same behaviors; the WebGPU suite,
+the one in the build for now,
 adds a check of its top-down readback, and the WebGPU panorama suite compares the GPU panorama with
 the CPU one. The Metal suite's pixel
 checks are written to be orientation-agnostic, scanning the whole image or picking a vertically
@@ -759,10 +768,10 @@ The API client tests are the offline counterpart. `StubHttpMessageHandler` match
 path-and-query or URL fragment, records every request and 404s anything unrouted, which is how the
 request-shape tests assert on exact URLs. The handful of tests that really hit the API live under
 `Live/`, take a shared `LiveApiFixture` through a primary constructor, and carry both
-`[Collection("LiveApi")]` and `[Trait("Category", "LiveApi")]` so they can be excluded from a
-default run. Both projects use CodeBrix.TestMocks with `MockBehavior.Strict`, and a mocked renderer
-can still hand out a real `OrbitCamera`, which is how the pointer-input wiring is tested with no
-GPU at all.
+`[Collection("LiveApi")]` and `[Trait("Category", "LiveApi")]` so a filter can exclude them; a run
+without one includes them. Both projects use CodeBrix.TestMocks with `MockBehavior.Strict`, and a
+mocked renderer can still hand out a real `OrbitCamera`, which is how the pointer-input wiring is
+tested with no GPU at all.
 [Prove every graphics backend with the same mirrored suite](../BLUEPRINTS-Testing.md#prove-every-graphics-backend-with-the-same-mirrored-suite) ·
 [Test GL code headlessly with a surfaceless EGL context](../BLUEPRINTS-Testing.md#test-gl-code-headlessly-with-a-surfaceless-egl-context) ·
 [Test an HTTP client offline with a stub handler](../BLUEPRINTS-Testing.md#test-an-http-client-offline-with-a-stub-handler) ·
@@ -777,12 +786,12 @@ XAML-visible types (the view model, the converter) in the `PolyHavenBrowser.*` n
 assembly is named `PolyHavenBrowser.Core`; that is exactly what makes
 `xmlns:vm="clr-namespace:PolyHavenBrowser.ViewModels;assembly=PolyHavenBrowser.Core"` resolve in
 `MainPage.xaml`. The rendering library hosts no XAML control, so it keeps its default root
-namespace, and its csproj says so. The second rule is about a package reference, not a namespace:
+namespace. The second rule belongs to the OpenGL engine, disabled for now, and is about a package
+reference, not a namespace:
 the code does have `using CodeBrix.Platform.OpenGL;`, because that is where the `GL` type lives,
 but no project declares a reference to that package, and the comment in both desktop csproj files calls
-coding to Graphics3DGL a hard rule. The pay-off is that the off-screen context resolves the head's
-own native GL wrapper, so the application ships no platform GL loader of its own and works on all
-six heads.
+Graphics3DGL the package that supplies it. The pay-off is that the off-screen context resolves the
+head's own native GL wrapper, so the application ships no platform GL loader of its own.
 [Set the Core library root namespace to the application namespace](../BLUEPRINTS-ProjectLayoutAndPackaging.md#set-the-core-library-root-namespace-to-the-application-namespace) ·
 [Code to the higher-level graphics package and let the binding arrive transitively](../BLUEPRINTS-ProjectLayoutAndPackaging.md#code-to-the-higher-level-graphics-package-and-let-the-binding-arrive-transitively)
 

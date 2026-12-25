@@ -1,6 +1,6 @@
 using System;
 using System.Numerics;
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 using PolyHavenBrowser.Rendering;
 
 namespace PolyHavenBrowser.Display;

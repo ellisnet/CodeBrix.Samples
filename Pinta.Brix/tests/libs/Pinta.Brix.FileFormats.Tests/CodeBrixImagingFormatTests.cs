@@ -1,8 +1,8 @@
 // CodeBrixImagingFormatTests.cs
 //
 // Round-trip coverage for the CodeBrix.Imaging-backed exporters. BMP and GIF
-// are read back through the SkiaSharp importer (the same pairing the format
-// registration uses); TIFF - which SkiaSharp cannot decode - is read back
+// are read back through the Skia importer (the same pairing the format
+// registration uses); TIFF - which Skia cannot decode - is read back
 // through CodeBrix.Imaging itself.
 
 using Pinta.Brix.Engine;

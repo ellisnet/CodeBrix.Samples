@@ -74,7 +74,7 @@ public class DesktopGlDiagnosticTests
 
         // The renderer must run on a correct desktop-GL framebuffer, and the GLCanvasElement-style
         // recipe (RGB texture + Depth24Stencil8 + BGRA read-back, with glGenFramebuffers) must too —
-        // this is the desktop-GL path the X11/Win32/WPF/macOS heads exercise via GLCanvasElement.
+        // this is the desktop-GL path the Linux (on X11) and Windows heads exercise via GLCanvasElement.
         Assert.True(rendered, "Renderer threw on a correct desktop-GL framebuffer.");
         Assert.True(renderedE, "Renderer threw on the GLCanvasElement-style desktop-GL framebuffer.");
         Assert.True(centerSum > 0, "Nothing rendered into a correct desktop-GL framebuffer.");

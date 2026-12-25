@@ -26,6 +26,9 @@ fetched on demand and cached locally.
 ------------------------------------------------------------------------
 Android head  (src/PolyHavenBrowser.Android)
 ------------------------------------------------------------------------
+The Android head is disabled for now: it is kept in the repository but built
+by no solution. This section describes it as it is when enabled.
+
 The Android head contains no third-party files of its own. Its build brings
 in, as NuGet packages, the following third-party code that ends up inside the
 Android application package:
@@ -39,7 +42,8 @@ Android application package:
     Foundation), licensed under the MIT License, with the Skia library they
     bundle (Google, BSD 3-Clause License). They arrive through
     CodeBrix.Android.Graphics3DGL, which reads the 3D preview back through
-    them, and the Rendering library uses SkiaSharp for the product shots.
+    them, and the Android twin of the Rendering library references
+    SkiaSharp itself.
 
 Each of those packages carries its own license and notices, and the
 CodeBrix.Android packages ship their own THIRD-PARTY-NOTICES.txt; they are

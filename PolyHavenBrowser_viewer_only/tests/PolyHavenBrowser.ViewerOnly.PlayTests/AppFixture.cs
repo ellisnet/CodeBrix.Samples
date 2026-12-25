@@ -14,6 +14,7 @@ using CodeBrix.Graphics3D.Gltf2.Geometry;
 using CodeBrix.Graphics3D.Gltf2.Geometry.VertexTypes;
 using CodeBrix.Graphics3D.Gltf2.Materials;
 using CodeBrix.Graphics3D.Gltf2.Scenes;
+using CodeBrix.GraphicsCore.Skia;
 using CodeBrix.Samples.PlayTests;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
@@ -23,7 +24,6 @@ using PolyHavenBrowser.Rendering;
 using PolyHavenBrowser.Services;
 using PolyHavenBrowser.ViewModels;
 using PolyHavenBrowser.Views;
-using SkiaSharp;
 
 namespace PolyHavenBrowser.ViewerOnly.PlayTests;
 
@@ -218,7 +218,8 @@ public static class FixtureAssets
     }
 }
 
-// Stands in for a platform where WebGPU, OpenGL and Vulkan work and Metal does not. The PlayTest head has
+// Stands in for a platform where WebGPU, OpenGL and Vulkan work and Metal does not (the application itself
+// offers only WebGPU for now, but its engine switching stays under test). The PlayTest head has
 // no GPU surface, so every engine is a CPU fake that records what the view model asks of it.
 public sealed class FakeRenderEngineSelector : IModelRenderEngineSelector
 {

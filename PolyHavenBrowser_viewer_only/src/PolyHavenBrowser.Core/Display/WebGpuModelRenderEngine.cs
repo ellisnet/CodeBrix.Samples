@@ -5,16 +5,16 @@ namespace PolyHavenBrowser.Display;
 
 /// <summary>
 /// The WebGPU implementation of <see cref="IModelRenderEngine"/> - a thin adapter over the
-/// Rendering library's self-contained <see cref="WebGpuSceneRenderer"/>, built on CodeBrix.WebGpu
-/// (Direct3D 12 on Windows, Vulkan on Linux and Android, Metal on macOS). Like the Vulkan and Metal
-/// engines there is no context to make current or restore: WebGPU has no ambient thread state, so
+/// Rendering library's self-contained <see cref="WebGpuSceneRenderer"/>, built on
+/// CodeBrix.GraphicsCore (Direct3D 12 on Windows, Vulkan on Linux, Metal on macOS). There is no
+/// context to make current or restore: WebGPU has no ambient thread state, so
 /// the renderer owns its whole stack (device, pipelines, offscreen target, readback) and cannot
 /// disturb the host head's own renderer. All WebGPU resources are created lazily on the first
 /// <see cref="RenderFrame"/> and freed on <see cref="Dispose"/>.
 /// <para>
-/// This is the default engine and is offered on <b>every</b> head - there is no allow-list; a
-/// machine without a working GPU driver fails the view model's off-thread pre-warm instead, and the
-/// app falls back to OpenGL.
+/// This is the engine the app renders with, on <b>every</b> head - there is no allow-list; a machine
+/// where WebGPU cannot start fails the view model's off-thread pre-warm instead, and the app says why
+/// on its status line.
 /// </para>
 /// </summary>
 public sealed class WebGpuModelRenderEngine : IModelRenderEngine
@@ -39,7 +39,7 @@ public sealed class WebGpuModelRenderEngine : IModelRenderEngine
     {
         var pixels = _renderer.RenderFrame(width, height, background);
 
-        // Like Metal, WebGPU's clip-space Y points up while its framebuffer origin is top-left, so
+        // WebGPU's clip-space Y points up while its framebuffer origin is top-left, so
         // the readback is already top-down - no Skia flip needed (see the WebGpuSceneRenderer class
         // remarks).
         return new RenderedFrame(pixels, width, height, isBottomUp: false);

@@ -58,7 +58,7 @@ dotnet run --project Packaging/IconRenderer -- ribbon Packaging/Artwork/Tablet/t
   src/libs/InannaOctaquetra.Reading/Art/octaquetra-inscribed.png 2000
 ```
 
-IconRenderer references SkiaSharp's macOS native assets, so it runs on a Mac.
+IconRenderer references CodeBrix.GraphicsCore's macOS platform packages, so it runs on a Mac.
 
 ## The font
 

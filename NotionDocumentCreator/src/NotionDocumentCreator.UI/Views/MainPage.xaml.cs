@@ -45,7 +45,7 @@ public sealed partial class MainPage : Page
         var file = await picker.PickSaveFileAsync();
         if (file == null) { return null; }
 
-        //Some heads percent-encode the path they return, which would save "My Book.pdf" as
+        //A head that returned a percent-encoded path would save "My Book.pdf" as
         //  "My%20Book.pdf"; decode it before anything touches the disk. That is the only thing
         //  done to it here: what the chosen path then means is the view model's business.
         return FileDialogHelper.ToFileSystemPath(file.Path);

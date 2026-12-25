@@ -2,7 +2,8 @@
   <!-- JustBetweenUs.WithAndroid.slnx
        The Android solution: everything in JustBetweenUs.slnx PLUS the Android head and the
        .Android twin of Core, which need the .NET Android workload.
-       Open JustBetweenUs.slnx instead if you only have the plain .NET SDK. -->
+       Open JustBetweenUs.slnx instead if you only have the plain .NET SDK.
+       The Android projects are disabled for now: see the notes at their entries. -->
   <Configurations>
     <Platform Name="Any CPU" />
     <Platform Name="ARM CPU" />
@@ -12,15 +13,19 @@
   </Configurations>
   <Folder Name="/CodeBrixPlatform/">
     <Project Path="CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.Android.csproj" /> -->
+    <Project Path="CodeBrixPlatform/JustBetweenUs.Linux/JustBetweenUs.Linux.csproj" />
     <Project Path="CodeBrixPlatform/JustBetweenUs.LinuxFrameBuffer/JustBetweenUs.LinuxFrameBuffer.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.LinuxWayland/JustBetweenUs.LinuxWayland.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.LinuxX11/JustBetweenUs.LinuxX11.csproj" />
     <Project Path="CodeBrixPlatform/JustBetweenUs.MacOS/JustBetweenUs.MacOS.csproj" />
     <Project Path="CodeBrixPlatform/JustBetweenUs.UI/JustBetweenUs.UI.shproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.Win32Skia/JustBetweenUs.Win32Skia.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.WinWpfSkia/JustBetweenUs.WinWpfSkia.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.Android/JustBetweenUs.Android.csproj" />
+    <Project Path="CodeBrixPlatform/JustBetweenUs.Windows/JustBetweenUs.Windows.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="CodeBrixPlatform/JustBetweenUs.Android/JustBetweenUs.Android.csproj" /> -->
   </Folder>
   <Folder Name="/Solution Items/Shared Assets/">
     <File Path="Shared/Assets/star_icon.json" />

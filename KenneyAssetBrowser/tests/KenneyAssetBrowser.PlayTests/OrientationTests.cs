@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
 using CodeBrix.Platform.PlayTest;
+using KenneyAssetBrowser.Rendering;
 using SilverAssertions;
-using SkiaSharp.Views.Windows;
 using Xunit;
 
 namespace KenneyAssetBrowser.PlayTests;
@@ -18,7 +18,7 @@ public sealed partial class ApplicationTests
         await OpenCellAsync("blue_tile");
         await Expect(Page.GetByText("96 × 96 px", new() { Exact = true })).ToBeVisibleAsync();
         var facts = await Page.GetByText("DETAILS", new() { Exact = true }).BoundingBoxAsync();
-        var preview = await Page.GetByType<SKXamlCanvas>().BoundingBoxAsync();
+        var preview = await Page.GetByType<ImagePainterCanvas>().BoundingBoxAsync();
         if (orientation == ScreenOrientation.Portrait)
         {
             preview.Y.Should().BeGreaterThan(facts.Y + facts.Height);

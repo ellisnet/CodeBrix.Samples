@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- The CodeBrix.Platform version of this sample, for the PlayTest package the shared props reference; set before the import -->
+  <PropertyGroup>
+    <CodeBrixPlayTestPackageVersion>1.0.357.1306</CodeBrixPlayTestPackageVersion>
+  </PropertyGroup>
   <Import Project="../../../PlayTestSupport/CodeBrix.Sample.PlayTests.props" />
   <PropertyGroup>
     <RootNamespace>GitHubIssueFinder.PlayTests</RootNamespace>

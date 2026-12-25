@@ -103,8 +103,8 @@ carried in EmblemArt.cs as path data), the royal purple velvet pictures
 engraved band (octaquetra-inscribed.png, apart from the text credited above)
 and the application icon (Packaging/AppIcon-1024.png) are original to this
 application. The velvet pictures, the engraved band and the icon are generated
-by the Packaging/IconRenderer tool, which uses the SkiaSharp NuGet packages
-(MIT license); the tool is not part of the application or its solution.
+by the Packaging/IconRenderer tool, which draws with CodeBrix.GraphicsCore; the
+tool is not part of the application or its solution.
 
 ------------------------------------------------------------------------
 Card texts, emblem art and interpretation templates

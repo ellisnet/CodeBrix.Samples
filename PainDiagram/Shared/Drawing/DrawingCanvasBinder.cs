@@ -5,7 +5,7 @@ namespace CodeBrix.Imaging.Drawing;
 /// <summary>
 /// Wires a <see cref="DrawingCanvas"/> to the <see cref="DrawingSession"/> that the hosting
 /// page's view model owns, so every head spells the wiring the same way and none of them keeps
-/// a copy of it in code-behind. The paint handler renders the session; press, move, release and
+/// a copy of it in code-behind. Painting renders the session; press, move, release and
 /// capture-lost are forwarded to it and the pointer is captured while a stroke is in progress.
 /// The bodies are forwarding-only, so no drawing state lives in the view: the session decides
 /// whether a press starts a stroke and tracks whether one is in flight.
@@ -17,7 +17,7 @@ namespace CodeBrix.Imaging.Drawing;
 public static class DrawingCanvasBinder
 {
     /// <summary>
-    /// Subscribes the canvas's paint and pointer (or mouse) events to the drawing session the
+    /// Connects the canvas's painting and its pointer (or mouse) events to the drawing session the
     /// getter returns. The getter is called on every event rather than captured once, so the
     /// canvas can be wired before the page's <c>DataContext</c> has arrived and keeps working
     /// after the view model is disposed.
@@ -30,7 +30,12 @@ public static class DrawingCanvasBinder
     {
         if (canvas == null || sessionGetter == null) { return; }
 
+#if HAS_CODEBRIXPLATFORM
+        //An SKCanvasElement has no paint event: it renders the session itself
+        canvas.SessionGetter = sessionGetter;
+#else
         canvas.PaintSurface += (_, e) => sessionGetter()?.Render(e.Surface, e.Info);
+#endif
 
 #if (HAS_CODEBRIXPLATFORM || HAS_WINUI)
         canvas.PointerPressed += (_, e) =>
@@ -70,7 +75,7 @@ public static class DrawingCanvasBinder
         //If capture is lost mid-stroke (e.g. the window deactivates), discard the stroke
         canvas.PointerCaptureLost += (_, _) => sessionGetter()?.PointerCanceled();
 
-        //SKXamlCanvas does not repaint itself when it is resized
+        //Repaint when resized (SKXamlCanvas does not do that by itself)
         canvas.SizeChanged += (_, _) => canvas.Invalidate();
 #else
         canvas.MouseDown += (_, e) =>

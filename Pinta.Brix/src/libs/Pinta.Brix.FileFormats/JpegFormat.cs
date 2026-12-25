@@ -25,15 +25,15 @@
 // THE SOFTWARE.
 
 using System;
+using CodeBrix.GraphicsCore.Skia;
 using Pinta.Brix.Engine;
 using Pinta.Brix.Engine.Drawing;
-using SkiaSharp;
 
 //was previously: namespace Pinta.Core;
 namespace Pinta.Brix.FileFormats;
 
 /// <summary>
-/// JPEG import/export over the SkiaSharp codecs, with the upstream
+/// JPEG import/export over the Skia codecs, with the upstream
 /// compression-quality plumbing: the first save of a document in a session
 /// raises <see cref="ModifyCompression"/> so a UI layer can show its quality
 /// dialog (upstream showed a GTK dialog through its file actions).

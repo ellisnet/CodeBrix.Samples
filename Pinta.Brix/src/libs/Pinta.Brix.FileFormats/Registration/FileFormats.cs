@@ -5,8 +5,8 @@
 // in the port the manager starts empty and the application registers this
 // library's formats at startup via RegisterAll.
 
+using CodeBrix.GraphicsCore.Skia;
 using Pinta.Brix.Engine;
-using SkiaSharp;
 
 namespace Pinta.Brix.FileFormats;
 
@@ -22,7 +22,7 @@ public static class FileFormatsRegistration
 	/// </summary>
 	public static void RegisterAll (ImageConverterManager formats)
 	{
-		// --- SkiaSharp-codec formats (Skia decodes and encodes these)
+		// --- Skia-codec formats (Skia decodes and encodes these)
 
 		SkiaCodecFormat pngHandler = new ("png", SKEncodedImageFormat.Png);
 		formats.RegisterFormat (new FormatDescriptor (

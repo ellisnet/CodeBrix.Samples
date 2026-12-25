@@ -26,6 +26,6 @@ public interface IToolHandle
 	/// into the correct space.
 	/// Use InvalidateWindowRect() to trigger a repaint when the handle's position / size / etc. changes.
 	/// </summary>
-	public void Draw (SkiaSharp.SKCanvas canvas);
+	public void Draw (CodeBrix.GraphicsCore.Skia.SKCanvas canvas);
 }
 

@@ -7,7 +7,7 @@
     <!-- Webcam capture: device enumeration, live BGRA frames, in-memory photos -->
     <PackageReference Include="CodeBrix.Webcam.LgplLicenseForever" Version="3.0.278.1171" />
 
-    <!-- SKXamlCanvas - the SkiaSharp video surface hosted in CodeBrix.Platform XAML -->
-    <PackageReference Include="CodeBrix.Platform.SkiaSharp.Views.MitLicenseForever" Version="4.153.1" />
+    <!-- SKCanvasElement - the Skia video element hosted in CodeBrix.Platform XAML -->
+    <PackageReference Include="CodeBrix.Platform.ApacheLicenseForever" Version="1.0.357.1306" />
   </ItemGroup>
 </Project>

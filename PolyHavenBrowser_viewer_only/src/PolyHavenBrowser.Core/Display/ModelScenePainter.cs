@@ -1,6 +1,6 @@
 using System;
 using System.Numerics;
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 using PolyHavenBrowser.Rendering;
 
 namespace PolyHavenBrowser.Display;
@@ -8,7 +8,7 @@ namespace PolyHavenBrowser.Display;
 /// <summary>
 /// Paints a <see cref="LoadedModel"/> (a real 3D model, or a texture wrapped on a cube) onto
 /// the app's Skia canvas. This is the <b>graphics-API-agnostic</b> half of the 3D preview: it
-/// hands the actual drawing to an <see cref="IModelRenderEngine"/> (OpenGL today, Vulkan later)
+/// hands the actual drawing to an <see cref="IModelRenderEngine"/> (WebGPU)
 /// and then composites the returned pixels onto the canvas - an optional darkened background
 /// texture behind, the rendered model on top. Pointer drag orbits; the wheel zooms.
 /// <para>
@@ -69,7 +69,7 @@ public sealed class ModelScenePainter : IScenePainter
     }
 
     /// <inheritdoc />
-    public void Paint(SKSurface surface, SKImageInfo info)
+    public void Paint(SKCanvas canvas, SKImageInfo info)
     {
         if (_disposed || info.Width <= 0 || info.Height <= 0)
         {
@@ -84,14 +84,13 @@ public sealed class ModelScenePainter : IScenePainter
         // The engine does all the API-specific work and hands back RGBA pixels.
         var frame = _engine.RenderFrame(info.Width, info.Height, background);
 
-        DrawFrame(surface, info, frame);
+        DrawFrame(canvas, info, frame);
     }
 
     // Composites one engine frame onto the Skia canvas: the darkened background texture first,
     // then the rendered model (flipped if the engine's pixels are bottom-up, as OpenGL's are).
-    private void DrawFrame(SKSurface surface, SKImageInfo info, RenderedFrame frame)
+    private void DrawFrame(SKCanvas canvas, SKImageInfo info, RenderedFrame frame)
     {
-        var canvas = surface.Canvas;
         var sampling = new SKSamplingOptions(SKFilterMode.Linear);
 
         DrawBackground(canvas, info, sampling);

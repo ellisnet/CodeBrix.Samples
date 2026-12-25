@@ -5,7 +5,7 @@
 // pixel-backed implementation and the only one the engine creates).
 
 using System;
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 
 namespace Pinta.Brix.Engine.Drawing;
 
@@ -17,7 +17,7 @@ public abstract class Surface : IDisposable
 
 	public abstract Status Status { get; }
 
-	/// <summary>The SkiaSharp bitmap sharing this surface's pixel memory.</summary>
+	/// <summary>The Skia bitmap sharing this surface's pixel memory.</summary>
 	public abstract SKBitmap Bitmap { get; }
 
 	public abstract void Flush ();

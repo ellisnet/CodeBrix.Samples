@@ -30,9 +30,9 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Xml;
+using CodeBrix.GraphicsCore.Skia;
 using Pinta.Brix.Engine;
 using Pinta.Brix.Engine.Drawing;
-using SkiaSharp;
 
 //was previously: namespace Pinta.Core;
 namespace Pinta.Brix.FileFormats;
@@ -40,7 +40,7 @@ namespace Pinta.Brix.FileFormats;
 /// <summary>
 /// OpenRaster (.ora) import/export: a zip archive holding per-layer PNGs plus
 /// a stack.xml describing layer order, position, opacity, visibility and
-/// composite operation. Layer PNG encode/decode is done with SkiaSharp
+/// composite operation. Layer PNG encode/decode is done with Skia
 /// (upstream used the GTK toolkit's pixbuf codecs).
 /// </summary>
 public sealed class OraFormat : IImageImporter, IImageExporter
@@ -93,7 +93,7 @@ public sealed class OraFormat : IImageImporter, IImageExporter
 
 			try {
 				// Upstream extracted each layer PNG to a temporary file for the
-				// toolkit codec; SkiaSharp decodes straight from memory.
+				// toolkit codec; Skia decodes straight from memory.
 				ZipArchiveEntry zf = zipfile.GetEntry (layerElement.GetAttribute ("src")) ?? throw new XmlException ("Missing layer in OpenRaster file");
 				using Stream s = zf.Open ();
 				using MemoryStream layerData = new ();

@@ -3,12 +3,12 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
+using CodeBrix.GraphicsCore.Skia;
 using CodeBrix.Platform.PlayTest;
 using CodeBrix.Samples.PlayTests;
 using WikipediaPublisher.RenderArticle.Models;
 using WikipediaPublisher.Views;
 using SilverAssertions;
-using SkiaSharp;
 using Xunit;
 
 namespace WikipediaPublisher.PlayTests;

@@ -1,31 +1,53 @@
 <Solution>
   <!-- Pinta.Brix.WithAndroid.slnx
        The Android solution: everything in Pinta.Brix.slnx PLUS the Android head and the
-       .Android twins of its library projects, which need the .NET Android workload.
+       .Android twins of its library projects, which need the .NET Android workload. The Android entries are disabled for now.
        Open Pinta.Brix.slnx instead if you only have the plain .NET SDK. -->
   <Project Path="src/Pinta.Brix.UI/Pinta.Brix.UI.shproj" />
   <Project Path="src/Pinta.Brix.Core/Pinta.Brix.Core.csproj" />
-  <Project Path="src/Pinta.Brix.Core/Pinta.Brix.Core.Android.csproj" />
-  <Project Path="src/Pinta.Brix.LinuxX11/Pinta.Brix.LinuxX11.csproj" />
-  <Project Path="src/Pinta.Brix.LinuxWayland/Pinta.Brix.LinuxWayland.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/Pinta.Brix.Core/Pinta.Brix.Core.Android.csproj" /> -->
+  <Project Path="src/Pinta.Brix.Linux/Pinta.Brix.Linux.csproj" />
   <Project Path="src/Pinta.Brix.LinuxFrameBuffer/Pinta.Brix.LinuxFrameBuffer.csproj" />
   <Project Path="src/Pinta.Brix.MacOS/Pinta.Brix.MacOS.csproj" />
-  <Project Path="src/Pinta.Brix.Win32Skia/Pinta.Brix.Win32Skia.csproj" />
-  <Project Path="src/Pinta.Brix.WinWpfSkia/Pinta.Brix.WinWpfSkia.csproj" />
-  <Project Path="src/Pinta.Brix.Android/Pinta.Brix.Android.csproj" />
+  <Project Path="src/Pinta.Brix.Windows/Pinta.Brix.Windows.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/Pinta.Brix.Android/Pinta.Brix.Android.csproj" /> -->
   <Folder Name="/Libraries/">
     <Project Path="src/libs/Pinta.Brix.Settings/Pinta.Brix.Settings.csproj" />
-    <Project Path="src/libs/Pinta.Brix.Settings/Pinta.Brix.Settings.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="src/libs/Pinta.Brix.Settings/Pinta.Brix.Settings.Android.csproj" /> -->
     <Project Path="src/libs/Pinta.Brix.Engine/Pinta.Brix.Engine.csproj" />
-    <Project Path="src/libs/Pinta.Brix.Engine/Pinta.Brix.Engine.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="src/libs/Pinta.Brix.Engine/Pinta.Brix.Engine.Android.csproj" /> -->
     <Project Path="src/libs/Pinta.Brix.FileFormats/Pinta.Brix.FileFormats.csproj" />
-    <Project Path="src/libs/Pinta.Brix.FileFormats/Pinta.Brix.FileFormats.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="src/libs/Pinta.Brix.FileFormats/Pinta.Brix.FileFormats.Android.csproj" /> -->
     <Project Path="src/libs/Pinta.Brix.Effects/Pinta.Brix.Effects.csproj" />
-    <Project Path="src/libs/Pinta.Brix.Effects/Pinta.Brix.Effects.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="src/libs/Pinta.Brix.Effects/Pinta.Brix.Effects.Android.csproj" /> -->
     <Project Path="src/libs/Pinta.Brix.Tools/Pinta.Brix.Tools.csproj" />
-    <Project Path="src/libs/Pinta.Brix.Tools/Pinta.Brix.Tools.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="src/libs/Pinta.Brix.Tools/Pinta.Brix.Tools.Android.csproj" /> -->
     <Project Path="src/libs/Pinta.Brix.Controls/Pinta.Brix.Controls.csproj" />
-    <Project Path="src/libs/Pinta.Brix.Controls/Pinta.Brix.Controls.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="src/libs/Pinta.Brix.Controls/Pinta.Brix.Controls.Android.csproj" /> -->
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/Pinta.Brix.PlayTests/Pinta.Brix.PlayTests.csproj" />

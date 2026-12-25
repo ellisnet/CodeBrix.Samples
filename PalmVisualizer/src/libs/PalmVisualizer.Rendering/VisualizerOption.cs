@@ -13,8 +13,9 @@ public enum VisualizerKind
     EtherealWebGpu,
 
     /// <summary>
-    /// The same Ethereal visual drawn with GPU-accelerated Skia through the platform's
-    /// <c>SkiaGpuContext</c>: OpenGL (or OpenGL ES) on every head except macOS, where it is Metal.
+    /// The same Ethereal visual drawn with Skia straight into the window's frame, through the
+    /// platform's <c>SKCanvasElement</c>: on the GPU whenever the window is drawn on the GPU. The
+    /// name is the visualizer's original one; Skia no longer draws through OpenGL here.
     /// </summary>
     EtherealOpenGL,
 
@@ -48,9 +49,7 @@ public enum VisualizerKind
 public sealed class VisualizerOption
 {
     /// <summary>
-    /// The options the dropdown lists, in display order; the first is the default. WebGPU leads
-    /// because it is the faster path, most of all on the WPF head: its Readback overlaps each
-    /// frame's copy off the GPU with the next frame, where the OpenGL path waits for it.
+    /// The options the dropdown lists, in display order; the first is the default.
     /// </summary>
     public static IReadOnlyList<VisualizerOption> All { get; } = new[]
     {

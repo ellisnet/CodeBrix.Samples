@@ -16,7 +16,9 @@ file at the chosen path triggers a replace confirmation before anything is writt
 For a CodeBrix.Platform developer this is the reference for the document side of the
 family: chaining CodeBrix.MarkupParse, CodeBrix.Imaging and CodeBrix.PdfDocCreate inside a
 UI-free library that one `SimpleViewModel` drives through a single service interface, plus
-the embedded-WebView bridge running on all nine heads, the Android head included.
+the embedded-WebView bridge running on every head, the Android head included. The Android head
+and the native WinUI 3 and WPF heads are switched off in the solutions for now; see
+[Building, running and testing](#building-running-and-testing).
 
 ## What this sample shows a CodeBrix.Platform developer
 
@@ -27,7 +29,7 @@ the embedded-WebView bridge running on all nine heads, the Android head included
 - The destination path comes from a native save dialog through an `IFileSaveBridge` delegate, with a typed-path fallback when a head has no dialog: [Save a file through a native dialog from the view model](../BLUEPRINTS-PlatformServices.md#save-a-file-through-a-native-dialog-from-the-view-model).
 - The single "replace this file?" prompt is a `SimpleDialog` call inside the Publish command, so it behaves the same on every head: [Confirm and inform from the view model with SimpleViewModel dialogs](../BLUEPRINTS-MVVM.md#confirm-and-inform-from-the-view-model-with-simpleviewmodel-dialogs).
 - The Skia and WinUI pages hand the view model a `XamlRoot` getter through `IXamlRootGetter` so those dialogs have something to attach to: [Give the view model a XamlRoot so its dialogs can show](../BLUEPRINTS-PlatformServices.md#give-the-view-model-a-xamlroot-so-its-dialogs-can-show).
-- `FileDialogHelper` decodes the percent-encoded path a Linux desktop portal hands back, so the view model only ever sees real file system paths: [Clean up the path a file picker returns](../BLUEPRINTS-PlatformServices.md#clean-up-the-path-a-file-picker-returns).
+- `FileDialogHelper` decodes a path a picker hands back percent-encoded, so the view model only ever sees real file system paths: [Clean up the path a file picker returns](../BLUEPRINTS-PlatformServices.md#clean-up-the-path-a-file-picker-returns).
 - The WPF and WinUI heads silence their dialogs' own overwrite prompts so the application's single confirmation is the only one: [Suppress a native save dialog overwrite prompt so the view model owns confirmation](../BLUEPRINTS-PlatformServices.md#suppress-a-native-save-dialog-overwrite-prompt-so-the-view-model-owns-confirmation).
 - `MainViewModel` is written the family way: bound properties with `SetProperty`, lazily created `SimpleCommand` instances, and `[AffectsCommands]` on the properties that gate them: [Write bound properties and commands the family way](../BLUEPRINTS-MVVM.md#write-bound-properties-and-commands-the-family-way).
 - Progress callbacks and browser-navigation callbacks arrive off the UI thread and are marshalled back with `InvokeOnMainThread`: [Set bound properties from a background thread with InvokeOnMainThread](../BLUEPRINTS-MVVM.md#set-bound-properties-from-a-background-thread-with-invokeonmainthread).
@@ -37,10 +39,9 @@ the embedded-WebView bridge running on all nine heads, the Android head included
 - The pipeline library exposes one `AddRenderArticle()` extension method, which is the only thing `App` knows about it: [Register library services with one AddXxx extension method](../BLUEPRINTS-AppStructureAndStartup.md#register-library-services-with-one-addxxx-extension-method).
 - `HostHelper` supplies the `IHostBuilderProvider` that `SimpleServiceResolver` builds its container from: [Supply a generic host builder to SimpleServiceResolver](../BLUEPRINTS-AppStructureAndStartup.md#supply-a-generic-host-builder-to-simpleserviceresolver).
 - The `App` constructor does the same four things every application in the family does: default font, service registration, design mode off, `InitializeComponent()`: [Bootstrap the application in the App constructor](../BLUEPRINTS-AppStructureAndStartup.md#bootstrap-the-application-in-the-app-constructor).
-- The same `Shared/ViewModels/MainViewModel.cs` is compiled into the six Skia heads and the Android head and file-linked into the native WinUI 3 and WPF heads: [Run one view model on Skia heads and on native WinUI 3 WPF and MAUI heads](../BLUEPRINTS-AppStructureAndStartup.md#run-one-view-model-on-skia-heads-and-on-native-winui-3-wpf-and-maui-heads).
+- The same `Shared/ViewModels/MainViewModel.cs` is compiled into the Skia heads and the Android head and file-linked into the native WinUI 3 and WPF heads: [Run one view model on Skia heads and on native WinUI 3 WPF and MAUI heads](../BLUEPRINTS-AppStructureAndStartup.md#run-one-view-model-on-skia-heads-and-on-native-winui-3-wpf-and-maui-heads).
 - Each Skia head is a tiny `Program.cs` whose only distinguishing line is the backend call on the host builder: [Start each head from a Program Main and pick the platform backend](../BLUEPRINTS-AppStructureAndStartup.md#start-each-head-from-a-program-main-and-pick-the-platform-backend).
-- The Win32Skia head's `Main` is deliberately synchronous and `[STAThread]`, with a comment saying what breaks in the WebView if it is not: [Keep Main synchronous and STA so an embedded WebView can start](../BLUEPRINTS-AppStructureAndStartup.md#keep-main-synchronous-and-sta-so-an-embedded-webview-can-start).
-- The WinWpfSkia head casts its host after `Build()` to force the software render surface, and says why in a comment: [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
+- The Windows head's `Main` is deliberately synchronous and `[STAThread]`, with a comment saying what breaks in the WebView if it is not: [Keep Main synchronous and STA so an embedded WebView can start](../BLUEPRINTS-AppStructureAndStartup.md#keep-main-synchronous-and-sta-so-an-embedded-webview-can-start).
 - The LinuxFrameBuffer head opts into orientation handling, a file save picker and a software keyboard through the host builder: [Enable a picker and the software keyboard on the Linux framebuffer head](../BLUEPRINTS-AppStructureAndStartup.md#enable-a-picker-and-the-software-keyboard-on-the-linux-framebuffer-head).
 - The bundled Open Sans face is set as the application's default text font and also exposed as a `FontFamily` resource, referenced by `.ttf` URI rather than by a merged dictionary: [Set a bundled font as the default text font and register script fallbacks](../BLUEPRINTS-AppStructureAndStartup.md#set-a-bundled-font-as-the-default-text-font-and-register-script-fallbacks).
 - `App.InitializeLogging()` wires a console logger factory into the platform's ambient logger inside `#if DEBUG`, and is called before the host is built: [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds).
@@ -68,7 +69,6 @@ the embedded-WebView bridge running on all nine heads, the Android head included
 - The family's DI-backed test fixture is subclassed in the test project and calls `AddRenderArticle()`, so a test resolves `IArticleRenderService` the way the container builds it: [Test a service the way the container builds it](../BLUEPRINTS-Testing.md#test-a-service-the-way-the-container-builds-it).
 - Proving the library's own `AddRenderArticle()` registers the service it promises, and as a singleton: [Prove a registration extension registers what it promises](../BLUEPRINTS-Testing.md#prove-a-registration-extension-registers-what-it-promises).
 - The shared source files are linked into each head one at a time, with a symbol per UI stack deciding what they compile to: [Link shared source files into each head and select the stack with a symbol](../BLUEPRINTS-ProjectLayoutAndPackaging.md#link-shared-source-files-into-each-head-and-select-the-stack-with-a-symbol).
-- The WinWpfSkia head sets `EnableWindowsTargeting` so a Windows-targeting head still compiles on Linux and macOS inside the cross-platform solution: [Let a Windows-targeting head build inside a cross-platform solution](../BLUEPRINTS-ProjectLayoutAndPackaging.md#let-a-windows-targeting-head-build-inside-a-cross-platform-solution).
 - `WikipediaPublisher.Windows.slnx` restricts its solution platforms to x86, x64 and ARM64 to match what the WinUI head declares: [Restrict the solution platforms to what a WinUI head declares](../BLUEPRINTS-ProjectLayoutAndPackaging.md#restrict-the-solution-platforms-to-what-a-winui-head-declares).
 - A separate Windows solution exists because the native heads need Windows-host-only build tooling, and both it and the cross-platform solution carry a comment saying so: [Ship a separate solution where some heads cannot build everywhere](../BLUEPRINTS-ProjectLayoutAndPackaging.md#ship-a-separate-solution-where-some-heads-cannot-build-everywhere).
 
@@ -78,12 +78,17 @@ the embedded-WebView bridge running on all nine heads, the Android head included
 
 | Solution | Open on | Contains |
 | --- | --- | --- |
-| `WikipediaPublisher.slnx` | Linux, macOS, Windows | The shared UI shared project, the Core library, the six CodeBrix.Platform (Skia) heads, the RenderArticle library, its test project and the PlayTests UI suite (in a `Tests` solution folder); needs only the .NET 10 SDK |
-| `WikipediaPublisher.WithAndroid.slnx` | Linux, macOS, Windows | Everything in `WikipediaPublisher.slnx`, plus the Android head and `WikipediaPublisher.Core.Android`, the Android twin of Core; needs the .NET Android workload and the Android SDK |
-| `WikipediaPublisher.Windows.slnx` | Windows | Everything in `WikipediaPublisher.WithAndroid.slnx`, plus the native WinUI 3 and WPF heads; it also restricts the solution platforms to x86, x64 and ARM64, and puts RenderArticle under a `/Libraries/` solution folder |
+| `WikipediaPublisher.slnx` | Linux, macOS, Windows | The shared UI shared project, the Core library, the CodeBrix.Platform (Skia) heads, the RenderArticle library, its test project and the PlayTests UI suite (in a `Tests` solution folder); needs only the .NET 10 SDK |
+| `WikipediaPublisher.WithAndroid.slnx` | Linux, macOS, Windows | Everything in `WikipediaPublisher.slnx`, plus the Android head and `WikipediaPublisher.Core.Android`, the Android twin of Core, both disabled for now; with them enabled it needs the .NET Android workload and the Android SDK |
+| `WikipediaPublisher.Windows.slnx` | Windows | Everything in `WikipediaPublisher.WithAndroid.slnx`, plus the native WinUI 3 and WPF heads, all four extra projects disabled for now; it also restricts the solution platforms to x86, x64 and ARM64, and puts RenderArticle under a `/Libraries/` solution folder |
 
-Open `WikipediaPublisher.slnx` if you only have the .NET 10 SDK; open
-`WikipediaPublisher.WithAndroid.slnx` to also get the Android head.
+**The Android projects and the two native Windows heads are disabled for now.** The Android
+head, `WikipediaPublisher.Core.Android.csproj`, `WikipediaPublisher.WinUI` and
+`WikipediaPublisher.Wpf` still build on SkiaSharp-based packages, while the source they share
+with the Skia heads has moved to CodeBrix.GraphicsCore. Their files stay in the repository and
+their entries in `WikipediaPublisher.WithAndroid.slnx` and `WikipediaPublisher.Windows.slnx` are
+commented out, to be brought back when their packages move. What this document says about them
+describes those projects as they are when enabled.
 
 `WikipediaPublisher.slnx` and `WikipediaPublisher.Windows.slnx` both carry a comment
 explaining the split: the native heads require Windows-host-only
@@ -92,41 +97,37 @@ of the cross-platform solution rather than given a compile-only workaround.
 
 ### The heads
 
-Six CodeBrix.Platform (Skia) heads, all under `CodeBrixPlatform/`, all sharing one XAML UI:
+The CodeBrix.Platform (Skia) heads, all under `CodeBrixPlatform/`, all sharing one XAML UI:
 
 | Project | Platform |
 | --- | --- |
-| `CodeBrixPlatform/WikipediaPublisher.Win32Skia` | Windows, native Win32 window |
-| `CodeBrixPlatform/WikipediaPublisher.WinWpfSkia` | Windows, Skia rendering hosted in a WPF window (targets `net10.0-windows`) |
-| `CodeBrixPlatform/WikipediaPublisher.LinuxX11` | Linux desktop, X11 or XWayland |
-| `CodeBrixPlatform/WikipediaPublisher.LinuxWayland` | Linux desktop, native Wayland |
+| `CodeBrixPlatform/WikipediaPublisher.Windows` | Windows |
+| `CodeBrixPlatform/WikipediaPublisher.Linux` | Linux, in an X11 or a Wayland session |
 | `CodeBrixPlatform/WikipediaPublisher.LinuxFrameBuffer` | Linux, direct framebuffer, no windowing system |
 | `CodeBrixPlatform/WikipediaPublisher.MacOS` | macOS |
 
-One Android head, also under `CodeBrixPlatform/`, sharing the same XAML UI:
+One Android head (disabled for now), also under `CodeBrixPlatform/`, sharing the same XAML UI:
 
 | Project | Platform |
 | --- | --- |
 | `CodeBrixPlatform/WikipediaPublisher.Android` | Android phones, tablets and Android laptops (targets `net11.0-android37.1`; runs on Android 13, API level 33, and later) |
 
-Two native (non-Skia) heads at the application root:
+Two native (non-Skia) heads at the application root, both disabled for now:
 
 | Project | Platform |
 | --- | --- |
 | `WikipediaPublisher.WinUI` | WinUI 3, its own XAML page and a Win32 common item save dialog reached through COM interop |
 | `WikipediaPublisher.Wpf` | WPF, its own window and the WPF `SaveFileDialog` |
 
-Nine heads in total. All nine embed a WebView and all nine bind the same `MainViewModel`.
+Every head embeds a WebView and every head binds the same `MainViewModel`.
 
 ### Prerequisites
 
 - The .NET 10 SDK. That is all the Skia heads, the libraries and the test runs need. The
-  projects target net10.0, with three exceptions: the WinWpfSkia head targets
-  `net10.0-windows` and sets `EnableWindowsTargeting`, so it compiles on Linux and macOS
-  but only runs on Windows; and the Android head and `WikipediaPublisher.Core.Android`
-  target `net11.0-android37.1`.
-- For the Android head (`WikipediaPublisher.WithAndroid.slnx`,
-  `WikipediaPublisher.Windows.slnx`, or the head project built on its own), the `android`
+  projects target net10.0; the exceptions are among the disabled ones: the Android head and
+  `WikipediaPublisher.Core.Android` target `net11.0-android37.1`, and the native WinUI 3 and
+  WPF heads target Windows forms of net10.0.
+- For the Android head, once it is enabled again, the `android`
   workload (`dotnet workload install android`) and the Android SDK; to run it, an Android
   device or emulator reachable with `adb`.
 - Network access at run time. Nothing is bundled: the application fetches article HTML,
@@ -135,25 +136,26 @@ Nine heads in total. All nine embed a WebView and all nine bind the same `MainVi
   which the WebView add-in needs at run time. The Core csproj comment gives the install line:
   `sudo apt install libwpewebkit-2.0-1 libwpebackend-fdo-1.0-1 libwpe-1.0-1`. It is a
   run-time dependency only, so the build succeeds on a machine that cannot run the WebView.
-- The LinuxWayland head needs a running Wayland compositor. Its csproj comment states that
-  it never falls back to X11 or XWayland, and points at the LinuxX11 head for those.
+- The Linux head needs a desktop session, X11 or Wayland.
 - The LinuxFrameBuffer head's `Program.cs` configures its save picker with
   `RestrictToFolder = "/home/jeremy"`. Change that path before running that head, or the
   picker is rooted at a folder that does not exist on your machine.
-- A Windows host with the Windows App SDK and WPF build tooling for the two native heads.
+- A Windows host with the Windows App SDK and WPF build tooling for the two native heads, once they are enabled again.
 - No accounts, tokens, or user-supplied data files are needed.
 
 ### Running a head
 
 ```text
-dotnet run --project CodeBrixPlatform/WikipediaPublisher.LinuxX11/WikipediaPublisher.LinuxX11.csproj
+dotnet run --project CodeBrixPlatform/WikipediaPublisher.Linux/WikipediaPublisher.Linux.csproj
 ```
 
-Substitute any of the other head projects. The two native heads build and run only from
+Substitute any of the other Skia head projects. The Linux head is one program for both kinds of
+session: it is a Wayland client in a Wayland session and an X11 client in an X11 session. The
+two native heads, once they are enabled again, build and run only from
 `WikipediaPublisher.Windows.slnx` on a Windows machine.
 
-Build the Android head, and install it on a device or emulator. The install target needs
-the device's runtime identifier on the command line - `android-arm64` for most phones and
+Once the Android projects are enabled again, build the Android head, and install it on a device
+or emulator. The install target needs the device's runtime identifier on the command line - `android-arm64` for most phones and
 tablets, `android-x64` for an emulator or an x86-64 Android laptop - and it works per
 project, not on the solution. Add `-p:AdbTarget="-s <serial>"` when more than one device is
 attached:
@@ -189,12 +191,11 @@ Each test project is xUnit v3 with SilverAssertions:
 }
 ```
 
-With that runner selected, a plain `dotnet test` can report that it discovered no tests.
-Build the RenderArticle test project and run the executable the build produces instead:
+`dotnet test` takes the project to run with `--project`; running the built executable
+directly works too:
 
 ```text
-dotnet build Tests/WikipediaPublisher.RenderArticle.Tests/WikipediaPublisher.RenderArticle.Tests.csproj
-Tests/WikipediaPublisher.RenderArticle.Tests/bin/Debug/net10.0/WikipediaPublisher.RenderArticle.Tests
+dotnet test --project Tests/WikipediaPublisher.RenderArticle.Tests/WikipediaPublisher.RenderArticle.Tests.csproj -c Release
 ```
 
 The offline tests need nothing but the SDK. The live tests in
@@ -203,7 +204,7 @@ the end-to-end ones download every image in an article and their comments warn t
 are slow. Every awaited call in a test passes `TestContext.Current.CancellationToken`,
 which is both what the analyzer requires and what makes a hung network test cancellable.
 
-The PlayTests project runs through `dotnet test` instead, headless by default; its README
+The PlayTests project runs the same way, headless by default; its README
 covers the visible preview, the orientation and theme options, and the browser engine each
 operating system needs (WPE WebKit on Linux, the Edge WebView2 runtime on Windows):
 
@@ -216,29 +217,27 @@ dotnet test --project tests/WikipediaPublisher.PlayTests/WikipediaPublisher.Play
 ```text
 WikipediaPublisher/
   WikipediaPublisher.slnx                     Cross-platform solution (all operating systems)
-  WikipediaPublisher.WithAndroid.slnx         The same solution plus the Android head and Core's Android twin
-  WikipediaPublisher.Windows.slnx             Windows solution; adds the WinUI 3 and WPF heads as well
+  WikipediaPublisher.WithAndroid.slnx         The same solution plus the Android head and Core's Android twin, disabled for now
+  WikipediaPublisher.Windows.slnx             Windows solution; adds the WinUI 3 and WPF heads as well, disabled for now
   global.json                                 Selects the Microsoft.Testing.Platform test runner
   THIRD-PARTY-NOTICES.txt                     Bundled-font and run-time-content attribution
 
-  CodeBrixPlatform/                           The six Skia heads, the Android head and what they share
+  CodeBrixPlatform/                           The Skia heads, the Android head and what they share
     WikipediaPublisher.UI/                    Shared XAML UI as a .shproj (App.xaml, Views/MainPage.xaml)
     WikipediaPublisher.Core/                  Shared application library; carries every platform package
       WikipediaPublisher.Core.csproj          The desktop build (net10.0), obj/ and bin/
       WikipediaPublisher.Core.Android.csproj  The Android twin (net11.0-android37.1), obj.android/ and bin.android/
-    WikipediaPublisher.Win32Skia/             Head: Windows Win32 backend
-    WikipediaPublisher.WinWpfSkia/            Head: Skia-on-WPF backend for Windows
-    WikipediaPublisher.LinuxX11/              Head: Linux X11 backend
-    WikipediaPublisher.LinuxWayland/          Head: native Wayland backend
+    WikipediaPublisher.Windows/               Head: Windows backend
+    WikipediaPublisher.Linux/                 Head: Linux desktop backend, X11 and Wayland
     WikipediaPublisher.LinuxFrameBuffer/      Head: Linux framebuffer backend (picker + software keyboard)
     WikipediaPublisher.MacOS/                 Head: macOS backend
-    WikipediaPublisher.Android/               Head: the Android application and activity, the manifest, one runtime package
+    WikipediaPublisher.Android/               Head (disabled for now): the Android application and activity, the manifest, one runtime package
 
-  WikipediaPublisher.WinUI/                   Native WinUI 3 head (own XAML page, Win32 save-dialog interop)
-  WikipediaPublisher.Wpf/                     Native WPF head (own window, WPF SaveFileDialog)
+  WikipediaPublisher.WinUI/                   Native WinUI 3 head, disabled for now (own XAML page, Win32 save-dialog interop)
+  WikipediaPublisher.Wpf/                     Native WPF head, disabled for now (own window, WPF SaveFileDialog)
 
   Shared/                                     Source files linked into the projects that need them
-    ViewModels/MainViewModel.cs               The one view model all nine heads bind to
+    ViewModels/MainViewModel.cs               The one view model every head binds to
     Helpers/HostHelper.cs                     IHostBuilderProvider for SimpleServiceResolver
     Helpers/FileDialogHelper.cs               Picker-path decoding and placeholder-file cleanup
     Helpers/EmbeddedResourceHelper.cs         Embedded-resource reader (linked into the tests)
@@ -265,8 +264,8 @@ WikipediaPublisher/
 The dependency direction is one way and shallow. `WikipediaPublisher.RenderArticle` depends
 on nothing in the application: it knows CodeBrix.MarkupParse, CodeBrix.PdfDocCreate and
 CodeBrix.Imaging, and exposes `IArticleRenderService`. `WikipediaPublisher.Core`
-project-references RenderArticle and carries every CodeBrix.Platform package; each of the
-six Skia heads project-references Core and adds exactly one runtime package of its own.
+project-references RenderArticle and carries every CodeBrix.Platform package; each
+Skia head project-references Core and adds exactly one runtime package of its own.
 
 Core comes as two project files in one folder. `WikipediaPublisher.Core.csproj` targets
 `net10.0`, references the CodeBrix.Platform packages (the framework and the WebView and
@@ -300,9 +299,10 @@ RenderArticle test project file-links `SimpleTestFixture.cs` and `EmbeddedResour
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
 | CodeBrix.Platform | The XAML UI framework and the Simple MVVM toolkit (`SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`, the dialog helpers, `IXamlRootGetter`), `FeatureConfiguration.Font`, the logging adapter, and the `FileSavePicker` the Skia heads open | `CodeBrixPlatform/WikipediaPublisher.Core/WikipediaPublisher.Core.csproj`, `CodeBrixPlatform/WikipediaPublisher.UI/App.xaml.cs`, `Shared/ViewModels/MainViewModel.cs` |
-| The CodeBrix.Platform runtime for each backend | One runtime package per head (Win32, Skia-on-WPF, X11, Wayland, framebuffer, macOS); the head's `Program.cs` selects it through the host builder | the six head csprojs under `CodeBrixPlatform/` and their `Program.cs` files |
-| CodeBrix.Platform.WebView add-in | Gives the Linux Skia heads an embedded WebView backed by WPE WebKit, offscreen. Referenced once in Core so every Skia head inherits it, and inert on the Windows, Skia-on-WPF and macOS runtimes, which already have one. The PlayTests project references it directly as well, so the embedded browser runs on the PlayTest head | `CodeBrixPlatform/WikipediaPublisher.Core/WikipediaPublisher.Core.csproj`, `CodeBrixPlatform/WikipediaPublisher.UI/Views/MainPage.xaml`, `tests/WikipediaPublisher.PlayTests/WikipediaPublisher.PlayTests.csproj` |
+| The CodeBrix.Platform runtime for each backend | One runtime package per head (Windows, Linux desktop, framebuffer, macOS); the head's `Program.cs` selects it through the host builder | the Skia head csprojs under `CodeBrixPlatform/` and their `Program.cs` files |
+| CodeBrix.Platform.WebView add-in | Gives the Linux Skia heads an embedded WebView backed by WPE WebKit, offscreen. Referenced once in Core so every Skia head inherits it, and inert on the Windows and macOS runtimes, which already have one. The PlayTests project references it directly as well, so the embedded browser runs on the PlayTest head | `CodeBrixPlatform/WikipediaPublisher.Core/WikipediaPublisher.Core.csproj`, `CodeBrixPlatform/WikipediaPublisher.UI/Views/MainPage.xaml`, `tests/WikipediaPublisher.PlayTests/WikipediaPublisher.PlayTests.csproj` |
 | CodeBrix.Platform.FlexPanel add-in | The flexbox-style layout panel that lays out the bottom bar so the save-target group and the page-size/Publish group wrap onto two rows when the window is too narrow for both | `CodeBrixPlatform/WikipediaPublisher.Core/WikipediaPublisher.Core.csproj`, `CodeBrixPlatform/WikipediaPublisher.UI/Views/MainPage.xaml` |
+| CodeBrix.GraphicsCore | Decodes the PlayTests' screenshots so they can check the browser's pixels and the page background; it arrives with CodeBrix.Platform, which draws with it, and no project here names it | `tests/WikipediaPublisher.PlayTests/ApplicationTests.cs`, `tests/WikipediaPublisher.PlayTests/ThemeTests.cs` |
 | CodeBrix.Android | The Android implementation of the same framework, with the Android forms of the WebView add-in (pages are shown in the device's system WebView) and the FlexPanel add-in; the Android head and the Android twin of Core reference these instead of the CodeBrix.Platform packages | `CodeBrixPlatform/WikipediaPublisher.Android/WikipediaPublisher.Android.csproj`, `CodeBrixPlatform/WikipediaPublisher.Core/WikipediaPublisher.Core.Android.csproj` |
 | CodeBrix.Platform.Fonts.OpenSans | The bundled application font, set as the default text font and exposed as a `FontFamily` resource | `CodeBrixPlatform/WikipediaPublisher.UI/App.xaml`, `CodeBrixPlatform/WikipediaPublisher.UI/App.xaml.cs` |
 | CodeBrix.Platform.WinUI | Brings the Simple toolkit to the native WinUI 3 head so it can bind the shared view model | `WikipediaPublisher.WinUI/WikipediaPublisher.WinUI.csproj` |
@@ -366,10 +366,10 @@ See [Put the real work in a UI free library behind a service interface](../BLUEP
 [Run a multi stage pipeline behind one service method](../BLUEPRINTS-DocumentsAndData.md#run-a-multi-stage-pipeline-behind-one-service-method)
 and [Register library services with one AddXxx extension method](../BLUEPRINTS-AppStructureAndStartup.md#register-library-services-with-one-addxxx-extension-method).
 
-### One view model, nine heads, two bridge interfaces
+### One view model, many heads, two bridge interfaces
 
 `Shared/ViewModels/MainViewModel.cs` is the only view model in the application, and it is
-the same file in all nine heads: compiled into `WikipediaPublisher.Core` for the six Skia
+the same file in every head: compiled into `WikipediaPublisher.Core` for the Skia
 heads and the Android head, file-linked into the two native head projects. It derives from `SimpleViewModel` and
 implements two interfaces it declares itself, `IWebViewBridge` and `IFileSaveBridge`. Each
 is a small contract the page fills in, which is the whole of its knowledge of the platform:
@@ -401,7 +401,7 @@ and [Write bound properties and commands the family way](../BLUEPRINTS-MVVM.md#w
 Search does not call an API. It builds a Wikipedia search URL and navigates the embedded
 browser to it; the user then browses freely, and Publish uses whatever article page is
 displayed. That makes the browser the application's primary input, and it has to work on
-all nine heads.
+every head.
 
 The view model side is three members of `IWebViewBridge`: the page sets `NavigateToUrl`,
 calls `NotifyBrowserReady()` once that delegate is in place, and calls
@@ -427,7 +427,7 @@ depends on the three members of the contract and nothing else.
 
 On the Linux Skia heads the browser itself comes from the CodeBrix.Platform.WebView add-in,
 referenced once in `CodeBrixPlatform/WikipediaPublisher.Core/WikipediaPublisher.Core.csproj`
-rather than in each Linux head, because it is inert where a WebView already exists. The
+rather than in the Linux heads themselves, because it is inert where a WebView already exists. The
 comment on that reference is the one to read: it names the system WPE WebKit packages that
 must be installed at run time, which is a run-time dependency the build cannot catch.
 On the Android head the browser comes from the CodeBrix.Android form of the same add-in,
@@ -435,7 +435,7 @@ which shows pages in the device's system WebView; the head's `AndroidManifest.xm
 declares the INTERNET permission that the browser and the article and image downloads
 need.
 
-The Win32Skia head's `Program.cs` carries the matching Windows-side pitfall in a comment:
+The Windows head's `Program.cs` carries the matching Windows-side pitfall in a comment:
 `Main` must be a synchronous `[STAThread]` method, because `[STAThread]` is silently ignored
 on an `async Task Main` and the WebView then fails much later with an RPC error about
 changing the thread mode.
@@ -445,7 +445,7 @@ and [Keep Main synchronous and STA so an embedded WebView can start](../BLUEPRIN
 
 ### Choosing where the PDF goes, on heads that disagree about dialogs
 
-The save path is the other place the nine heads differ, and it is worth reading as a
+The save path is the other place the heads differ, and it is worth reading as a
 worked example of graceful degradation. `IFileSaveBridge` is one delegate: in a suggested
 file name, out the chosen path or null. `DoSelectOutputFile()` handles four outcomes: the
 delegate is null (a head that never wired a dialog), the delegate throws
@@ -459,8 +459,8 @@ The suggested file name is computed in the view model from the current article U
 
 Each head then supplies the dialog its platform offers, and each has a wrinkle:
 
-- The Skia heads open the platform's `FileSavePicker`. That picker percent-encodes the path
-  it returns on Linux, so `FileDialogHelper.ToFileSystemPath(...)` decodes it, guarded by a
+- The Skia heads open the platform's `FileSavePicker`. The path it returns goes through
+  `FileDialogHelper.ToFileSystemPath(...)`, which decodes a percent-encoded one, guarded by a
   check for `%` followed by two hex digits so a legitimate name containing a percent sign
   is left alone. Decoding is the only thing the page does to the path, because decoding is
   platform plumbing.
@@ -719,31 +719,24 @@ and [Bind a picker to enum values with or without friendly labels](../BLUEPRINTS
 
 ### Head plumbing, and the Windows solution file
 
-Four of the six Skia heads are the generated `Program.cs` unchanged apart from the backend
-call. The other two are worth reading for what they had to add:
+The desktop Skia heads are the generated `Program.cs` unchanged apart from the backend call.
+The framebuffer head is worth reading for what it had to add:
+`CodeBrixPlatform/WikipediaPublisher.LinuxFrameBuffer/Program.cs` configures orientation
+and auto-rotation, opts into the platform's own file save picker, and enables the software
+keyboard, all through the framebuffer head's own builder callback. That head is the reason
+the view model has a typed-path fallback at all. It is also the one place in the
+application with a machine-specific value in it: `RestrictToFolder` is a hard-coded home
+directory, and it should be a configured value in an application of your own.
 
-- `CodeBrixPlatform/WikipediaPublisher.WinWpfSkia/Program.cs` casts the built host to its
-  concrete type between `Build()` and `Run()` to set the render surface to software, with a
-  comment explaining the composition conflict that otherwise leaves the window blank. Its
-  csproj carries the matching rule: do not set `UseWPF` on a Skia-on-WPF head, or the WPF
-  build targets try to compile the platform's XAML pages as WPF XAML.
-- `CodeBrixPlatform/WikipediaPublisher.LinuxFrameBuffer/Program.cs` configures orientation
-  and auto-rotation, opts into the platform's own file save picker, and enables the software
-  keyboard, all through the framebuffer head's own builder callback. That head is the reason
-  the view model has a typed-path fallback at all. It is also the one place in the
-  application with a machine-specific value in it: `RestrictToFolder` is a hard-coded home
-  directory, and it should be a configured value in an application of your own.
-
-The application also ships a separate Windows solution file, because two of its heads cannot
-be built anywhere but Windows. Rather than hide that, `WikipediaPublisher.slnx` and
+The application also ships a separate Windows solution file, because its two native heads
+cannot be built anywhere but Windows. Rather than hide that, `WikipediaPublisher.slnx` and
 `WikipediaPublisher.Windows.slnx` both open with a comment saying
-which is which and why. Three project-level details make the arrangement work, and each is
+which is which and why. Some project-level details make the arrangement work, and each is
 worth knowing:
 
-- `WikipediaPublisher.WinWpfSkia` targets `net10.0-windows` but sets
-  `EnableWindowsTargeting`, so it compiles (though it cannot run) on Linux and macOS and can
-  therefore live in the cross-platform solution. The truly Windows-only heads are kept out
-  of that solution entirely rather than given the same property.
+- `WikipediaPublisher.Windows` is a plain `net10.0` project, so it compiles (though it cannot
+  run) on Linux and macOS and lives in the cross-platform solution. The truly Windows-only
+  heads are kept out of that solution entirely.
 - The WinUI head declares only x86, x64 and ARM64 platforms, with no Any CPU, so
   `WikipediaPublisher.Windows.slnx` restricts its own solution platforms to match; without
   that the IDE offers an Any CPU configuration it cannot map to that project.
@@ -753,11 +746,9 @@ worth knowing:
   `.projitems`.
 
 See [Start each head from a Program Main and pick the platform backend](../BLUEPRINTS-AppStructureAndStartup.md#start-each-head-from-a-program-main-and-pick-the-platform-backend),
-[Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head),
 [Enable a picker and the software keyboard on the Linux framebuffer head](../BLUEPRINTS-AppStructureAndStartup.md#enable-a-picker-and-the-software-keyboard-on-the-linux-framebuffer-head),
 [Bootstrap the application in the App constructor](../BLUEPRINTS-AppStructureAndStartup.md#bootstrap-the-application-in-the-app-constructor),
 [Ship a separate solution where some heads cannot build everywhere](../BLUEPRINTS-ProjectLayoutAndPackaging.md#ship-a-separate-solution-where-some-heads-cannot-build-everywhere),
-[Let a Windows-targeting head build inside a cross-platform solution](../BLUEPRINTS-ProjectLayoutAndPackaging.md#let-a-windows-targeting-head-build-inside-a-cross-platform-solution),
 [Link shared source files into each head and select the stack with a symbol](../BLUEPRINTS-ProjectLayoutAndPackaging.md#link-shared-source-files-into-each-head-and-select-the-stack-with-a-symbol)
 and [Restrict the solution platforms to what a WinUI head declares](../BLUEPRINTS-ProjectLayoutAndPackaging.md#restrict-the-solution-platforms-to-what-a-winui-head-declares).
 

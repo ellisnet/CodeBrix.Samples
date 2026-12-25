@@ -15,11 +15,11 @@
 
 using System;
 using System.Collections.Generic;
+using CodeBrix.GraphicsCore.Skia;
+using CodeBrix.Platform.UI.Graphics;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml.Input;
 using Pinta.Brix.Engine;
-using SkiaSharp;
-using SkiaSharp.Views.Windows;
 using Drawing = Pinta.Brix.Engine.Drawing;
 
 namespace Pinta.Brix.Controls;
@@ -28,7 +28,7 @@ namespace Pinta.Brix.Controls;
 /// The primary/secondary colour swatches, the recently-used strip and the
 /// palette strip, as one drawn control.
 /// </summary>
-public sealed class PaletteWidget : SKXamlCanvas
+public sealed class PaletteWidget : SKCanvasElement
 {
 	private const int WidgetHeight = 42;
 	private const int SwatchSize = 24;
@@ -58,7 +58,6 @@ public sealed class PaletteWidget : SKXamlCanvas
 		Height = WidgetHeight;
 		MinWidth = 300;
 
-		PaintSurface += OnPaintSurface;
 		PointerPressed += OnPointerPressedHandler;
 
 		PintaCore.Palette.PrimaryColorChanged += OnPaletteChanged;
@@ -71,17 +70,12 @@ public sealed class PaletteWidget : SKXamlCanvas
 
 	// ---- Drawing -----------------------------------------------------------
 
-	private void OnPaintSurface (object? sender, SKPaintSurfaceEventArgs e)
+	//The canvas is already scaled to the element's logical space, the space the
+	//swatch hit-testing uses.
+	protected override void RenderOverride (SKCanvas canvas, Windows.Foundation.Size area)
 	{
-		SKCanvas canvas = e.Surface.Canvas;
-		canvas.Clear (SKColors.Transparent);
-
-		if (ActualWidth <= 0 || ActualHeight <= 0)
+		if (area.Width <= 0 || area.Height <= 0)
 			return;
-
-		//The surface is physical pixels; draw in the element's logical space,
-		//the space the swatch hit-testing uses.
-		canvas.Scale (e.Info.Width / (float) ActualWidth, e.Info.Height / (float) ActualHeight);
 
 		PaletteManager palette = PintaCore.Palette;
 

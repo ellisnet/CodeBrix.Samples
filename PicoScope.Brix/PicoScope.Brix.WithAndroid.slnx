@@ -1,18 +1,23 @@
 <Solution>
   <!-- PicoScope.Brix.WithAndroid.slnx
        The Android solution: everything in PicoScope.Brix.slnx PLUS the Android head and the
-       .Android twins of its library projects, which need the .NET Android workload.
+       .Android twin of its Core project, which need the .NET Android workload. Those two are
+       disabled for now; see the notes at their entries.
        Open PicoScope.Brix.slnx instead if you only have the plain .NET SDK. -->
   <Project Path="src/PicoScope.Brix.UI/PicoScope.Brix.UI.shproj" />
   <Project Path="src/PicoScope.Brix.Core/PicoScope.Brix.Core.csproj" />
-  <Project Path="src/PicoScope.Brix.Core/PicoScope.Brix.Core.Android.csproj" />
-  <Project Path="src/PicoScope.Brix.LinuxX11/PicoScope.Brix.LinuxX11.csproj" />
-  <Project Path="src/PicoScope.Brix.LinuxWayland/PicoScope.Brix.LinuxWayland.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/PicoScope.Brix.Core/PicoScope.Brix.Core.Android.csproj" /> -->
+  <Project Path="src/PicoScope.Brix.Linux/PicoScope.Brix.Linux.csproj" />
   <Project Path="src/PicoScope.Brix.LinuxFrameBuffer/PicoScope.Brix.LinuxFrameBuffer.csproj" />
   <Project Path="src/PicoScope.Brix.MacOS/PicoScope.Brix.MacOS.csproj" />
-  <Project Path="src/PicoScope.Brix.Win32Skia/PicoScope.Brix.Win32Skia.csproj" />
-  <Project Path="src/PicoScope.Brix.WinWpfSkia/PicoScope.Brix.WinWpfSkia.csproj" />
-  <Project Path="src/PicoScope.Brix.Android/PicoScope.Brix.Android.csproj" />
+  <Project Path="src/PicoScope.Brix.Windows/PicoScope.Brix.Windows.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/PicoScope.Brix.Android/PicoScope.Brix.Android.csproj" /> -->
   <Folder Name="/Libraries/">
     <Project Path="src/libs/PicoScope.Brix.ScopeData/PicoScope.Brix.ScopeData.csproj" />
     <Project Path="src/libs/PicoScope.Brix.ScopeData.Ps2000/PicoScope.Brix.ScopeData.Ps2000.csproj" />

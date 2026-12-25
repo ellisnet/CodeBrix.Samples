@@ -6,10 +6,10 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using CodeBrix.GraphicsCore.Skia;
 using Microsoft.UI.Dispatching;
 using Pinta.Brix.Engine;
 using Pinta.Brix.Engine.Drawing;
-using SkiaSharp;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage.Streams;
 
@@ -70,8 +70,6 @@ public sealed class PlatformClipboardService : IClipboardService
 	public void SetImage (ImageSurface surface)
 	{
 		// Encode as PNG and hand the platform a stream reference.
-		// (Image WRITE is not yet supported by the X11 clipboard backend;
-		// this degrades gracefully there.)
 		using SKImage image = SKImage.FromBitmap (surface.Bitmap);
 		using SKData data = image.Encode (SKEncodedImageFormat.Png, 100);
 

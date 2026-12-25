@@ -8,7 +8,7 @@ namespace PolyHavenBrowser.Rendering;
 /// vertex buffers and textures, and draws it with simple headlight shading (ambient +
 /// N·L from the camera direction) modulated by the material base color and texture.
 /// Works against both desktop OpenGL 3.3 and OpenGL ES 3.0 contexts — the full set the
-/// six CodeBrix.Platform heads provide (WGL/GLX give desktop GL; ANGLE, Wayland EGL, and
+/// CodeBrix.Platform heads provide (WGL/GLX give desktop GL; ANGLE, Wayland EGL, and
 /// the FrameBuffer wrapper give GLES).
 /// </summary>
 public sealed class GlModelSceneRenderer : IModelSceneRenderer

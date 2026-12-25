@@ -12,10 +12,8 @@ namespace PolyHavenBrowser.Rendering.Tests;
 public class MetalPlatformSupportTests
 {
     [Theory]
-    [InlineData(PlatformHead.LinuxX11)]
-    [InlineData(PlatformHead.LinuxWayland)]
-    [InlineData(PlatformHead.Win32Skia)]
-    [InlineData(PlatformHead.WinWpfSkia)]
+    [InlineData(PlatformHead.Linux)]
+    [InlineData(PlatformHead.Windows)]
     [InlineData(PlatformHead.LinuxFrameBuffer)]
     [InlineData(PlatformHead.Unknown)]
     public void metal_is_not_okayed_on_any_non_macos_head(PlatformHead head) =>

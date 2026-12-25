@@ -27,14 +27,14 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using CodeBrix.GraphicsCore.Skia;
+using CodeBrix.Platform.UI.Graphics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Pinta.Brix.Controls;
 using Pinta.Brix.Effects;
 using Pinta.Brix.Engine;
-using SkiaSharp;
-using SkiaSharp.Views.Windows;
 
 namespace Pinta.Brix.Dialogs;
 //was previously: namespace Pinta.Effects;
@@ -58,7 +58,7 @@ public sealed class CurvesDialog
 
     private readonly ComboBox combo_map;
     private readonly TextBlock label_point;
-    private readonly SKXamlCanvas curves_drawing;
+    private readonly CurvesCanvas curves_drawing;
     private readonly CheckBox check_red;
     private readonly CheckBox check_green;
     private readonly CheckBox check_blue;
@@ -104,20 +104,12 @@ public sealed class CurvesDialog
             curves_drawing.Invalidate();
         };
 
-        curves_drawing = new SKXamlCanvas
+        curves_drawing = new CurvesCanvas(Draw)
         {
             Width = SIZE,
             Height = SIZE,
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(8),
-        };
-        curves_drawing.PaintSurface += (_, e) =>
-        {
-            //The surface is in physical pixels; the drawing and the pointer
-            //maths are in the 256-unit logical space. Scale so they agree at
-            //any display scale.
-            e.Surface.Canvas.Scale(e.Info.Width / (float)SIZE, e.Info.Height / (float)SIZE);
-            Draw(e.Surface.Canvas);
         };
         curves_drawing.PointerMoved += OnPointerMoved;
         curves_drawing.PointerPressed += OnPointerPressed;
@@ -163,6 +155,7 @@ public sealed class CurvesDialog
         });
 
         ResetControlPoints();
+        UpdatePointLabel();
     }
 
     public static async Task<bool> ShowAsync(CurvesEffect effect, XamlRoot xamlRoot)
@@ -299,6 +292,7 @@ public sealed class CurvesDialog
     {
         PointI pos = PointerPosition(e);
         last_mouse_pos = pos;
+        UpdatePointLabel();
 
         var properties = e.GetCurrentPoint(curves_drawing).Properties;
 
@@ -350,6 +344,7 @@ public sealed class CurvesDialog
     {
         PointI p = PointerPosition(e);
         last_mouse_pos = p;
+        UpdatePointLabel();
 
         if (dragging)
         {
@@ -393,10 +388,30 @@ public sealed class CurvesDialog
     private void OnPointerExited(object sender, PointerRoutedEventArgs e)
     {
         if (!dragging) { last_mouse_pos = new PointI(-1, -1); }
+        UpdatePointLabel();
         curves_drawing.Invalidate();
     }
 
+    //Text changes the layout, so the label is set with the pointer position
+    //and never while the canvas draws.
+    private void UpdatePointLabel()
+    {
+        PointI p = last_mouse_pos;
+        label_point.Text = p.X < 0 || p.X >= SIZE || p.Y < 0 || p.Y >= SIZE
+            ? string.Empty
+            : $"({p.X}, {p.Y})";
+    }
+
     // ---- Drawing -----------------------------------------------------------
+
+    /// <summary>
+    /// The drawing area. Its canvas is already in the 256-unit logical space
+    /// that the drawing and the pointer maths use, at any display scale.
+    /// </summary>
+    private sealed partial class CurvesCanvas(Action<SKCanvas> draw) : SKCanvasElement
+    {
+        protected override void RenderOverride(SKCanvas canvas, Windows.Foundation.Size area) => draw(canvas);
+    }
 
     private readonly record struct ControlPointDrawingInfo(SKColor Color, bool IsActive);
 
@@ -415,8 +430,6 @@ public sealed class CurvesDialog
 
     private void Draw(SKCanvas canvas)
     {
-        canvas.Clear(SKColors.Transparent);
-
         DrawBorder(canvas);
         DrawPointerCross(canvas);
         DrawSpline(canvas);
@@ -441,7 +454,6 @@ public sealed class CurvesDialog
 
         if (p.X < 0 || p.X >= SIZE || p.Y < 0 || p.Y >= SIZE)
         {
-            label_point.Text = string.Empty;
             return;
         }
 
@@ -453,8 +465,6 @@ public sealed class CurvesDialog
         };
         canvas.DrawLine(p.X, 0, p.X, SIZE, paint);
         canvas.DrawLine(0, p.Y, SIZE, p.Y, paint);
-
-        label_point.Text = $"({p.X}, {p.Y})";
     }
 
     private void DrawSpline(SKCanvas canvas)

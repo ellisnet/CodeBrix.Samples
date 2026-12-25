@@ -1,6 +1,6 @@
 using CodeBrix.Platform.Simple;
 using CodeBrix.Platform.UI.FlexPanel;
-using CodeBrix.Platform.WinUI.Graphics3DGL;
+using CodeBrix.Platform.UI.Graphics3DGL;
 using KenneyAssetBrowser.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -74,11 +74,8 @@ public sealed partial class MainPage : Page
         //tree, which can happen after the viewer opens - so check at both moments.
         ModelCanvas.Loaded += (_, _) => _ = MaybeReportRenderingUnavailableAsync();
 
-        //The 2D viewer: the view model's painter draws images and spritesheets (checkerboard,
-        //zoom, sprite spotlight) onto this SkiaSharp surface.
-        ImageCanvas.PaintSurface += (_, e) =>
-            ViewModel?.ImagePainter.Paint(e.Surface.Canvas, e.Info.Width, e.Info.Height);
-        ImageCanvas.SizeChanged += (_, _) => ImageCanvas.Invalidate();
+        //The 2D viewer: the view model's painter, bound to this canvas in XAML, draws images and
+        //spritesheets (checkerboard, zoom, sprite spotlight); the page forwards the wheel.
         ImageCanvas.PointerWheelChanged += (_, e) =>
         {
             var delta = e.GetCurrentPoint(ImageCanvas).Properties.MouseWheelDelta;

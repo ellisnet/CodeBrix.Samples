@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- The CodeBrix.Platform version of this sample, for the PlayTest package the shared props reference; set before the import -->
+  <PropertyGroup>
+    <CodeBrixPlayTestPackageVersion>1.0.357.1306</CodeBrixPlayTestPackageVersion>
+  </PropertyGroup>
   <Import Project="../../../PlayTestSupport/CodeBrix.Sample.PlayTests.props" />
   <PropertyGroup>
     <RootNamespace>MediaPlayerDemo.PlayTests</RootNamespace>
@@ -11,6 +15,6 @@
     <ProjectReference Include="../../src/MediaPlayerDemo.Core/MediaPlayerDemo.Core.csproj" />
     <!-- Keep the libVLC MediaPlayer add-in out of the test assembly, so the XAML generator emits no engine
          registration: the tests never stream the network address or play sound, on every OS. -->
-    <PackageReference Include="CodeBrix.Platform.MediaPlayer.LgplLicenseForever" Version="1.0.291.1177" ExcludeAssets="all" />
+    <PackageReference Include="CodeBrix.Platform.MediaPlayer.LgplLicenseForever" Version="1.0.357.1306" ExcludeAssets="all" />
   </ItemGroup>
 </Project>

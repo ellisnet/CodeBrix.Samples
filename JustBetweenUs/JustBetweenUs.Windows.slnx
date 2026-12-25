@@ -1,9 +1,10 @@
 <Solution>
   <!-- JustBetweenUs.Windows.slnx
-       The Windows solution: everything - all six Skia heads including WinWpfSkia,
+       The Windows solution: everything - the CodeBrix.Platform desktop heads,
        the Android head, the shared UI shared-project, Core, the native (non-Skia) WinUI 3 and WPF
        heads, the MAUI head, the encryption library and its tests. Open this one
-       on a Windows machine. -->
+       on a Windows machine. The Android projects and the native and MAUI heads are disabled
+       for now: see the notes at their entries. -->
   <!-- JustBetweenUs.WinUI only declares Platforms x86/x64/ARM64 (no Any CPU),
        so every solution platform is mapped to a concrete architecture for it;
        every other project maps all of them to Any CPU. -->
@@ -16,23 +17,30 @@
   </Configurations>
   <Folder Name="/CodeBrixPlatform/">
     <Project Path="CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.Android.csproj" /> -->
+    <Project Path="CodeBrixPlatform/JustBetweenUs.Linux/JustBetweenUs.Linux.csproj" />
     <Project Path="CodeBrixPlatform/JustBetweenUs.LinuxFrameBuffer/JustBetweenUs.LinuxFrameBuffer.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.LinuxWayland/JustBetweenUs.LinuxWayland.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.LinuxX11/JustBetweenUs.LinuxX11.csproj" />
     <Project Path="CodeBrixPlatform/JustBetweenUs.MacOS/JustBetweenUs.MacOS.csproj" />
     <Project Path="CodeBrixPlatform/JustBetweenUs.UI/JustBetweenUs.UI.shproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.Win32Skia/JustBetweenUs.Win32Skia.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.WinWpfSkia/JustBetweenUs.WinWpfSkia.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.Android/JustBetweenUs.Android.csproj" />
+    <Project Path="CodeBrixPlatform/JustBetweenUs.Windows/JustBetweenUs.Windows.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="CodeBrixPlatform/JustBetweenUs.Android/JustBetweenUs.Android.csproj" /> -->
   </Folder>
   <Folder Name="/CodeBrixPlatform/Tests/">
     <Project Path="CodeBrixPlatform/tests/JustBetweenUs.PlayTests/JustBetweenUs.PlayTests.csproj" />
   </Folder>
   <Folder Name="/Mobile/">
-    <Project Path="Mobile/JustBetweenUs.Mobile.csproj">
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="Mobile/JustBetweenUs.Mobile.csproj">
       <Deploy />
-    </Project>
+    </Project> -->
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />
@@ -48,13 +56,19 @@
     <Project Path="tests/JustBetweenUs.Encryption.Tests/JustBetweenUs.Encryption.Tests.csproj" />
   </Folder>
   <Project Path="JustBetweenUs.Encryption/JustBetweenUs.Encryption.csproj" />
-  <Project Path="JustBetweenUs.WinUI/JustBetweenUs.WinUI.csproj">
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="JustBetweenUs.WinUI/JustBetweenUs.WinUI.csproj">
     <Platform Solution="*|Any CPU" Project="x64" />
     <Platform Solution="*|ARM CPU" Project="ARM64" />
     <Platform Solution="*|arm64" Project="ARM64" />
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|x86" Project="x86" />
     <Deploy />
-  </Project>
-  <Project Path="JustBetweenUs.Wpf/JustBetweenUs.Wpf.csproj" />
+  </Project> -->
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="JustBetweenUs.Wpf/JustBetweenUs.Wpf.csproj" /> -->
 </Solution>

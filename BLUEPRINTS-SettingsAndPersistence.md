@@ -225,10 +225,13 @@ prompt for the real content.
 
 ```csharp
 // From CodeBrix.Samples/KenneyAssetBrowser/src/KenneyAssetBrowser.Core/ViewModels/MainViewModel.cs
-public bool HasAssetsFolder => !string.IsNullOrWhiteSpace(_assetsFolder);
+public bool HasAssetsFolder => !string.IsNullOrWhiteSpace(_assetsFolder) || _pickedFolder != null;
 
-/// <summary>The folder-picker button's caption: an invitation, or the chosen path.</summary>
-public string AssetsFolderLabel => HasAssetsFolder ? _assetsFolder : "Choose assets folder…";
+/// <summary>The folder-picker button's caption: an invitation, or the chosen path (or folder name).</summary>
+public string AssetsFolderLabel =>
+    !string.IsNullOrWhiteSpace(_assetsFolder) ? _assetsFolder
+    : _pickedFolder != null ? _pickedFolder.Name
+    : "Choose assets folder…";
 
 /// <summary>The first-launch prompt's visibility (shown until an assets folder is chosen).</summary>
 public Visibility FolderPromptVisibility => HasAssetsFolder ? Visibility.Collapsed : Visibility.Visible;
@@ -236,7 +239,7 @@ public Visibility FolderPromptVisibility => HasAssetsFolder ? Visibility.Collaps
 /// <summary>The catalog area's visibility (the inverse of the first-launch prompt).</summary>
 public Visibility CatalogAreaVisibility => HasAssetsFolder ? Visibility.Visible : Visibility.Collapsed;
 
-/// <summary>Opens the folder picker to choose where the bundle zips live; the choice persists in settings.sqlite.</summary>
+/// <summary>Opens the folder picker to choose where the bundle zips live; the choice persists in settings.sqlite (a folder with no local path, picked on Android, lasts for the session).</summary>
 public SimpleCommand PickFolderCommand => field ??=
     new SimpleCommand((Func<object, Task>)(_ => PickFolderAsync()));
 
@@ -251,8 +254,20 @@ private async Task PickFolderAsync()
     var folder = await picker.PickSingleFolderAsync();
     if (folder == null) { return; }
 
-    _assetsFolder = folder.Path;
-    SettingsService.Set(AssetsFolderKey, _assetsFolder);
+    if (string.IsNullOrEmpty(folder.Path))
+    {
+        //A folder picked on Android has no local path to remember; read it through the
+        //  StorageFolder itself for this session (the next launch asks again)
+        _pickedFolder = folder;
+        _assetsFolder = null;
+    }
+    else
+    {
+        _pickedFolder = null;
+        _assetsFolder = folder.Path;
+        SettingsService.Set(AssetsFolderKey, _assetsFolder);
+    }
+
     NotifyPropertyChanged(nameof(HasAssetsFolder));
     NotifyPropertyChanged(nameof(AssetsFolderLabel));
     NotifyPropertyChanged(nameof(FolderPromptVisibility));
@@ -295,10 +310,10 @@ that are easy to get wrong.
 //Skia heads consult ApplicationView.PreferredLaunchViewSize when they
 //create the native window, and that is the only public seam for the
 //initial size. Setting names and the 1100x750 defaults match
-//upstream. The maximized flag is not restored: the platform exposes
-//no public presenter state on the Skia heads.
+//upstream. The maximized flag is not restored: that would go through the
+//window's AppWindow presenter, which this sample does not use yet.
 //The launch size is the client area in effective pixels, which is
-//what X11, Wayland and macOS open; Win32Skia and WPF open it as the
+//what the Linux and macOS heads open; the Windows head opens it as the
 //framed window instead, a frame too small. RestoreFramedWindowSize
 //puts that right once the page has loaded.
 int windowWidth = Pinta.Brix.Settings.SettingsService.Get("window-size-width", 1100);
@@ -356,13 +371,13 @@ if (MainWindow.Content is not Frame rootFrame)
 ```csharp
 // From CodeBrix.Samples/Pinta.Brix/src/Pinta.Brix.UI/App.xaml.cs
 //Once the page is in place the window has its first real size. On the
-//heads that open the launch size as the framed window (Win32Skia and WPF)
-//it is a frame smaller than the window the user left, so the stored framed
-//size is put back through AppWindow.Resize. Where the launch size already
-//restored the window (X11, Wayland, macOS) the framed size matches and
-//nothing is called, which also keeps Wayland, where a client cannot resize
-//its own window, from logging a warning. A pixel or two either way is
-//rounding between effective and physical pixels, not a frame.
+//head that opens the launch size as the framed window (Windows) it is a
+//frame smaller than the window the user left, so the stored framed size is
+//put back through AppWindow.Resize. Where the launch size already restored
+//the window (Linux, macOS) the framed size matches and nothing is called,
+//which also leaves a Wayland window at the size the compositor gave it. A
+//pixel or two either way is rounding between effective and physical pixels,
+//not a frame.
 private void RestoreFramedWindowSize(object sender, RoutedEventArgs e)
 {
     ((FrameworkElement)sender).Loaded -= RestoreFramedWindowSize;
@@ -389,24 +404,23 @@ private void RestoreFramedWindowSize(object sender, RoutedEventArgs e)
   on every head. Multiplying by the root's rasterization scale on the way in makes
   the window grow by the display-scale factor at every restart on a scaled
   display.
-- The size-changed event reports the client area on every head, but the Win32Skia
-  and WinWpfSkia heads read the launch size as the framed window, title bar and
-  borders included, so on those two heads the launch size alone reopens the window
-  a frame smaller each time. The X11, Wayland and macOS heads read the launch size
-  as the client area, so the launch size alone is exact there. The framed size
-  closes the gap: `AppWindow.Size` and `AppWindow.Resize` are a matched pair, both
-  the framed window in physical pixels, so storing one and handing it to the other
-  reopens the same window on every head.
+- The size-changed event reports the client area on every head, but the Windows
+  head reads the launch size as the framed window, title bar and borders included,
+  so on that head the launch size alone reopens the window a frame smaller each
+  time. The Linux and macOS heads read the launch size as the client area, so the
+  launch size alone is exact there. The framed size closes the gap:
+  `AppWindow.Size` and `AppWindow.Resize` are a matched pair, both the framed window
+  in physical pixels, so storing one and handing it to the other reopens the same
+  window on every head.
 - Read the stored framed size in the constructor, before the window exists. The
   window's first layout raises `AppWindow.Changed` with the launch-time size, and
   a write-through handler would overwrite the value before the page loads.
-- Only call `AppWindow.Resize` when the size is actually wrong. On Wayland a client
-  cannot resize its own window and the call logs a warning; there the launch size
-  has already restored it, so the comparison skips the call.
-- Pinta.Brix restores the size and not a maximized flag. The reason its comment
-  gives, that the platform exposes no public presenter state, no longer holds (the
-  same file reaches `MainWindow.AppWindow` for the framed size): the presenter is
-  reachable from application code, because `MainWindow.AppWindow.Presenter` is an
+- Only call `AppWindow.Resize` when the size is actually wrong. On Wayland the
+  compositor has the last word on a window's size, and the launch size has already
+  restored it, so the comparison skips the call.
+- Pinta.Brix restores the size and not a maximized flag. As its comment says, that
+  would go through the window's presenter, which it does not use. The presenter is
+  reachable from application code: `MainWindow.AppWindow.Presenter` is an
   `OverlappedPresenter` as soon as the `Window` is constructed, and that is where a
   minimum or maximum size goes, as well as where a maximized state can be read. See
   [Keep the window from shrinking below a minimum](BLUEPRINTS-AppStructureAndStartup.md#keep-the-window-from-shrinking-below-a-minimum).

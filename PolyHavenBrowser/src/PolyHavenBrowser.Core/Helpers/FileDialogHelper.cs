@@ -9,13 +9,13 @@ namespace PolyHavenBrowser.Helpers;
 public static class FileDialogHelper
 {
     /// <summary>
-    /// Turns the path a picker hands back into a real file-system path. The Linux Skia heads
-    /// build theirs out of the desktop portal's <c>file://</c> URI and leave it
-    /// percent-encoded, so a name with a space in it arrives as <c>My%20Model.pdf</c> and
+    /// Turns the path a picker hands back into a real file-system path. A path built out of a
+    /// <c>file://</c> URI (the form the Linux desktop portal answers in) can still be
+    /// percent-encoded, so that a name with a space in it arrives as <c>My%20Model.pdf</c> and
     /// would be written to disk under that literal name; accented names fare worse still
     /// (<c>Ölberg</c> arrives as <c>%C3%96lberg</c>). Nothing is decoded unless the text
-    /// really does carry escapes, so paths from heads that already return a plain one — the
-    /// Win32 and WPF save dialogs — pass through untouched.
+    /// really does carry escapes, so a path that is already a plain one passes through
+    /// untouched.
     /// </summary>
     public static string ToFileSystemPath(string path)
     {

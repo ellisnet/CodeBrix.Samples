@@ -1,16 +1,22 @@
 <Solution>
   <!-- InannaOctaquetra.WithAndroid.slnx
        The Android solution: everything in InannaOctaquetra.slnx PLUS the Android head and the
-       .Android twins of its library projects, which need the .NET Android workload.
+       .Android twins of its library projects, which need the .NET Android workload. Those are
+       disabled for now; see the notes at their entries.
        Open InannaOctaquetra.slnx instead if you only have the plain .NET SDK. -->
   <Project Path="src/InannaOctaquetra.UI/InannaOctaquetra.UI.shproj" />
   <Project Path="src/InannaOctaquetra.Core/InannaOctaquetra.Core.csproj" />
-  <Project Path="src/InannaOctaquetra.Core/InannaOctaquetra.Core.Android.csproj" />
-  <Project Path="src/InannaOctaquetra.LinuxX11/InannaOctaquetra.LinuxX11.csproj" />
-  <Project Path="src/InannaOctaquetra.LinuxWayland/InannaOctaquetra.LinuxWayland.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/InannaOctaquetra.Core/InannaOctaquetra.Core.Android.csproj" /> -->
+  <Project Path="src/InannaOctaquetra.Linux/InannaOctaquetra.Linux.csproj" />
   <Project Path="src/InannaOctaquetra.MacOS/InannaOctaquetra.MacOS.csproj" />
-  <Project Path="src/InannaOctaquetra.Win32Skia/InannaOctaquetra.Win32Skia.csproj" />
-  <Project Path="src/InannaOctaquetra.Android/InannaOctaquetra.Android.csproj" />
+  <Project Path="src/InannaOctaquetra.Windows/InannaOctaquetra.Windows.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/InannaOctaquetra.Android/InannaOctaquetra.Android.csproj" /> -->
   <Folder Name="/Libraries/">
     <Project Path="src/libs/InannaOctaquetra.Reading/InannaOctaquetra.Reading.csproj" />
   </Folder>

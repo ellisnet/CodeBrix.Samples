@@ -34,31 +34,25 @@ to see how far the plain XAML surface goes before you reach for a canvas.
 - Which project each package reference belongs on - the framework, the fonts and
   the terminal add-in on Core, exactly one runtime package on each head:
   [Carry every package in one Core library and give each head exactly one runtime package](../BLUEPRINTS-ProjectLayoutAndPackaging.md#carry-every-package-in-one-core-library-and-give-each-head-exactly-one-runtime-package).
-- How `App.xaml` and the `Views` folder are file-linked into all six executables
+- How `App.xaml` and the `Views` folder are file-linked into every head's executable
   through a shared items project:
   [Share App xaml and the views across heads with a shared project](../BLUEPRINTS-ProjectLayoutAndPackaging.md#share-app-xaml-and-the-views-across-heads-with-a-shared-project).
 - Why the Core library's `RootNamespace` is set to the application name, and what
   the shared XAML then has to write to reach the view models:
   [Set the Core library root namespace to the application namespace](../BLUEPRINTS-ProjectLayoutAndPackaging.md#set-the-core-library-root-namespace-to-the-application-namespace).
-- How one Windows-targeting head stays inside a solution that restores on Linux
-  and macOS:
-  [Let a Windows-targeting head build inside a cross-platform solution](../BLUEPRINTS-ProjectLayoutAndPackaging.md#let-a-windows-targeting-head-build-inside-a-cross-platform-solution).
 - What a head's `Program.Main` contains and how the backend is selected:
   [Start each head from a Program Main and pick the platform backend](../BLUEPRINTS-AppStructureAndStartup.md#start-each-head-from-a-program-main-and-pick-the-platform-backend).
 - How the framebuffer head, which has no window manager, turns on the platform
   software keyboard and file-open picker so the application's text fields,
   terminals and Dockerfile picker still work:
   [Enable a picker and the software keyboard on the Linux framebuffer head](../BLUEPRINTS-AppStructureAndStartup.md#enable-a-picker-and-the-software-keyboard-on-the-linux-framebuffer-head).
-- The one per-head behavioral difference applied after `Build()` and before
-  `Run()`:
-  [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
 - The four things the `App` constructor does, in the order they have to happen:
   [Bootstrap the application in the App constructor](../BLUEPRINTS-AppStructureAndStartup.md#bootstrap-the-application-in-the-app-constructor).
 - How `OnLaunched` creates the window, puts a `Frame` in it and navigates to the
   first page:
   [Create the main window and navigate to the first page](../BLUEPRINTS-AppStructureAndStartup.md#create-the-main-window-and-navigate-to-the-first-page).
 - How to give `SimpleServiceResolver` a generic-host builder from the shared Core
-  library instead of duplicating it in six heads:
+  library instead of duplicating it in every head:
   [Supply a generic host builder to SimpleServiceResolver](../BLUEPRINTS-AppStructureAndStartup.md#supply-a-generic-host-builder-to-simpleserviceresolver).
 - How each library publishes one `AddXxx` extension method so the application's
   whole registration lambda is three lines:
@@ -157,29 +151,25 @@ to see how far the plain XAML surface goes before you reach for a canvas.
 ## Building, running and testing
 
 There is one solution, `RedisSetupTool.slnx`, and it holds everything: the shared
-UI project, the Core project, all six heads, the three libraries under a
-`Libraries` solution folder and the three test projects under a `Tests` solution
+UI project, the Core project, the heads, the three libraries under a
+`Libraries` solution folder and the test projects under a `Tests` solution
 folder. Its header comment says what it is - everything that builds with the
 plain .NET SDK on Linux, macOS and Windows - which holds here because every head
-is a Skia head. There is no second, Windows-only solution, because this
+targets plain `net10.0`. There is no second, Windows-only solution, because this
 application has no native WinUI 3, WPF or .NET MAUI head.
 
 The heads:
 
 | Project | Platform |
 | --- | --- |
-| `src/RedisSetupTool.LinuxX11` | Linux, X11 |
-| `src/RedisSetupTool.LinuxWayland` | Linux, Wayland |
+| `src/RedisSetupTool.Linux` | Linux, in an X11 or a Wayland session |
 | `src/RedisSetupTool.LinuxFrameBuffer` | Linux, framebuffer (no display server) |
 | `src/RedisSetupTool.MacOS` | macOS |
-| `src/RedisSetupTool.Win32Skia` | Windows, Win32 window |
-| `src/RedisSetupTool.WinWpfSkia` | Windows, Skia hosted in a WPF window |
+| `src/RedisSetupTool.Windows` | Windows |
 
 Prerequisites:
 
-- The .NET 10 SDK. Every project targets `net10.0`; the WinWpfSkia head targets
-  `net10.0-windows` and sets `EnableWindowsTargeting` so the solution still
-  restores on Linux and macOS. No workload is needed.
+- The .NET 10 SDK. Every project targets `net10.0`. No workload is needed.
 - All CodeBrix libraries come from NuGet. No CodeBrix library is referenced as a
   source project, so this folder builds on its own.
 - A reachable Docker daemon. The application talks to the local daemon over its
@@ -200,13 +190,14 @@ while the window is open brings the whole application to life without a restart.
 To run one head from the command line, from this folder:
 
 ```text
-dotnet run --project src/RedisSetupTool.LinuxX11
-dotnet run --project src/RedisSetupTool.LinuxWayland
+dotnet run --project src/RedisSetupTool.Linux
 dotnet run --project src/RedisSetupTool.LinuxFrameBuffer
 dotnet run --project src/RedisSetupTool.MacOS
-dotnet run --project src/RedisSetupTool.Win32Skia
-dotnet run --project src/RedisSetupTool.WinWpfSkia
+dotnet run --project src/RedisSetupTool.Windows
 ```
+
+The Linux head is one program for both kinds of session: it is a Wayland client
+in a Wayland session and an X11 client in an X11 session.
 
 Console logging is compiled in only for Debug builds - the body of
 `App.InitializeLogging()` is inside `#if DEBUG` - so a Release run is silent.
@@ -222,16 +213,14 @@ can always be cleaned up without touching anything else: the System section's
 sweep lists every instance and its container and volume counts before it removes
 them.
 
-There are three test projects, one per library. `global.json` in this folder
-selects the Microsoft.Testing.Platform runner, each test csproj sets the same
-thing again for itself, and the
-assemblies are self-executing binaries, so a plain `dotnet test` can report that
-zero tests ran. When it does, build the test project and run the executable it
-produces directly:
+There is one test project per library, and a PlayTests suite for the page.
+`global.json` in this folder selects the Microsoft.Testing.Platform runner, each
+test csproj sets the same thing again for itself, and the assemblies are
+self-executing binaries. Name the project to run with `--project`; running the
+built executable directly works too:
 
 ```text
-dotnet build tests/libs/RedisSetupTool.DockerManagement.Tests/RedisSetupTool.DockerManagement.Tests.csproj -c Release
-./tests/libs/RedisSetupTool.DockerManagement.Tests/bin/Release/net10.0/RedisSetupTool.DockerManagement.Tests
+dotnet test --project tests/libs/RedisSetupTool.DockerManagement.Tests/RedisSetupTool.DockerManagement.Tests.csproj -c Release
 ```
 
 What each test project needs:
@@ -241,6 +230,7 @@ What each test project needs:
 | `tests/libs/RedisSetupTool.DockerManagement.Tests` | The Docker facade end to end against a real daemon - containers, images, networks, volumes, diagnostics, the exec and shell-probe plumbing - plus the pure parts: instance ids, the label schema, the mappers, the port allocator, the topology catalog and request validation, and real standalone and replica topologies created and torn down | A running Docker daemon, and network access the first time so the images it uses can be pulled. The heaviest topologies are opt-in and skip by default |
 | `tests/libs/RedisSetupTool.RedisManagement.Tests` | The connection descriptor, the connection-string builder, the Redlock handle and the whole Redlock quorum algorithm against a fake server, and the probe's verification logic against a fake connection | Nothing. It runs with no daemon and no Redis. The live probe tests are opt-in against an endpoint you supply and skip by default |
 | `tests/libs/RedisSetupTool.TerminalView.Tests` | The exec-to-terminal pump: byte forwarding, keystroke forwarding, the resize argument swap and the session states, driven through the sink interface, and the palette | Nothing. No control, no Skia natives and no window |
+| `tests/RedisSetupTool.PlayTests` | The real page and view models driven through CodeBrix.Platform.PlayTest: every section, the console tabs, the create form and portrait layouts - see its README | Nothing. Fixture services stand in for the daemon and for Redis; no window or display is needed |
 
 Every resource the suites create carries its own test label and is swept by that
 label alone, so a test run never touches an instance made by the application.
@@ -249,7 +239,7 @@ label alone, so a test run never touches an instance made by the application.
 
 ```text
 RedisSetupTool/
-  RedisSetupTool.slnx                   The one solution: UI, Core, six heads, three libraries, three test projects
+  RedisSetupTool.slnx                   The one solution: UI, Core, the heads, the libraries and the test projects
   global.json                           Selects the Microsoft.Testing.Platform test runner
   THIRD-PARTY-NOTICES.txt               Third-party content used by this application
   src/
@@ -275,12 +265,10 @@ RedisSetupTool/
       Services/StartupAutomation.cs     The scripted unattended pass, off unless asked for
       ViewModels/MainViewModel.cs       The shell: header, rail, the eight sections, and the IShellContext implementation
       ViewModels/*ViewModel.cs          One view model per section, plus the row, card, node, tab and field models they own
-    RedisSetupTool.LinuxX11/            Head: Program.cs plus a csproj with one runtime package
-    RedisSetupTool.LinuxWayland/        Head: Program.cs plus a csproj with one runtime package
+    RedisSetupTool.Linux/               Head: Program.cs plus a csproj with one runtime package; X11 and Wayland
     RedisSetupTool.LinuxFrameBuffer/    Head: as above, plus the software keyboard and file-open picker this head needs
     RedisSetupTool.MacOS/               Head: Program.cs plus a csproj with one runtime package
-    RedisSetupTool.Win32Skia/           Head: Program.cs plus a csproj with one runtime package
-    RedisSetupTool.WinWpfSkia/          Same, plus net10.0-windows and a software render surface
+    RedisSetupTool.Windows/             Head: Program.cs plus a csproj with one runtime package
     libs/
       RedisSetupTool.DockerManagement/  The only project that references CodeBrix.Docker
         Exec/                           The exec stream, the shell probe and the session contract
@@ -294,6 +282,7 @@ RedisSetupTool/
         Results/                        The read models the probe returns: ping, info, replication, cluster, verification
       RedisSetupTool.TerminalView/      Bridges an exec stream into the terminal control, through one sink interface
   tests/
+    RedisSetupTool.PlayTests/                  PlayTest UI tests of the shared page and view models
     libs/
       RedisSetupTool.DockerManagement.Tests/   Mirrors src/libs/RedisSetupTool.DockerManagement; Infrastructure/ holds the shared fixture
       RedisSetupTool.RedisManagement.Tests/    Mirrors src/libs/RedisSetupTool.RedisManagement; Fakes/ holds the fake server and connection
@@ -304,7 +293,7 @@ The dependency direction is one way and it is the point of the layout. Each head
 project takes a project reference on `RedisSetupTool.Core` and file-links the
 shared UI by importing `..\RedisSetupTool.UI\RedisSetupTool.UI.projitems` with
 `Label="Shared"`, so `App.xaml`, `App.xaml.cs` and the three `Views` files are
-compiled once into each of the six head assemblies. That is why each head csproj
+compiled once into each head assembly. That is why each head csproj
 also has to tell MSBuild to treat `.xaml` files as `Page` items. Because the XAML
 ends up inside the head assembly while the view models live in the library, the
 page reaches them with an assembly-qualified `clr-namespace`
@@ -327,14 +316,15 @@ the views or the heads.
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
 | CodeBrix.Platform | The XAML framework itself: `Application`, `Window`, `Frame`, `Page` and every control on the page, plus `SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`, `IXamlRootGetter`, `IHostBuilderProvider`, `CodeBrixPlatformHostBuilder`, `DispatcherTimer`, the dialog helpers and `FeatureConfiguration.Font` | `src/RedisSetupTool.Core/RedisSetupTool.Core.csproj`; used throughout `src/RedisSetupTool.UI/` and `src/RedisSetupTool.Core/` |
-| CodeBrix.Platform runtime for the head | Exactly one runtime package per head - the X11, Wayland, framebuffer, macOS, Win32 and WPF Skia runtimes - and nothing else | the six head csproj files under `src/` |
+| CodeBrix.Platform runtime for the head | Exactly one runtime package per head - the Linux, framebuffer, macOS and Windows runtimes - and nothing else | the head csproj files under `src/` |
 | CodeBrix.Platform.TerminalView add-in | Supplies `TerminalControl`, the terminal grid that the console tabs host and that the exec pump feeds | `src/libs/RedisSetupTool.TerminalView/`, `src/RedisSetupTool.UI/Views/MainPage.Consoles.cs` |
 | CodeBrix.Platform (the `CodeBrix.Platform.UI.Toolkit` converters namespace) | `BoolToVisibilityConverter` and `BoolNegationConverter`, for the handful of places a bound bool drives visibility or enablement directly | `src/RedisSetupTool.UI/Views/MainPage.xaml` |
 | CodeBrix.Platform.Fonts.Roboto | The application-wide default text font, plus the script fallback faces registered beside it | `src/RedisSetupTool.Core/RedisSetupTool.Core.csproj`, `src/RedisSetupTool.UI/App.xaml`, `src/RedisSetupTool.UI/App.xaml.cs` |
 | CodeBrix.Platform.Fonts.RobotoMono | The monospaced family for endpoints, ids, connection strings, log text and the terminal grid, addressed by resource key wherever a value has to line up | `src/RedisSetupTool.Core/RedisSetupTool.Core.csproj`, `src/RedisSetupTool.UI/App.xaml`, `src/RedisSetupTool.UI/Views/MainPage.xaml` |
+| CodeBrix.GraphicsCore | `SKColor`, the color type the terminal control takes for its background, foreground and selection; it arrives with the terminal add-in. The PlayTests also decode a screenshot with it | `src/libs/RedisSetupTool.TerminalView/TerminalPalette.cs`, `tests/RedisSetupTool.PlayTests/ThemeTests.cs` |
 | CodeBrix.Docker | Everything the application does to the daemon: containers, images, networks, volumes, disk usage, events, the advisor, the containerized scan, efficiency and lint tools, and the exec streams the consoles ride on | `src/libs/RedisSetupTool.DockerManagement/` only, and named nowhere else |
 | CodeBrix.Redis | The Redis client tier: connecting, ping and info, replication and cluster views, the exercise round trip, the health probe and the Redlock implementation | `src/libs/RedisSetupTool.RedisManagement/` only, and named nowhere else |
-| SilverAssertions | The assertion style in all three test projects | The three test csproj files and every test file |
+| SilverAssertions | The assertion style in every test project | The test csproj files and every test file |
 
 Third-party libraries:
 
@@ -343,8 +333,7 @@ Third-party libraries:
 | Microsoft.Extensions.Hosting | `Host.CreateDefaultBuilder()` behind an `IHostBuilderProvider`, which `SimpleServiceResolver` uses to build the dependency-injection container | `src/RedisSetupTool.Core/RedisSetupTool.Core.csproj`, `src/RedisSetupTool.Core/Helpers/HostHelper.cs` |
 | Microsoft.Extensions.DependencyInjection.Abstractions | The `IServiceCollection` each library's own `AddXxx` extension method extends | `src/libs/RedisSetupTool.DockerManagement/RegisterServices.cs`, `src/libs/RedisSetupTool.RedisManagement/RegisterServices.cs` |
 | Microsoft.Extensions.Logging.Console | The `LoggerFactory` with a console provider that is wired into the platform's ambient logger in Debug builds | `src/RedisSetupTool.Core/RedisSetupTool.Core.csproj`, `src/RedisSetupTool.UI/App.xaml.cs` |
-| SkiaSharp | `SKColor`, the color type the terminal control takes for its background, foreground and selection; it arrives with the terminal add-in | `src/libs/RedisSetupTool.TerminalView/TerminalPalette.cs` |
-| xUnit v3 and Microsoft.Testing.Platform | The test framework and the runner for all three test projects | The three test csproj files |
+| xUnit v3 and Microsoft.Testing.Platform | The test framework and the runner for every test project | The test csproj files; the PlayTests get them through `PlayTestSupport/CodeBrix.Sample.PlayTests.props` |
 
 ## Worth studying in this application
 

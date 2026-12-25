@@ -22,7 +22,6 @@ internal class Program
         var host = CodeBrixPlatformHostBuilder.Create()
             .App(() => new App())
             .UseLinuxFrameBuffer()
-            .UseDirectSkiaCanvasMode() //Experimental - should be safe to leave enabled
             .Build();
 
         host.Run();

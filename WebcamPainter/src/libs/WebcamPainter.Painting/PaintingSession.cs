@@ -53,7 +53,7 @@ public sealed class PaintingSession : IDisposable
         if (height < 1) { throw new ArgumentOutOfRangeException(nameof(height)); }
 
         //The raw-BGRA factory copies the pixels, optionally mirrors, and owns the bitmap -
-        //  no SkiaSharp decode/mirror round-trip lives here anymore.
+        //  no Skia decode/mirror round-trip lives here anymore.
         DrawingSession session = DrawingSession.CreateForImage(
             bgraPixels, width, height,
             CalibrationSizing.DeriveFromBackgroundImage,

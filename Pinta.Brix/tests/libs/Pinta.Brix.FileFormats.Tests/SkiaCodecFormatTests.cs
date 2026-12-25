@@ -1,12 +1,12 @@
 // SkiaCodecFormatTests.cs
 //
-// Round-trip coverage for the SkiaSharp-codec-backed formats: PNG must be
+// Round-trip coverage for the Skia-codec-backed formats: PNG must be
 // lossless; JPEG is lossy so only dimensions and approximate pixel values are
 // asserted, plus the compression-quality event plumbing.
 
 using System;
+using CodeBrix.GraphicsCore.Skia;
 using Pinta.Brix.Engine;
-using SkiaSharp;
 
 namespace Pinta.Brix.FileFormats.Tests;
 

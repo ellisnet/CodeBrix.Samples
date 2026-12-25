@@ -61,7 +61,7 @@ conventions the code blocks follow.
 - [Forward pointer input from a canvas into a model](#forward-pointer-input-from-a-canvas-into-a-model)
 - [Translate platform pointer and key events into a headless input model](#translate-platform-pointer-and-key-events-into-a-headless-input-model)
 - [Select a canvas base class per head with conditional compilation](#select-a-canvas-base-class-per-head-with-conditional-compilation)
-- [Show live video on an SKXamlCanvas subclass](#show-live-video-on-an-skxamlcanvas-subclass)
+- [Show live video on an SKCanvasElement subclass](#show-live-video-on-an-skcanvaselement-subclass)
 - [Turn image bytes into a bound BitmapImage](#turn-image-bytes-into-a-bound-bitmapimage)
 - [Let the page do the layout arithmetic only it can do](#let-the-page-do-the-layout-arithmetic-only-it-can-do)
 - [Build menus and toolbars from a command model instead of XAML](#build-menus-and-toolbars-from-a-command-model-instead-of-xaml)
@@ -69,7 +69,7 @@ conventions the code blocks follow.
 - [Bind a page level CheckBox two way](#bind-a-page-level-checkbox-two-way)
 - [Run a command when the user presses Enter in a text box](#run-a-command-when-the-user-presses-enter-in-a-text-box)
 - [Render a tool options toolbar from a descriptor model](#render-a-tool-options-toolbar-from-a-descriptor-model)
-- [Build a drawn widget as an SKXamlCanvas subclass with hit testing](#build-a-drawn-widget-as-an-skxamlcanvas-subclass-with-hit-testing)
+- [Build a drawn widget as an SKCanvasElement subclass with hit testing](#build-a-drawn-widget-as-an-skcanvaselement-subclass-with-hit-testing)
 - [Supply a splitter bar where the platform has none](#supply-a-splitter-bar-where-the-platform-has-none)
 - [Show a modeless floating options panel so a live preview stays visible](#show-a-modeless-floating-options-panel-so-a-live-preview-stays-visible)
 - [Generate an options panel from object properties by reflection](#generate-an-options-panel-from-object-properties-by-reflection)
@@ -131,6 +131,7 @@ to that child.
 <!-- From CodeBrix.Samples/PdfSideBySide/src/PdfSideBySide.UI/Views/MainPage.xaml -->
 <Page
     x:Class="PdfSideBySide.Views.MainPage"
+    xmlns:a="using:Microsoft.UI.Xaml.Automation"
     xmlns="clr-namespace:Microsoft.UI.Xaml.Controls;assembly=CodeBrix.Platform.UI"
     xmlns:d="clr-namespace:Microsoft.UI.Xaml.Data;assembly=CodeBrix.Platform.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -144,10 +145,13 @@ to that child.
     </Page.DataContext>
     <!-- ... -->
         <!-- Bottom row: page labels and the comparison note -->
-        <TextBlock Grid.Row="1" Grid.Column="0" Text="{d:Binding LeftPane.PageLabel}" HorizontalAlignment="Center" />
+        <TextBlock a:AutomationProperties.AutomationId="LeftPageLabel" Grid.Row="1" Grid.Column="0"
+                   Text="{d:Binding LeftPane.PageLabel}" HorizontalAlignment="Center" />
         <TextBlock Grid.Row="1" Grid.Column="1" Text="{d:Binding StatusText}" HorizontalAlignment="Center"
+                   a:AutomationProperties.AutomationId="StatusText"
                    TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-        <TextBlock Grid.Row="1" Grid.Column="2" Text="{d:Binding RightPane.PageLabel}" HorizontalAlignment="Center" />
+        <TextBlock a:AutomationProperties.AutomationId="RightPageLabel" Grid.Row="1" Grid.Column="2"
+                   Text="{d:Binding RightPane.PageLabel}" HorizontalAlignment="Center" />
 ```
 
 ```xml
@@ -155,7 +159,7 @@ to that child.
         <Grid Grid.Column="0" DataContext="{d:Binding LeftPane}" RowSpacing="6">
             <!-- ... -->
                 <Button Content="{d:Binding BrowseLabel}" Command="{d:Binding BrowseCommand}" FontWeight="SemiBold"
-                        Height="24" MinHeight="0" Padding="8,0" />
+                        a:AutomationProperties.AutomationId="BrowseLeft" Height="24" MinHeight="0" Padding="8,0" />
 ```
 
 A command that has to say which of several things it acts on takes a plain string
@@ -164,6 +168,8 @@ parameter, parsed defensively so a typo disables the button rather than throwing
 ```xml
 <!-- From CodeBrix.Samples/PdfSideBySide/src/PdfSideBySide.UI/Views/MainPage.xaml -->
                 <Button Grid.Row="0" Grid.Column="1" Width="24" Height="24" MinWidth="0" MinHeight="0" Padding="0"
+                        a:AutomationProperties.AutomationId="PanLeftUp"
+                        a:AutomationProperties.Name="Document 1 - pan up"
                         Command="{d:Binding PanCommand}" CommandParameter="Left:Up"
                         ToolTipService.ToolTip="Document 1 - pan up">
                     <FontIcon Glyph="&#xE70E;" FontSize="12" />
@@ -563,9 +569,10 @@ public static string DisplayName(ColorScheme choice, bool osPrefersDark) => choi
     ColorScheme.DarkDimmed => "Dark Dimmed",
     _ => choice.ToString(),
 };
+```
 
-// ...
-
+```csharp
+// From CodeBrix.Samples/GitHubIssueFinder/src/GitHubIssueFinder.Core/Theming/ColorSchemes.cs
 /// <summary>
 /// Reads the operating system's light or dark preference out of the color it says it would
 /// paint a window with, which is the form every head reports that preference in. The weights
@@ -1315,7 +1322,7 @@ xmlns:c="clr-namespace:CodeBrix.Platform.UI.Converters;assembly=CodeBrix.Platfor
     <c:BoolToVisibilityConverter x:Key="VisibleWhenTrue" />
     <c:BoolToVisibilityConverter x:Key="VisibleWhenFalse" Invert="True" />
 </Page.Resources>
-
+<!-- ... -->
 <!-- The main viewer: the mirrored live preview in Camera Mode; the palm-reactive
      visualizer in Visualize Mode - the running visualizer session puts its own view
      into the VisualizerCanvas panel -->
@@ -1574,10 +1581,10 @@ bare form beside it as a commented example of the standalone control:
 <controls:EmbeddedImageButton Margin="0,0,20,0" Width="140" Height="90"
     VerticalAlignment="Center" HorizontalAlignment="Right"
     Background="#FFB85555"
-    Command="{d:Binding EncryptCommand}"
+    a:AutomationProperties.Name="Encrypt" Command="{d:Binding EncryptCommand}"
     ImageUriSource="embedded://JustBetweenUs.Core/JustBetweenUs.Assets.padlock-icon.svg"
     Text="Encrypt" ImageWidth="40" ImageHeight="40" Spacing="6" ImagePosition="Top" />
-
+<!-- ... -->
 <!--Example of using EmbeddedImage standalone (not inside a button)-->
 <!--<controls:EmbeddedImage Margin="20,0,0,0" Width="60" Height="60"
     VerticalAlignment="Center"
@@ -1700,14 +1707,14 @@ public sealed class EmbeddedImageButton : Button
 <controls:EmbeddedImageButton Margin="0,0,20,0" Width="140" Height="90"
     VerticalAlignment="Center" HorizontalAlignment="Right"
     Background="#FFB85555"
-    Command="{d:Binding EncryptCommand}"
+    a:AutomationProperties.Name="Encrypt" Command="{d:Binding EncryptCommand}"
     ImageUriSource="embedded://JustBetweenUs.Core/JustBetweenUs.Assets.padlock-icon.svg"
     Text="Encrypt" ImageWidth="40" ImageHeight="40" Spacing="6" ImagePosition="Top" />
-
+<!-- ... -->
 <controls:EmbeddedImageButton Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Width="220" Height="50"
     VerticalAlignment="Center" HorizontalAlignment="Center"
     Background="#FFB85555"
-    Command="{d:Binding CopyToClipboardCommand}"
+    a:AutomationProperties.Name="Copy to Clipboard" Command="{d:Binding CopyToClipboardCommand}"
     ImageUriSource="embedded://JustBetweenUs.Core/JustBetweenUs.Assets.clipboard.svg"><!--ImagePosition="Right"-->
     Copy to Clipboard
 </controls:EmbeddedImageButton>
@@ -1755,6 +1762,7 @@ xmlns:flex="clr-namespace:CodeBrix.Platform.UI.FlexPanel;assembly=CodeBrix.Platf
 <!-- Header: identity on the left; search, category filter and the assets folder
      on the right. A wrapping FlexPanel keeps everything on one row while the
      window is wide enough. -->
+<!-- ... -->
 <flex:FlexPanel Direction="Row" Wrap="Wrap" AlignItems="Center">
 
     <!-- Grow=1: the identity block soaks up the free main-axis space, keeping
@@ -1765,11 +1773,11 @@ xmlns:flex="clr-namespace:CodeBrix.Platform.UI.FlexPanel;assembly=CodeBrix.Platf
 
     <!-- Search and the category filter travel as one unit when the panel wraps -->
     <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,6,16,6">
-        <TextBox Width="240" VerticalAlignment="Center"
+        <TextBox a:AutomationProperties.AutomationId="SearchText" a:AutomationProperties.Name="Search Text" Width="240" VerticalAlignment="Center"
                  PlaceholderText="Search assets…"
                  Text="{d:Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                  CornerRadius="8" />
-        <ComboBox Width="190" VerticalAlignment="Center"
+        <ComboBox a:AutomationProperties.AutomationId="SelectedCategory" a:AutomationProperties.Name="Selected Category" Width="190" VerticalAlignment="Center"
                   CornerRadius="8"
                   ItemsSource="{d:Binding Categories}"
                   SelectedItem="{d:Binding SelectedCategory, Mode=TwoWay}" />
@@ -1777,7 +1785,7 @@ xmlns:flex="clr-namespace:CodeBrix.Platform.UI.FlexPanel;assembly=CodeBrix.Platf
 
     <Button CornerRadius="8" Padding="14,8" Margin="0,6,0,6" BorderThickness="1"
             MaxWidth="300"
-            Command="{d:Binding PickFolderCommand}">
+            a:AutomationProperties.Name="{d:Binding AssetsFolderLabel}" Command="{d:Binding PickFolderCommand}">
         <!-- ... folder glyph and AssetsFolderLabel ... -->
     </Button>
 </flex:FlexPanel>
@@ -1900,10 +1908,12 @@ off entirely.
      parent/child propagation), the page icon in a rounded well, and the title.
      Tapping the title area (not the checkbox) previews the page. -->
 <ui:DataTemplate x:Key="PageNodeTemplate">
-    <TreeViewItem ItemsSource="{d:Binding Children}"
+    <TreeViewItem a:AutomationProperties.Name="{d:Binding Title}"
+                  ItemsSource="{d:Binding Children}"
                   IsExpanded="{d:Binding IsExpanded, Mode=TwoWay}">
         <StackPanel Orientation="Horizontal" Spacing="6">
-            <CheckBox IsChecked="{d:Binding IsChecked, Mode=TwoWay}"
+            <CheckBox a:AutomationProperties.Name="{d:Binding CheckBoxName}"
+                      IsChecked="{d:Binding IsChecked, Mode=TwoWay}"
                       MinWidth="0"
                       Visibility="{d:Binding CheckBoxVisibility}" />
             <Button Background="Transparent" BorderThickness="0" Padding="6,3"
@@ -1973,13 +1983,18 @@ it: no settings file, no environment variable, no cache.
 
 ```xml
 <!-- From CodeBrix.Samples/NotionDocumentCreator/src/NotionDocumentCreator.UI/Views/MainPage.xaml -->
-<PasswordBox Width="250" VerticalAlignment="Center" CornerRadius="8"
+<PasswordBox a:AutomationProperties.AutomationId="IntegrationToken"
+             a:AutomationProperties.Name="Notion integration token"
+             Width="250" VerticalAlignment="Center" CornerRadius="8"
              PlaceholderText="Notion integration token"
              Password="{d:Binding IntegrationToken, Mode=TwoWay}" />
-<TextBox Width="230" VerticalAlignment="Center" CornerRadius="8"
+<TextBox a:AutomationProperties.AutomationId="PageOrDatabaseId"
+         a:AutomationProperties.Name="Page or database ID"
+         Width="230" VerticalAlignment="Center" CornerRadius="8"
          PlaceholderText="Page or database ID"
          Text="{d:Binding PageOrDatabaseId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-<Button Style="{StaticResource PrimaryButtonStyle}"
+<Button a:AutomationProperties.AutomationId="Connect"
+        Style="{StaticResource PrimaryButtonStyle}"
         VerticalAlignment="Center"
         Content="Connect"
         Command="{d:Binding ConnectCommand}" />
@@ -2064,8 +2079,12 @@ public static void BindToSession(this DrawingCanvas canvas, Func<DrawingSession>
 {
     if (canvas == null || sessionGetter == null) { return; }
 
+#if HAS_CODEBRIXPLATFORM
+    //An SKCanvasElement has no paint event: it renders the session itself
+    canvas.SessionGetter = sessionGetter;
+#else
     canvas.PaintSurface += (_, e) => sessionGetter()?.Render(e.Surface, e.Info);
-
+#endif
 // ...
     canvas.PointerPressed += (_, e) =>
     {
@@ -2104,7 +2123,7 @@ public static void BindToSession(this DrawingCanvas canvas, Func<DrawingSession>
     //If capture is lost mid-stroke (e.g. the window deactivates), discard the stroke
     canvas.PointerCaptureLost += (_, _) => sessionGetter()?.PointerCanceled();
 
-    //SKXamlCanvas does not repaint itself when it is resized
+    //Repaint when resized (SKXamlCanvas does not do that by itself)
     canvas.SizeChanged += (_, _) => canvas.Invalidate();
 // ... the native WPF head's mouse-event branch does the same five things ...
 }
@@ -2179,16 +2198,11 @@ DisplayCanvas.PointerPressed += (_, e) =>
 // ...
 
 // Maps a pointer position (in view/DIP units) to the canvas's pixel space, so pointer
-// input stays aligned with the rendered pixels at any DPI and after any window resize -
-// the coordinate robustness the PainDiagram sample demonstrates.
+// input stays aligned with the rendered pixels at any DPI.
 private (double X, double Y) ToCanvasPixels(Point position)
 {
-    var canvasSize = DisplayCanvas.CanvasSize;
-    var scaleX = DisplayCanvas.ActualWidth > 0 && canvasSize.Width > 0
-        ? canvasSize.Width / DisplayCanvas.ActualWidth : 1.0;
-    var scaleY = DisplayCanvas.ActualHeight > 0 && canvasSize.Height > 0
-        ? canvasSize.Height / DisplayCanvas.ActualHeight : 1.0;
-    return (position.X * scaleX, position.Y * scaleY);
+    var scale = DisplayCanvas.PixelScale;
+    return (position.X * scale, position.Y * scale);
 }
 ```
 
@@ -2199,9 +2213,9 @@ private (double X, double Y) ToCanvasPixels(Point position)
 `PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.UI/Views/MainPage.xaml.cs`
 
 **Also shown by.**
-`PainDiagram/Shared/Drawing/DrawingCanvasBinder.cs` again, in its `#else` branch:
-the same five subscriptions with the WPF event names - mouse down, move, up and
-lost-capture, with `CaptureMouse()` - so the native WPF window's code-behind is
+`PainDiagram/Shared/Drawing/DrawingCanvasBinder.cs` again, in the `#else` branch of
+its pointer events: the same subscriptions with the WPF event names - mouse down, move,
+up and lost-capture, with `CaptureMouse()` - so the native WPF window's code-behind is
 the same single `BindToSession` call as every other head's.
 
 **Sharp edges.**
@@ -2213,10 +2227,10 @@ the same single `BindToSession` call as every other head's.
   deactivates.
 - Pass the current view size with every point where the model works in its own
   logical space, so a resize does not shift the geometry.
-- Pointer positions arrive in device-independent units while a canvas may render
-  in pixels; scale by canvas size over actual size or the input drifts from the
-  image at non-100% display scaling.
-- `SizeChanged` also has to request a render.
+- Pointer positions arrive in device-independent units, the units an `SKCanvasElement`
+  draws in. An element that chooses to render in pixels has to publish its scale -
+  `PixelScale` here - or the input drifts from the image on a scaled display; see
+  [Draw in physical pixels on a canvas that works in logical units](BLUEPRINTS-GraphicsAndRendering.md#draw-in-physical-pixels-on-a-canvas-that-works-in-logical-units).
 - A shared binder must take the session as a getter rather than as a value: the
   wiring runs before the `DataContext` arrives. See
   [Wire a control before the DataContext arrives by passing a getter](#wire-a-control-before-the-datacontext-arrives-by-passing-a-getter).
@@ -2301,18 +2315,60 @@ private void OnCanvasPointerReleased (object sender, PointerRoutedEventArgs e)
 **When you want this.** The same XAML element name must work on heads whose Skia
 canvas control comes from different assemblies with different base types.
 
-**The MVVM shape.** One linked source file declares an empty subclass chosen by
-preprocessor symbols, plus extension helpers that hide the per-stack point type.
-The XAML in every UI then uses the same element unchanged, and the code-behind
-wires the same handlers to it.
+**The MVVM shape.** One linked source file declares a subclass chosen by preprocessor
+symbols, plus extension helpers that hide the per-stack point type. The XAML in every
+UI then uses the same element unchanged. The stacks differ in how a canvas is painted:
+an `SKCanvasElement` is painted by overriding a method, so on the CodeBrix.Platform
+heads the subclass asks for the session to draw, while the canvases of the two native
+stacks raise an event and stay empty subclasses. A shared binder hides that difference
+from every page.
 
 **Code.**
 
 ```csharp
 // From CodeBrix.Samples/PainDiagram/Shared/Drawing/DrawingCanvas.cs
+#if HAS_CODEBRIXPLATFORM
+using CodeBrix.GraphicsCore.Skia;
+using CodeBrix.Platform.UI.Graphics;
+using System;
+#else
+using SkiaSharp;
+#endif
+
 namespace CodeBrix.Imaging.Drawing;
+
 // ...
-#if (HAS_CODEBRIXPLATFORM || HAS_WINUI)
+#if HAS_CODEBRIXPLATFORM
+public class DrawingCanvas : SKCanvasElement
+{
+    /// <summary>
+    /// Returns the drawing session to render, or <c>null</c> when there is not one yet; set by
+    /// <see cref="DrawingCanvasBinder.BindToSession"/>.
+    /// </summary>
+    internal Func<DrawingSession> SessionGetter { get; set; }
+
+    /// <inheritdoc/>
+    protected override void RenderOverride(SKCanvas canvas, Windows.Foundation.Size area)
+    {
+        var session = SessionGetter?.Invoke();
+        if (session == null) { return; }
+
+        //The canvas is in the page's units, but a session renders through a bitmap of the size it
+        //  is told: tell it the size in screen pixels, so the drawing stays sharp on a scaled display
+        var scale = XamlRoot?.RasterizationScale ?? 1.0;
+        var info = new SKImageInfo(
+            Math.Max(1, (int)Math.Round(area.Width * scale)),
+            Math.Max(1, (int)Math.Round(area.Height * scale)));
+
+        canvas.Save();
+        canvas.Scale((float)(1 / scale));
+        //clearCanvas: false - this canvas is the window's own; the session's picture covers the
+        //  whole area in its SurfaceClearColor anyway
+        session.Render(canvas, info, clearCanvas: false);
+        canvas.Restore();
+    }
+}
+#elif HAS_WINUI
 public class DrawingCanvas : SkiaSharp.Views.Windows.SKXamlCanvas { }
 #else
 public class DrawingCanvas : SkiaSharp.Views.WPF.SKElement { }
@@ -2320,16 +2376,16 @@ public class DrawingCanvas : SkiaSharp.Views.WPF.SKElement { }
 
 public static class DrawCanvasHelper
 {
-    public static SkiaSharp.SKSize GetViewSize(this DrawingCanvas canvas) =>
+    public static SKSize GetViewSize(this DrawingCanvas canvas) =>
         (canvas == null)
         ? default
-        : new SkiaSharp.SKSize((float)canvas.ActualWidth, (float)canvas.ActualHeight);
+        : new SKSize((float)canvas.ActualWidth, (float)canvas.ActualHeight);
 
 #if (HAS_CODEBRIXPLATFORM || HAS_WINUI)
-    public static SkiaSharp.SKPoint GetPointFromPosition(Windows.Foundation.Point point) =>
+    public static SKPoint GetPointFromPosition(Windows.Foundation.Point point) =>
         new ((float)point.X, (float)point.Y);
 #else
-    public static SkiaSharp.SKPoint GetPointFromPosition(System.Windows.Point point) =>
+    public static SKPoint GetPointFromPosition(System.Windows.Point point) =>
         new ((float)point.X, (float)point.Y);
 #endif
 }
@@ -2341,8 +2397,13 @@ public static class DrawCanvasHelper
 `PainDiagram/PainDiagram.WinUI/PainDiagram.WinUI.csproj`
 
 **Sharp edges.**
-- The subclass carries no behavior on purpose; the hosting page's code-behind
-  still wires paint and pointer events.
+- Two Skia bindings meet in this file: the CodeBrix.Platform branch uses
+  CodeBrix.GraphicsCore's, the native branch SkiaSharp's. The type names are the same,
+  so the `using` lines at the top are all that differs in the helper class. The native
+  WinUI and WPF projects that take the other branches are kept in the repository and are
+  switched off in its solutions.
+- An element that is painted by an override may be painted before anything is bound to
+  it, so the override starts by asking for the session and returns when there is none.
 - The file declares the type in the library's namespace even though it compiles
   into the application assembly. That lets the XAML use one namespace for the
   control, but the XAML must still name the assembly it is compiled into, which
@@ -2350,14 +2411,15 @@ public static class DrawCanvasHelper
 - The native WPF head defines neither symbol, which is the `#else` path. If you
   add a head, decide which symbol it defines before anything else.
 
-### Show live video on an SKXamlCanvas subclass
+### Show live video on an SKCanvasElement subclass
 
 **When you want this.** You want live video inside a XAML layout, aspect-fit,
 mirrored like a selfie camera, with no per-frame allocation.
 
-**The MVVM shape.** The library declares a one-line `SKXamlCanvas` subclass purely
-so the XAML can name the element, plus a separate renderer class that takes a
-surface, its image info and the frame source. There is one renderer per canvas,
+**The MVVM shape.** The library declares a small `SKCanvasElement` subclass that turns
+its render override into one `Paint` event, so the XAML can name the element and the
+page can decide what draws on it, plus a separate renderer class that takes the
+canvas, its size and the frame source. There is one renderer per canvas,
 and it is owned by whoever decides what that canvas shows: the page owns the
 self-view's renderer, because a mirrored preview is all that canvas ever shows,
 while the main canvas can show either the live preview or the painting, so its
@@ -2368,10 +2430,20 @@ through a bridge.
 
 ```csharp
 // From CodeBrix.Samples/WebcamPainter/src/libs/WebcamPainter.Webcam/CameraCanvas.cs
-public class CameraCanvas : SkiaSharp.Views.Windows.SKXamlCanvas { }
+public partial class CameraCanvas : SKCanvasElement
+{
+    /// <summary>
+    /// Raised on the UI thread when the canvas is drawn, with the window's own Skia canvas and
+    /// the size to fill, in device-independent pixels.
+    /// </summary>
+    public event Action<SKCanvas, Size> Paint;
+
+    /// <inheritdoc />
+    protected override void RenderOverride(SKCanvas canvas, Size area) => Paint?.Invoke(canvas, area);
+}
 
 /// <summary>
-/// Renders a camera source's most recent webcam frame onto a Skia surface - aspect-fit,
+/// Renders a camera source's most recent webcam frame onto a Skia canvas - aspect-fit,
 /// centered on a black background, and optionally mirrored (selfie-style). Create one
 /// renderer per canvas; the frame buffers it caches are reused across paints and are only
 /// touched on the UI thread.
@@ -2382,15 +2454,14 @@ public sealed class WebcamFrameRenderer
     private SKBitmap _bitmap;
 
     /// <summary>
-    /// Renders the most recent frame; leaves the surface black when no frame is available.
+    /// Renders the most recent frame; leaves the canvas black when no frame is available.
     /// </summary>
-    /// <param name="surface">The Skia surface to render onto.</param>
-    /// <param name="info">The image info describing the surface.</param>
+    /// <param name="canvas">The Skia canvas to render onto.</param>
+    /// <param name="area">The size to fill, in the canvas's units.</param>
     /// <param name="service">The camera source to pull the frame from; nothing renders when null.</param>
     /// <param name="mirror"><c>true</c> to flip the video left-to-right, like a mirror.</param>
-    public void Render(SKSurface surface, SKImageInfo info, ICameraSource service, bool mirror)
+    public void Render(SKCanvas canvas, Size area, ICameraSource service, bool mirror)
     {
-        SKCanvas canvas = surface.Canvas;
         canvas.Clear(SKColors.Black);
 
         if (service == null
@@ -2407,11 +2478,11 @@ public sealed class WebcamFrameRenderer
         }
         Marshal.Copy(_frameBuffer, 0, _bitmap.GetPixels(), width * height * 4);
 
-        float scale = Math.Min((float)info.Width / width, (float)info.Height / height);
+        float scale = Math.Min((float)area.Width / width, (float)area.Height / height);
         float destWidth = width * scale;
         float destHeight = height * scale;
-        float destX = (info.Width - destWidth) / 2f;
-        float destY = (info.Height - destHeight) / 2f;
+        float destX = ((float)area.Width - destWidth) / 2f;
+        float destY = ((float)area.Height - destHeight) / 2f;
 
         int restoreTo = canvas.Save();
         if (mirror)
@@ -2432,7 +2503,7 @@ xmlns:webcam="clr-namespace:WebcamPainter.Webcam;assembly=WebcamPainter.Webcam"
 <!-- ... -->
 
 <Border BorderBrush="Gray" BorderThickness="1" Background="Black" Height="150">
-    <webcam:CameraCanvas x:Name="SelfViewCanvas" />
+    <webcam:CameraCanvas x:Name="SelfViewCanvas" a:AutomationProperties.AutomationId="SelfView" />
 </Border>
 ```
 
@@ -2444,12 +2515,12 @@ xmlns:webcam="clr-namespace:WebcamPainter.Webcam;assembly=WebcamPainter.Webcam"
 private readonly WebcamFrameRenderer _selfViewRenderer = new WebcamFrameRenderer();
 // ...
 //Which of the two things the main canvas shows is application state, so the handler
-//  forwards the surface and lets the view model draw (see ICanvasBridge)
-MainCanvas.PaintSurface += (_, e) =>
-    (DataContext as ICanvasBridge)?.RenderMainCanvas(e.Surface, e.Info);
+//  forwards the canvas and lets the view model draw (see ICanvasBridge)
+MainCanvas.Paint += (canvas, area) =>
+    (DataContext as ICanvasBridge)?.RenderMainCanvas(canvas, area);
 
-SelfViewCanvas.PaintSurface += (_, e) =>
-    _selfViewRenderer.Render(e.Surface, e.Info, ViewModel?.CaptureService, mirror: true);
+SelfViewCanvas.Paint += (canvas, area) =>
+    _selfViewRenderer.Render(canvas, area, ViewModel?.CaptureService, mirror: true);
 
 MainCanvas.SizeChanged += (_, _) => MainCanvas.Invalidate();
 ```
@@ -2477,14 +2548,16 @@ keep the device to itself.
   center, applied inside a save and restore, not a pixel flip. That is why tracked
   positions have to be mirrored separately before they reach anything that draws
   in the same space.
-- Clear the surface first, so "no frame yet" renders as a black panel rather than
-  garbage.
-- `SizeChanged` has to invalidate the canvas, or the frame keeps its old letterbox
-  after a resize.
+- Paint the background first, so "no frame yet" renders as a black panel rather than
+  as whatever is behind the element: the canvas is the window's own and arrives without
+  being cleared. WebcamPainter's renderer clears, which replaces whatever is behind the
+  element; PalmVisualizer's draws a filled rectangle over it.
+- The renderer works in the canvas's own units, so it needs no display scale: the frame
+  is scaled once, from camera pixels straight to the screen.
 - The bitmap is recreated only when the frame dimensions change, and pixels are
   pushed straight into its buffer.
-- The empty subclass exists purely so XAML can name the type from the library's
-  namespace; that is the cheapest way to place a Skia canvas in a shared UI
+- The subclass draws nothing itself. It exists so XAML can name the type from the
+  library's namespace; that is the cheapest way to place a Skia canvas in a shared UI
   project.
 
 ### Turn image bytes into a bound BitmapImage
@@ -2866,7 +2939,7 @@ family.
 
 ```xml
 <!-- From CodeBrix.Samples/GitHubIssueFinder/src/GitHubIssueFinder.UI/Views/MainPage.xaml -->
-<CheckBox Content="Include closed issues" FontSize="13" TabIndex="3"
+<CheckBox a:AutomationProperties.AutomationId="IncludeClosed" a:AutomationProperties.Name="Include Closed" Content="Include closed issues" FontSize="13" TabIndex="3"
           Margin="0,3,14,3" VerticalAlignment="Center"
           IsChecked="{d:Binding IncludeClosed, Mode=TwoWay}" />
 ```
@@ -2967,7 +3040,7 @@ private void SearchBox_KeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedE
 ```
 
 The page recognizes the key; the view model decides whether the gesture means
-anything right now. Eight heads share that method, and a test can call it:
+anything right now. Every head shares that method, and a test can call it:
 
 ```csharp
 // From CodeBrix.Samples/WikipediaPublisher/Shared/ViewModels/MainViewModel.cs
@@ -3133,7 +3206,7 @@ if (toolOption is IntegerOption integerOption) {
 - Descriptor visibility maps to `Visibility`, so a tool can hide an option without
   the renderer rebuilding.
 
-### Build a drawn widget as an SKXamlCanvas subclass with hit testing
+### Build a drawn widget as an SKCanvasElement subclass with hit testing
 
 **When you want this.** A small control whose geometry is fixed and pixel-exact -
 a color swatch strip, a gauge, a mini timeline - where composing it from XAML
@@ -3147,7 +3220,7 @@ view model handles that event and shows a dialog or mutates the model.
 
 ```csharp
 // From CodeBrix.Samples/Pinta.Brix/src/libs/Pinta.Brix.Controls/Palette/PaletteWidget.cs
-public sealed class PaletteWidget : SKXamlCanvas
+public sealed class PaletteWidget : SKCanvasElement
 {
 	private const int WidgetHeight = 42;
 	// ...
@@ -3168,7 +3241,6 @@ public sealed class PaletteWidget : SKXamlCanvas
 		Height = WidgetHeight;
 		MinWidth = 300;
 
-		PaintSurface += OnPaintSurface;
 		PointerPressed += OnPointerPressedHandler;
 
 		PintaCore.Palette.PrimaryColorChanged += OnPaletteChanged;
@@ -3178,6 +3250,16 @@ public sealed class PaletteWidget : SKXamlCanvas
 	}
 
 	private void OnPaletteChanged (object? sender, EventArgs e) => Invalidate ();
+	// ...
+	//The canvas is already scaled to the element's logical space, the space the
+	//swatch hit-testing uses.
+	protected override void RenderOverride (SKCanvas canvas, Windows.Foundation.Size area)
+	{
+		if (area.Width <= 0 || area.Height <= 0)
+			return;
+
+		// ... the swatches, the swap and reset glyphs, the recent colors, the palette
+	}
 	// ...
 	private void OnPointerPressedHandler (object sender, PointerRoutedEventArgs e)
 	{
@@ -3215,9 +3297,9 @@ private void BuildPaletteWidget()
 - The control subscribes to four model events in its constructor and never
   unsubscribes; it lives for the life of the window, which is what makes that
   acceptable here.
-- Every drawn rectangle is a constant in device-independent pixels, and the
-  widget's header comment lays out the whole geometry, so the drawing and the hit
-  test cannot drift apart.
+- Every drawn rectangle is a constant in device-independent pixels, the units the
+  canvas and the pointer positions are both in, and the widget's header comment lays
+  out the whole geometry, so the drawing and the hit test cannot drift apart.
 
 ### Supply a splitter bar where the platform has none
 
@@ -3504,18 +3586,19 @@ carries the toolbox, the tabs, the splitter and the pads, and the status bar.
     <RowDefinition Height="*" />
     <RowDefinition Height="Auto" />
 </Grid.RowDefinitions>
-
+<!-- ... -->
 <!-- In-app icon toolbar row. Deliberately NOT an OS header bar: the
      Frame Buffer head has no window chrome at all, so anything parked
      there would be unreachable. -->
 <Border x:Name="MainToolbarBorder" Grid.Row="1" BorderThickness="0,0,0,1"
         BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}">
     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-        <StackPanel x:Name="MainToolbarPanel" Orientation="Horizontal" Padding="6,3" Spacing="2" />
+        <StackPanel x:Name="MainToolbarPanel" a:AutomationProperties.AutomationId="MainToolbar" Orientation="Horizontal" Padding="6,3" Spacing="2" />
     </ScrollViewer>
 </Border>
-
+<!-- ... -->
 <TabView x:Name="DocumentTabs"
+         a:AutomationProperties.AutomationId="DocumentTabs"
          Grid.Column="1"
          IsAddTabButtonVisible="False"
          TabCloseRequested="DocumentTabs_TabCloseRequested"
@@ -3529,11 +3612,11 @@ the three texts, fed from the engine's own events.
 <!-- From CodeBrix.Samples/Pinta.Brix/src/Pinta.Brix.UI/Views/MainPage.xaml -->
 <!-- MaxLines keeps the bar one line tall: the shape tools carry
      many-line StatusBarText and would otherwise grow the bar. -->
-<TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1"
+<TextBlock Grid.Column="1" a:AutomationProperties.AutomationId="StatusText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1"
            Text="{d:Binding StatusText}" />
-<TextBlock Grid.Column="2" VerticalAlignment="Center" MinWidth="80"
+<TextBlock Grid.Column="2" a:AutomationProperties.AutomationId="CursorPosition" VerticalAlignment="Center" MinWidth="80"
            Text="{d:Binding CursorPositionText}" />
-<TextBlock Grid.Column="3" VerticalAlignment="Center" MinWidth="80"
+<TextBlock Grid.Column="3" a:AutomationProperties.AutomationId="SelectionSize" VerticalAlignment="Center" MinWidth="80"
            Text="{d:Binding SelectionSizeText}" />
 ```
 
@@ -3692,7 +3775,7 @@ shows; otherwise stay with the default bullet.
 **Where to look.**
 No application in this repository does this. Both forms were proven with a
 throwaway change to the CodeBrix.Platform repository's EvaluateUIElementsDemo
-sample on the Linux X11 head: with the application-wide style every default box
+sample on Linux: with the application-wide style every default box
 switched to circles, a box with its own `PasswordChar` kept it, and no box changed
 height.
 
@@ -3740,12 +3823,13 @@ day the application grows a control of its own.
 <!-- From CodeBrix.Samples/DRAKON.Brix/src/DRAKON.Brix.UI/Views/MainPage.xaml -->
 <Page
     x:Class="DRAKON.Brix.Views.MainPage"
+    xmlns:a="using:Microsoft.UI.Xaml.Automation"
     xmlns="clr-namespace:Microsoft.UI.Xaml.Controls;assembly=CodeBrix.Platform.UI"
     xmlns:d="clr-namespace:Microsoft.UI.Xaml.Data;assembly=CodeBrix.Platform.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:DRAKON.Brix.ViewModels;assembly=DRAKON.Brix.Core"
     xmlns:local="using:DRAKON.Brix.Views"
-    xmlns:tkhost="clr-namespace:CodeBrix.Platform.TkCanvas.Hosting;assembly=CodeBrix.Platform.TkCanvas"
+    xmlns:tkhost="clr-namespace:CodeBrix.Platform.TkCanvas.Hosting;assembly=CodeBrix.Platform.TkCanvas.GraphicsCore"
     FontFamily="{StaticResource OpenSansFont}"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
 
@@ -3757,7 +3841,7 @@ day the application grows a control of its own.
          through the TkCanvas command bridge; this page only hosts the
          single Tk surface. -->
     <Grid>
-        <tkhost:TkHostView x:Name="TkHost" />
+        <tkhost:TkHostView x:Name="TkHost" a:AutomationProperties.AutomationId="TkHost" />
     </Grid>
 </Page>
 ```
@@ -3879,7 +3963,7 @@ xmlns:plot="clr-namespace:CodeBrix.Platform.UI.PlotterView;assembly=CodeBrix.Pla
 ...
 <!-- The chart. A bounded star cell, so the control has a real size to render into. -->
 <Border Grid.Row="4" BorderBrush="#3A3A46" BorderThickness="1">
-    <plot:PlotterControl x:Name="Plotter" Model="{d:Binding Plot.Model}" />
+    <plot:PlotterControl x:Name="Plotter" a:AutomationProperties.AutomationId="Plotter" Model="{d:Binding Plot.Model}" />
 </Border>
 ```
 
@@ -4082,7 +4166,10 @@ private void AddConsoleTab(ConsoleTabViewModel model)
     ConsoleTabs.SelectedItem = tab;
     ShowConsoleBody(host);
 }
-// ...
+```
+
+```csharp
+// From CodeBrix.Samples/RedisSetupTool/src/RedisSetupTool.UI/Views/MainPage.Consoles.cs
 //Exactly one console body is visible at a time; the others stay in the tree, collapsed, so
 //  their terminals remain loaded and keep receiving their sessions' output.
 private void ShowConsoleBody(ConsoleHost selected)
@@ -4201,6 +4288,11 @@ public class ParameterFieldViewModel : SimpleViewModel
     public Visibility MultiLineVisibility =>
         GetVisibility(Kind == TopologyParameterKind.MultiLineText);
     // ...
+}
+```
+
+```csharp
+// From CodeBrix.Samples/RedisSetupTool/src/RedisSetupTool.Core/ViewModels/ParameterFieldViewModel.cs
     /// <summary>
     /// The value of an integer field. <c>NumberBox</c> reports an emptied box as
     /// <see cref="double.NaN"/>, which is left in place rather than written through, so the
@@ -4219,8 +4311,6 @@ public class ParameterFieldViewModel : SimpleViewModel
             Value = ((long)Math.Round(value)).ToString(CultureInfo.InvariantCulture);
         }
     }
-    // ...
-}
 ```
 
 ```xml
@@ -4234,7 +4324,7 @@ public class ParameterFieldViewModel : SimpleViewModel
         <Grid ColumnSpacing="8">
             <!-- ... a star column for the editor and an auto column for the button ... -->
 
-            <TextBox CornerRadius="8" Visibility="{d:Binding TextVisibility}"
+            <TextBox a:AutomationProperties.AutomationId="Value" a:AutomationProperties.Name="Value" CornerRadius="8" Visibility="{d:Binding TextVisibility}"
                      Text="{d:Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <PasswordBox CornerRadius="8" Visibility="{d:Binding PasswordVisibility}"
                          Password="{d:Binding Value, Mode=TwoWay}" />
@@ -4242,7 +4332,7 @@ public class ParameterFieldViewModel : SimpleViewModel
                        Minimum="{d:Binding Minimum}" Maximum="{d:Binding Maximum}"
                        SpinButtonPlacementMode="Inline"
                        Value="{d:Binding NumberValue, Mode=TwoWay}" />
-            <ComboBox HorizontalAlignment="Stretch" CornerRadius="8"
+            <ComboBox a:AutomationProperties.AutomationId="Value2" a:AutomationProperties.Name="Value" HorizontalAlignment="Stretch" CornerRadius="8"
                       Visibility="{d:Binding ChoiceVisibility}"
                       ItemsSource="{d:Binding Choices}"
                       SelectedItem="{d:Binding Value, Mode=TwoWay}" />
@@ -4266,6 +4356,7 @@ public class ParameterFieldViewModel : SimpleViewModel
 <!-- From CodeBrix.Samples/RedisSetupTool/src/RedisSetupTool.UI/Views/MainPage.xaml -->
 <ItemsControl ItemsSource="{d:Binding Fields}"
               ItemTemplate="{StaticResource ParameterFieldTemplate}"
+              IsEnabled="{d:Binding FormEnabled}"
               Visibility="{d:Binding FieldsVisibility}" />
 ```
 
@@ -4443,6 +4534,7 @@ private void ToggleReveal()
                 BorderThickness="0" Background="{StaticResource CardWellBrush}"
                 Visibility="{d:Binding RevealVisibility}" />
         <Button Grid.Column="4" Command="{d:Binding CopyCommand}"
+                a:AutomationProperties.Name="Copy to clipboard"
                 Width="26" Height="24" MinWidth="0" MinHeight="0" Padding="0"
                 CornerRadius="5" Background="Transparent" BorderThickness="0"
                 ToolTipService.ToolTip="Copy to clipboard">
@@ -4532,7 +4624,7 @@ which view-model type any of them uses.
 ```csharp
 // From CodeBrix.Samples/PainDiagram/Shared/Drawing/DrawingCanvasBinder.cs
 /// <summary>
-/// Subscribes the canvas's paint and pointer (or mouse) events to the drawing session the
+/// Connects the canvas's painting and its pointer (or mouse) events to the drawing session the
 /// getter returns. The getter is called on every event rather than captured once, so the
 /// canvas can be wired before the page's <c>DataContext</c> has arrived and keeps working
 /// after the view model is disposed.
@@ -4545,7 +4637,12 @@ public static void BindToSession(this DrawingCanvas canvas, Func<DrawingSession>
 {
     if (canvas == null || sessionGetter == null) { return; }
 
+#if HAS_CODEBRIXPLATFORM
+    //An SKCanvasElement has no paint event: it renders the session itself
+    canvas.SessionGetter = sessionGetter;
+#else
     canvas.PaintSurface += (_, e) => sessionGetter()?.Render(e.Surface, e.Info);
+#endif
 
     // ...
     canvas.PointerMoved += (_, e) =>
@@ -5073,8 +5170,6 @@ private void OnCardPressed(object sender, PointerRoutedEventArgs e)
     if (!pp.Properties.IsLeftButtonPressed) { return; }
     e.Handled = true;
     // ...
-    CloseDetail();
-
     _dragItem = item;
     _dragMoved = false;
     _grab = new Point(pp.Position.X - Canvas.GetLeft(item.View), pp.Position.Y - Canvas.GetTop(item.View));
@@ -5220,8 +5315,13 @@ if (ReferenceEquals(_lastClickItem, item) && (now - _lastClickAt).TotalMilliseco
 {
     _lastClickItem = null;
     _lastClickAt = DateTime.MinValue;
-    CloseDetail();
     ViewModel?.ToggleReversed(item.Model);
+
+    //The lore panel stays where the reader put it and turns to the other meaning
+    if (_detailPanel is not null && ReferenceEquals(_detailItem, item))
+    {
+        ShowDetail(item, animate: false, keepPosition: true);
+    }
     return;
 }
 _lastClickItem = item;
@@ -5245,6 +5345,9 @@ private void OnCardMoved(object sender, PointerRoutedEventArgs e)
     var p = e.GetCurrentPoint(ContentCanvas).Position;
     var x = p.X - _grab.X;
     var y = p.Y - _grab.Y;
+
+    // a card under the finger is the thing being watched; the sky waits until it is let go
+    _starfield.Duck(TimeSpan.FromMilliseconds(300));
 
     if (!_dragMoved)
     {

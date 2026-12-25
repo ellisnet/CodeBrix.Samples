@@ -18,7 +18,7 @@ application has something to browse before the user has downloaded anything.
 
 As a reference, this is the sample for reading a container format on a worker thread and
 previewing everything found inside it: zip access through CodeBrix.Compression, raster
-decode through CodeBrix.Imaging, vector rasterization through CodeBrix.SkiaSvg, an OpenGL
+decode through CodeBrix.Imaging, vector rasterization through CodeBrix.GraphicsCore.Svg, an OpenGL
 scene hosted in XAML through the CodeBrix.Platform.Graphics3DGL add-in, audio played
 straight from bytes through the CodeBrix.Platform.AudioPlayer add-in, a wrapping and
 orientation-aware layout through the CodeBrix.Platform.FlexPanel add-in, and persisted
@@ -51,11 +51,11 @@ user choices through the CodeBrix.Platform.AppSettings add-in behind a one-file 
   broken:
   [Tell the user when graphics initialization failed](../BLUEPRINTS-PlatformServices.md#tell-the-user-when-graphics-initialization-failed).
 - Driving a Skia drawing surface entirely from view-model state, including its zoom:
-  [Paint a zoomable image on an SKXamlCanvas from the view model](../BLUEPRINTS-GraphicsAndRendering.md#paint-a-zoomable-image-on-an-skxamlcanvas-from-the-view-model).
+  [Paint a zoomable image on an SKCanvasElement from the view model](../BLUEPRINTS-GraphicsAndRendering.md#paint-a-zoomable-image-on-an-skcanvaselement-from-the-view-model).
 - Highlighting one named sub-rectangle of a spritesheet in place:
   [Spotlight one region of an image on the canvas](../BLUEPRINTS-GraphicsAndRendering.md#spotlight-one-region-of-an-image-on-the-canvas).
 - Rasterizing vector art at both viewer size and thumbnail size:
-  [Rasterize SVG art with the CodeBrix SkiaSvg library](../BLUEPRINTS-GraphicsAndRendering.md#rasterize-svg-art-with-the-codebrix-skiasvg-library).
+  [Rasterize SVG art with the CodeBrix GraphicsCore Svg library](../BLUEPRINTS-GraphicsAndRendering.md#rasterize-svg-art-with-the-codebrix-graphicscore-svg-library).
 - Decoding image bytes of an unknown format into a bitmap for display and into raw RGBA
   for a texture upload:
   [Decode raster images with the CodeBrix Imaging library into a Skia bitmap](../BLUEPRINTS-GraphicsAndRendering.md#decode-raster-images-with-the-codebrix-imaging-library-into-a-skia-bitmap).
@@ -125,8 +125,6 @@ user choices through the CodeBrix.Platform.AppSettings add-in behind a one-file 
 - Opting the LinuxFrameBuffer head into a folder picker and a software keyboard, since it
   has no desktop chrome to borrow them from:
   [Enable a picker and the software keyboard on the Linux framebuffer head](../BLUEPRINTS-AppStructureAndStartup.md#enable-a-picker-and-the-software-keyboard-on-the-linux-framebuffer-head).
-- Asking the WinWpfSkia head for a software render surface after the host is built:
-  [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
 - Giving a library that hosts a XAML control its own root namespace, so the generated
   per-head resources class does not collide:
   [Give a library that references CodeBrix Platform its own root namespace](../BLUEPRINTS-ProjectLayoutAndPackaging.md#give-a-library-that-references-codebrix-platform-its-own-root-namespace).
@@ -149,26 +147,30 @@ There are two solutions, and both open on Linux, macOS and Windows. Open
 `KenneyAssetBrowser.slnx` if you only have the .NET 10 SDK; open
 `KenneyAssetBrowser.WithAndroid.slnx` to also get the Android head.
 
+> **The Android projects are disabled for now.** The Android head and the `.Android.csproj` twins
+> of Core, Settings and Rendering still build on SkiaSharp-based packages, while the source they
+> share with the desktop projects has moved to CodeBrix.GraphicsCore. Their files stay in the
+> repository and their entries in `KenneyAssetBrowser.WithAndroid.slnx` are commented out, to be
+> brought back when their packages move. What this document says about Android describes those
+> projects as they are when enabled.
+
 | Solution | What it holds |
 | --- | --- |
-| `KenneyAssetBrowser.slnx` | "Everything that builds with the plain .NET SDK on Linux, macOS and Windows", as its own comment says: the shared UI project, the Core project, the six desktop head projects, a `Libraries` solution folder for the three `src/libs` projects, and a `Tests` solution folder for their test projects and the PlayTests UI suite |
+| `KenneyAssetBrowser.slnx` | "Everything that builds with the plain .NET SDK on Linux, macOS and Windows", as its own comment says: the shared UI project, the Core project, the desktop head projects, a `Libraries` solution folder for the three `src/libs` projects, and a `Tests` solution folder for their test projects and the PlayTests UI suite |
 | `KenneyAssetBrowser.WithAndroid.slnx` | Everything in `KenneyAssetBrowser.slnx`, plus the Android head and the `.Android` twins of the Core, Settings and Rendering projects; it needs the .NET Android workload and the Android SDK |
 
 There is no operating-system-restricted solution.
 
 | Head project | Platform |
 | --- | --- |
-| `src/KenneyAssetBrowser.LinuxX11` | Linux, X11 |
-| `src/KenneyAssetBrowser.LinuxWayland` | Linux, Wayland |
+| `src/KenneyAssetBrowser.Linux` | Linux, in an X11 or a Wayland session |
 | `src/KenneyAssetBrowser.LinuxFrameBuffer` | Linux framebuffer, no desktop session |
 | `src/KenneyAssetBrowser.MacOS` | macOS |
-| `src/KenneyAssetBrowser.Win32Skia` | Windows, native Win32 window |
-| `src/KenneyAssetBrowser.WinWpfSkia` | Windows, Skia rendering hosted in a WPF window |
+| `src/KenneyAssetBrowser.Windows` | Windows |
 | `src/KenneyAssetBrowser.Android` | Android phones, tablets and Android laptops |
 
-The six desktop heads are Skia heads; there are no native (WinUI 3, WPF, .NET MAUI) heads.
-Five of them target `net10.0`. `KenneyAssetBrowser.WinWpfSkia` targets `net10.0-windows` and
-sets `EnableWindowsTargeting`, so the solution still restores and builds on Linux and macOS.
+The desktop heads are Skia heads; there are no native (WinUI 3, WPF, .NET MAUI) heads. All of
+them target `net10.0`, so the solution restores and builds on Linux, macOS and Windows alike.
 The Android head targets `net11.0-android37.1`, builds on any of the three operating systems
 as well, and runs on Android 13 (API level 33) and later. `KenneyAssetBrowser.Core`, the
 Settings library and the Rendering library each have a `.Android.csproj` twin beside their
@@ -182,10 +184,9 @@ Prerequisites:
 - For the Android head and `KenneyAssetBrowser.WithAndroid.slnx`, the `android` workload
   (`dotnet workload install android`) and the Android SDK; to run it, an Android device or
   emulator reachable with `adb`.
-- A session appropriate to the head: an X11 display for LinuxX11, a Wayland compositor for
-  LinuxWayland, a Linux virtual console with framebuffer and input access for
-  LinuxFrameBuffer, macOS for MacOS, Windows for the two Windows heads, an Android device for
-  the Android head.
+- A session appropriate to the head: an X11 or Wayland session for Linux, a Linux virtual
+  console with framebuffer and input access for LinuxFrameBuffer, macOS for MacOS, Windows for
+  the Windows head, an Android device for the Android head.
 - A working OpenGL context for the 3D preview. `GlModelSceneRenderer` states that it runs
   against desktop OpenGL 3.3 and OpenGL ES 3.0 contexts, which is what the heads supply; the
   Android head supplies OpenGL ES 3.0.
@@ -207,7 +208,7 @@ Prerequisites:
 Run one head from the command line, from this application folder:
 
 ```text
-dotnet run --project src/KenneyAssetBrowser.LinuxX11/KenneyAssetBrowser.LinuxX11.csproj
+dotnet run --project src/KenneyAssetBrowser.Linux/KenneyAssetBrowser.Linux.csproj
 ```
 
 Build the Android head, and install it on a device or emulator. The install target needs
@@ -229,14 +230,13 @@ with fast deployment, so install it with the `Install` target rather than copyin
 
 `global.json` in this folder contains nothing but a test-runner selection - it sets the
 runner to `Microsoft.Testing.Platform`. Every test project is an `Exe` with
-`UseMicrosoftTestingPlatformRunner` set, so a plain `dotnet test` on the solution can
-report that no tests were found. Run each test project instead, either through the SDK or
-by executing the binary it builds:
+`UseMicrosoftTestingPlatformRunner` set. Name the project to run with `--project`; running
+the binary it builds works too:
 
 ```text
-dotnet run --project tests/libs/KenneyAssetBrowser.AssetRead.Tests/KenneyAssetBrowser.AssetRead.Tests.csproj
-dotnet run --project tests/libs/KenneyAssetBrowser.Rendering.Tests/KenneyAssetBrowser.Rendering.Tests.csproj
-dotnet run --project tests/libs/KenneyAssetBrowser.Settings.Tests/KenneyAssetBrowser.Settings.Tests.csproj
+dotnet test --project tests/libs/KenneyAssetBrowser.AssetRead.Tests/KenneyAssetBrowser.AssetRead.Tests.csproj -c Release
+dotnet test --project tests/libs/KenneyAssetBrowser.Rendering.Tests/KenneyAssetBrowser.Rendering.Tests.csproj -c Release
+dotnet test --project tests/libs/KenneyAssetBrowser.Settings.Tests/KenneyAssetBrowser.Settings.Tests.csproj -c Release
 ```
 
 The library tests need nothing beyond a filesystem: no display, no GPU, no network. They build
@@ -275,12 +275,10 @@ KenneyAssetBrowser/
       RegisterServices.cs                 The AddKenneyAssetBrowser() DI extension method
       KenneyAssetBrowser.Core.csproj      The net10.0 build for the desktop heads
       KenneyAssetBrowser.Core.Android.csproj  The Android twin: same sources, own obj.android/ and bin.android/
-    KenneyAssetBrowser.LinuxX11/          Head: Program.cs plus one runtime package
-    KenneyAssetBrowser.LinuxWayland/      Head: Program.cs plus one runtime package
+    KenneyAssetBrowser.Linux/             Head: Program.cs plus one runtime package
     KenneyAssetBrowser.LinuxFrameBuffer/  Head: Program.cs, opting into the folder picker and software keyboard
     KenneyAssetBrowser.MacOS/             Head: Program.cs plus one runtime package
-    KenneyAssetBrowser.Win32Skia/         Head: Program.cs plus one runtime package
-    KenneyAssetBrowser.WinWpfSkia/        Head: net10.0-windows, asks for a software render surface
+    KenneyAssetBrowser.Windows/           Head: Program.cs plus one runtime package
     KenneyAssetBrowser.Android/           Head: the Android application and activity, the manifest, one runtime package
     libs/
       KenneyAssetBrowser.AssetRead/       Zip reading and Kenney pack parsing; no UI types at all
@@ -289,7 +287,7 @@ KenneyAssetBrowser/
       KenneyAssetBrowser.Rendering/       Everything that draws: Skia, glTF, OpenGL, Tiled
         Cameras/                          OrbitCamera
         GL/                               ModelSceneGlCanvas, IModelSceneRenderer, GlModelSceneRenderer
-        Images/                           ImageCanvasPainter, LdrImageDecoder, SvgImageDecoder, FontSpecimenRenderer
+        Images/                           ImagePainterCanvas, ImageCanvasPainter, LdrImageDecoder, SvgImageDecoder, FontSpecimenRenderer
         Models/                           IModelLoader, GltfModelLoader, LoadedModel, AnimatedModel, the clip types
         Tiled/                            TiledMapParser, TiledMapDocument, TiledMapRenderer
         KenneyAssetBrowser.Rendering.Android.csproj  The Android twin of the Rendering project
@@ -309,10 +307,10 @@ project reference and file-links the shared UI with
 so `App.xaml` and `MainPage.xaml` compile into every head rather than into an assembly of
 their own. Core project-references all three `src/libs` libraries and carries every package
 that is not a head runtime; each head adds exactly one runtime package for its own platform,
-and the comment saying so is in all six head project files. The three libraries reference
+and the comment saying so is in every head project file. The three libraries reference
 neither Core nor each other: `KenneyAssetBrowser.AssetRead` knows nothing about UI,
-`KenneyAssetBrowser.Rendering` references CodeBrix.Platform only because it hosts the GL
-canvas control, and `KenneyAssetBrowser.Settings` only wraps the settings add-in. Each library test
+`KenneyAssetBrowser.Rendering` references CodeBrix.Platform only because it hosts the two
+canvas controls, and `KenneyAssetBrowser.Settings` only wraps the settings add-in. Each library test
 project references only the one library it mirrors; the PlayTests project references Core and
 imports the shared UI the way a head does.
 
@@ -322,8 +320,7 @@ CodeBrix.Platform packages and serves the desktop heads and the tests; its twin
 `X.Android.csproj` targets `net11.0-android37.1`, references their CodeBrix.Android
 counterparts and serves the Android head. The twin compiles the same source files under the
 same assembly name and root namespace, and builds into its own `obj.android/` and
-`bin.android/` folders; Imaging, glTF, SkiaSharp, SkiaSvg and the font package are
-referenced by both. The Android head references `KenneyAssetBrowser.Core.Android.csproj`,
+`bin.android/` folders; Imaging, glTF and the font package are referenced by both. The Android head references `KenneyAssetBrowser.Core.Android.csproj`,
 which references the `.Android` twins of the two libraries. Because each of those folders
 holds two project files, a bare `dotnet build` there is ambiguous: build a solution, or name
 the project file. `KenneyAssetBrowser.AssetRead` holds no UI types and references no
@@ -336,18 +333,18 @@ and every view model run unchanged.
 
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
-| CodeBrix.Platform | The framework itself: `Application`, `Window`, `Frame`, `Page`, the Simple MVVM toolkit (`SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`, `SimpleOsInfo`, the dialog helpers), the folder picker, and the element and dependency-property surface the GL canvas subclass derives from | `src/KenneyAssetBrowser.Core/KenneyAssetBrowser.Core.csproj`, `src/libs/KenneyAssetBrowser.Rendering/KenneyAssetBrowser.Rendering.csproj` |
-| CodeBrix.Platform Skia runtime for each head | The per-platform runtime; exactly one package per head project | the six `src/KenneyAssetBrowser.<Head>/*.csproj` |
+| CodeBrix.Platform | The framework itself: `Application`, `Window`, `Frame`, `Page`, the Simple MVVM toolkit (`SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`, `SimpleOsInfo`, the dialog helpers), the folder picker, the element and dependency-property surface the GL canvas subclass derives from, and `SKCanvasElement`, the base class of `ImagePainterCanvas`, the drawing surface of the 2D viewer | `src/KenneyAssetBrowser.Core/KenneyAssetBrowser.Core.csproj`, `src/libs/KenneyAssetBrowser.Rendering/KenneyAssetBrowser.Rendering.csproj`, `src/libs/KenneyAssetBrowser.Rendering/Images/ImagePainterCanvas.cs` |
+| CodeBrix.Platform Skia runtime for each head | The per-platform runtime; exactly one package per head project | the `src/KenneyAssetBrowser.<Head>/*.csproj` files |
 | CodeBrix.Platform Merriweather font package | Supplies Merriweather as the default text font, with the Noto Serif faces as fallbacks | `src/KenneyAssetBrowser.UI/App.xaml.cs` |
 | CodeBrix.Platform.FlexPanel add-in | The wrapping header row of the Browsing View, and the viewer/facts split whose main axis flips with window orientation | `src/KenneyAssetBrowser.UI/Views/MainPage.xaml`, `src/KenneyAssetBrowser.UI/Views/MainPage.xaml.cs` |
-| CodeBrix.Platform SkiaSharp views package | `SKXamlCanvas`, the drawing surface the 2D viewer paints on | `src/KenneyAssetBrowser.UI/Views/MainPage.xaml`, `src/KenneyAssetBrowser.UI/Views/MainPage.xaml.cs` |
+| CodeBrix.GraphicsCore | The Skia bitmap, canvas, paint and typeface types the Rendering library draws with; it arrives with CodeBrix.Platform, and its platform packages supply the native libraries so the Rendering tests can draw outside a running head | `src/libs/KenneyAssetBrowser.Rendering/Images/`, `src/libs/KenneyAssetBrowser.Rendering/Tiled/TiledMapRenderer.cs`, `tests/libs/KenneyAssetBrowser.Rendering.Tests/KenneyAssetBrowser.Rendering.Tests.csproj` |
 | CodeBrix.Platform.Graphics3DGL add-in | `GLCanvasElement` (the base class of `ModelSceneGlCanvas`), the initialization-state report, and transitively the `GL` type the shader renderer draws with | `src/libs/KenneyAssetBrowser.Rendering/GL/ModelSceneGlCanvas.cs`, `src/libs/KenneyAssetBrowser.Rendering/GL/GlModelSceneRenderer.cs` |
 | CodeBrix.Platform.AudioPlayer add-in | The `AudioPlayer` element that decodes and plays a pack's clips from a stream, and exposes the position and duration the scrubber binds to | `src/KenneyAssetBrowser.UI/Views/MainPage.xaml`, `src/KenneyAssetBrowser.UI/Views/MainPage.xaml.cs` |
 | CodeBrix.Platform.AppSettings add-in | The whole settings store - typed get and set, change events, startup auto-backup and pruning, corruption recovery, import and export - wrapped by this application's own facade | `src/libs/KenneyAssetBrowser.Settings/SettingsService.cs`, `src/libs/KenneyAssetBrowser.Settings/LoggingService.cs` |
 | CodeBrix.Compression | Zip reading: the archive type, its entries and entry streams; the tests also use its zip writer | `src/libs/KenneyAssetBrowser.AssetRead/BundleArchive.cs`, `tests/libs/KenneyAssetBrowser.AssetRead.Tests/TestZipBuilder.cs` |
 | CodeBrix.Graphics3D.Gltf2 | Reads `.glb` and `.gltf` documents and evaluates their scenes into triangles; its scene evaluation is what CPU-bakes the animation clips, and its builders make the tiny in-memory models the loader tests use | `src/libs/KenneyAssetBrowser.Rendering/Models/GltfModelLoader.cs`, `src/libs/KenneyAssetBrowser.Rendering/Models/AnimatedModel.cs`, `tests/libs/KenneyAssetBrowser.Rendering.Tests/TestData/TestAssets.cs` |
 | CodeBrix.Imaging | Decodes PNG, JPEG, WebP and the rest into RGBA, both as a bitmap for display and as raw bytes for a GPU texture upload | `src/libs/KenneyAssetBrowser.Rendering/Images/LdrImageDecoder.cs` |
-| CodeBrix.SkiaSvg | Rasterizes a pack's SVG art for the viewer and for grid thumbnails | `src/libs/KenneyAssetBrowser.Rendering/Images/SvgImageDecoder.cs` |
+| CodeBrix.GraphicsCore.Svg | Rasterizes a pack's SVG art for the viewer and for grid thumbnails | `src/libs/KenneyAssetBrowser.Rendering/Images/SvgImageDecoder.cs` |
 | CodeBrix.Platform.PlayTest | The test head the PlayTests drive the real page through, with its OpenGL companion package referenced but launched as unavailable | `tests/KenneyAssetBrowser.PlayTests/KenneyAssetBrowser.PlayTests.csproj` (the base package through `PlayTestSupport/CodeBrix.Sample.PlayTests.props`) |
 | CodeBrix.Sqlite | Not referenced by the application directly; it arrives with the AppSettings add-in and its store type is named by the settings tests | `tests/libs/KenneyAssetBrowser.Settings.Tests/SettingsStoreTests.cs` |
 | CodeBrix.Android | The Android implementation of the same framework, with the Android forms of the FlexPanel, SkiaSharp views, Graphics3DGL, AudioPlayer and AppSettings add-ins; the Android head and the `.Android` twins of Core and the Settings and Rendering libraries reference these instead of the CodeBrix.Platform packages. The AudioPlayer form plays through CodeBrix.Audio.Android, which it starts itself | `src/KenneyAssetBrowser.Android/KenneyAssetBrowser.Android.csproj`, `src/KenneyAssetBrowser.Core/KenneyAssetBrowser.Core.Android.csproj`, `src/libs/KenneyAssetBrowser.Settings/KenneyAssetBrowser.Settings.Android.csproj`, `src/libs/KenneyAssetBrowser.Rendering/KenneyAssetBrowser.Rendering.Android.csproj` |
@@ -356,10 +353,8 @@ Third-party libraries:
 
 | Library | What it does in this application | Where |
 | --- | --- | --- |
-| SkiaSharp | The bitmap, canvas, paint and typeface types the Rendering library draws with | `src/libs/KenneyAssetBrowser.Rendering/Images/`, `src/libs/KenneyAssetBrowser.Rendering/Tiled/TiledMapRenderer.cs` |
 | Microsoft.Extensions.Hosting and Logging.Console | The generic host that backs `SimpleServiceResolver`, and the Debug-only console logger factory | `src/KenneyAssetBrowser.Core/Helpers/HostHelper.cs`, `src/KenneyAssetBrowser.UI/App.xaml.cs` |
 | xUnit v3, Microsoft.NET.Test.Sdk, SilverAssertions | The test stack every test project uses | `tests/libs/*/*.csproj`, `tests/KenneyAssetBrowser.PlayTests/KenneyAssetBrowser.PlayTests.csproj` (xUnit v3 and Microsoft.NET.Test.Sdk through `PlayTestSupport/CodeBrix.Sample.PlayTests.props`) |
-| SkiaSharp Linux native assets | Supplies the native Skia library so the Rendering tests can draw outside a running head | `tests/libs/KenneyAssetBrowser.Rendering.Tests/KenneyAssetBrowser.Rendering.Tests.csproj` |
 
 ## Worth studying in this application
 
@@ -456,22 +451,24 @@ on the same Skia surface. The drawing lives in
 `src/libs/KenneyAssetBrowser.Rendering/Images/ImageCanvasPainter.cs`, a plain class with no
 UI types: it draws the transparency checkerboard, places the bitmap, applies the zoom, and
 dims everything outside a highlighted region before outlining it. `MainViewModel` owns the
-painter as a bound property and the page's paint handler forwards the canvas and its size to
-it in one line. Repaint requests travel the other way through `IImageCanvasBridge`, a
+painter as a property, and the page binds it to `ImagePainterCanvas`, a small
+`SKCanvasElement` subclass beside the painter that forwards the window's canvas and its size to
+it. Repaint requests travel the other way through `IImageCanvasBridge`, a
 one-delegate interface the view model implements and the page fills in - wrapping the call
 in a dispatcher enqueue, because the view model raises it from continuations that may not be
-on the UI thread. Two sharp edges: a resize alone does not repaint, so the page invalidates
-on `SizeChanged` too; and at a 2x zoom and above the painter switches to nearest-neighbor sampling,
+on the UI thread. Two sharp edges: the canvas arrives in the page's units while the painter
+works in screen pixels, so the element undoes the display scale before it calls the painter;
+and at a 2x zoom and above the painter switches to nearest-neighbor sampling,
 which is the right default for pixel art. The painter's layout math (`GetImageRect`,
 `CanvasToImage`) is public precisely so it can be tested without a canvas, and the test
 project does exactly that. Selecting a sprite row in the facts pane sets the painter's
 highlight rectangle in image pixels; the painter converts it with the same scale it used to
 place the image, so the spotlight tracks zoom with no extra work, and re-selecting the same
 row clears it.
-See [Paint a zoomable image on an SKXamlCanvas from the view model](../BLUEPRINTS-GraphicsAndRendering.md#paint-a-zoomable-image-on-an-skxamlcanvas-from-the-view-model),
+See [Paint a zoomable image on an SKCanvasElement from the view model](../BLUEPRINTS-GraphicsAndRendering.md#paint-a-zoomable-image-on-an-skcanvaselement-from-the-view-model),
 [Spotlight one region of an image on the canvas](../BLUEPRINTS-GraphicsAndRendering.md#spotlight-one-region-of-an-image-on-the-canvas),
 [Decode raster images with the CodeBrix Imaging library into a Skia bitmap](../BLUEPRINTS-GraphicsAndRendering.md#decode-raster-images-with-the-codebrix-imaging-library-into-a-skia-bitmap)
-and [Rasterize SVG art with the CodeBrix SkiaSvg library](../BLUEPRINTS-GraphicsAndRendering.md#rasterize-svg-art-with-the-codebrix-skiasvg-library).
+and [Rasterize SVG art with the CodeBrix GraphicsCore Svg library](../BLUEPRINTS-GraphicsAndRendering.md#rasterize-svg-art-with-the-codebrix-graphicscore-svg-library).
 
 ### The 3D viewer: a GL control in a library, and getting a model to it
 
@@ -488,7 +485,7 @@ file. The page places the control and binds; `MainViewModel` holds the loaded mo
 play state and knows nothing about OpenGL. Three sharp edges are recorded in the code
 itself: renderer initialization is idempotent and called from both the init callback and the
 render callback, because a canvas that starts collapsed may render before it initializes;
-the head's own Skia renderer shares the GL context, so every state the render touches is
+every OpenGL element of the window shares the GL context, so every state the render touches is
 saved and restored in a `finally`; and matrices are uploaded without transposing on purpose,
 since the row-major layout the numerics types use is already the transpose OpenGL wants.
 See [Host an OpenGL scene in XAML with a GLCanvasElement subclass](../BLUEPRINTS-GraphicsAndRendering.md#host-an-opengl-scene-in-xaml-with-a-glcanvaselement-subclass),
@@ -640,9 +637,8 @@ and [Start work you cannot await through a helper that observes it](../BLUEPRINT
 ### Startup, and why every package lives where it does
 
 The heads are the shortest files in the application: initialize logging, build a host with a
-factory for `App` and one platform call, run. Only two heads add anything - WinWpfSkia asks
-its host for a software render surface after `Build()`, and LinuxFrameBuffer configures its
-orientation, picker and keyboard. Everything else happens in `App`: font configuration,
+factory for `App` and one platform call, run. Only LinuxFrameBuffer adds anything: it
+configures its orientation, picker and keyboard. Everything else happens in `App`: font configuration,
 `SimpleServiceResolver` created from `HostHelper`'s provider with services registered
 through the single `AddKenneyAssetBrowser()` extension, `SetIsDesignMode(false)` so view
 models built by the XAML parser run their real path, the settings store, and only then
@@ -650,7 +646,7 @@ models built by the XAML parser run their real path, the settings store, and onl
 exactly one platform head package per head, everything else in Core, each add-in carrying a
 comment saying what it is for.
 `src/libs/KenneyAssetBrowser.Rendering/KenneyAssetBrowser.Rendering.csproj` is the one place
-that needs a note beyond that - because it hosts a XAML control it must keep its own root
+that needs a note beyond that - because it hosts XAML controls it must keep its own root
 namespace rather than the application's, or the generated per-head resources class collides
 across assemblies and the build fails with a duplicate-type error rather than a namespace
 complaint. The same file records why it names both the base platform package and the
@@ -668,9 +664,10 @@ test project that mirrors it. `KenneyAssetBrowser.AssetRead.Tests` writes the ar
 case needs with the compression library's zip writer, including a deliberately corrupt one
 to prove that a bad file becomes a warning rather than a failed catalog.
 `KenneyAssetBrowser.Rendering.Tests` builds its own PNGs from Skia bitmaps and its own
-single-triangle glTF binaries from the glTF toolkit, and it has to reference the native Skia
-package explicitly - in a running application the head supplies that, but a bare test host
-does not, and the project file says so. `KenneyAssetBrowser.Settings.Tests` gives each case
+single-triangle glTF binaries from the glTF toolkit, and it has to reference the
+CodeBrix.GraphicsCore platform packages with the native Skia libraries explicitly - in a
+running application the head supplies them, but a bare test host does not, and the project
+file says so. `KenneyAssetBrowser.Settings.Tests` gives each case
 its own temporary folder and constructs the store against it directly rather than through
 the process-wide facade, except for the one case that checks the facade itself; the store's
 own file-name constants are public, so the tests assert against the real naming scheme

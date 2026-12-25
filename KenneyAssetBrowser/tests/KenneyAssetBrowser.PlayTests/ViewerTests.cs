@@ -2,10 +2,10 @@ using System;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using CodeBrix.GraphicsCore.Skia;
 using CodeBrix.Platform.PlayTest;
+using KenneyAssetBrowser.Rendering;
 using SilverAssertions;
-using SkiaSharp;
-using SkiaSharp.Views.Windows;
 using Xunit;
 
 namespace KenneyAssetBrowser.PlayTests;
@@ -175,7 +175,7 @@ public sealed partial class ApplicationTests
         for (var i = 0; i < 14; i++) await Button("+").ClickAsync();
         await Expect(Page.GetByText("1600%", new() { Exact = true })).ToBeVisibleAsync();
         await Button("Fit").ClickAsync();
-        var canvas = await Page.GetByType<SKXamlCanvas>().BoundingBoxAsync();
+        var canvas = await Page.GetByType<ImagePainterCanvas>().BoundingBoxAsync();
         await Page.Mouse.MoveAsync(canvas.X + canvas.Width / 2, canvas.Y + canvas.Height / 2);
         await Page.Mouse.WheelAsync(0, -120);
         await Expect(Page.GetByText("125%", new() { Exact = true })).ToBeVisibleAsync();

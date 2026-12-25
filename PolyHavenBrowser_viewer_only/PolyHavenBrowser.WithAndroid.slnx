@@ -5,20 +5,27 @@
        Open PolyHavenBrowser.slnx instead if you only have the plain .NET SDK. -->
   <Project Path="src/PolyHavenBrowser.UI/PolyHavenBrowser.UI.shproj" />
   <Project Path="src/PolyHavenBrowser.Core/PolyHavenBrowser.Core.csproj" />
-  <Project Path="src/PolyHavenBrowser.Core/PolyHavenBrowser.Core.Android.csproj" />
-  <Project Path="src/PolyHavenBrowser.LinuxX11/PolyHavenBrowser.LinuxX11.csproj" />
-  <Project Path="src/PolyHavenBrowser.LinuxWayland/PolyHavenBrowser.LinuxWayland.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/PolyHavenBrowser.Core/PolyHavenBrowser.Core.Android.csproj" /> -->
+  <Project Path="src/PolyHavenBrowser.Linux/PolyHavenBrowser.Linux.csproj" />
   <Project Path="src/PolyHavenBrowser.LinuxFrameBuffer/PolyHavenBrowser.LinuxFrameBuffer.csproj" />
   <Project Path="src/PolyHavenBrowser.MacOS/PolyHavenBrowser.MacOS.csproj" />
-  <Project Path="src/PolyHavenBrowser.Win32Skia/PolyHavenBrowser.Win32Skia.csproj" />
-  <Project Path="src/PolyHavenBrowser.WinWpfSkia/PolyHavenBrowser.WinWpfSkia.csproj" />
-  <Project Path="src/PolyHavenBrowser.Android/PolyHavenBrowser.Android.csproj">
+  <Project Path="src/PolyHavenBrowser.Windows/PolyHavenBrowser.Windows.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/PolyHavenBrowser.Android/PolyHavenBrowser.Android.csproj">
     <Deploy Solution="Debug|*" />
-  </Project>
+  </Project> -->
   <Folder Name="/Libraries/">
     <Project Path="src/libs/PolyHavenBrowser.PolyHavenApiClient/PolyHavenBrowser.PolyHavenApiClient.csproj" />
     <Project Path="src/libs/PolyHavenBrowser.Rendering/PolyHavenBrowser.Rendering.csproj" />
-    <Project Path="src/libs/PolyHavenBrowser.Rendering/PolyHavenBrowser.Rendering.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="src/libs/PolyHavenBrowser.Rendering/PolyHavenBrowser.Rendering.Android.csproj" /> -->
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/PolyHavenBrowser.ViewerOnly.PlayTests/PolyHavenBrowser.ViewerOnly.PlayTests.csproj" />

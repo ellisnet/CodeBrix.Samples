@@ -38,15 +38,12 @@ else is the guest.
 - How an application is laid out as a shared UI project, a Core project, a
   library under `src/libs` and its mirror under `tests/libs`:
   [Organize an application as src libs plus tests libs around a shared UI project](../BLUEPRINTS-ProjectLayoutAndPackaging.md#organize-an-application-as-src-libs-plus-tests-libs-around-a-shared-ui-project).
-- How `App.xaml` and the `Views` folder are compiled into all six executables
+- How `App.xaml` and the `Views` folder are compiled into every head's executable
   through a shared items project:
   [Share App xaml and the views across heads with a shared project](../BLUEPRINTS-ProjectLayoutAndPackaging.md#share-app-xaml-and-the-views-across-heads-with-a-shared-project).
 - Why the Core library's `RootNamespace` is set to the application name, and what
   the shared XAML then writes to reach the view models:
   [Set the Core library root namespace to the application namespace](../BLUEPRINTS-ProjectLayoutAndPackaging.md#set-the-core-library-root-namespace-to-the-application-namespace).
-- How one Windows-targeting head stays inside a solution that restores on Linux
-  and macOS:
-  [Let a Windows-targeting head build inside a cross-platform solution](../BLUEPRINTS-ProjectLayoutAndPackaging.md#let-a-windows-targeting-head-build-inside-a-cross-platform-solution).
 - How a folder of committed content becomes a folder beside the binaries that the
   running program can read, and how the notices file records what is in it:
   [Record bundled third-party content in a notices file](../BLUEPRINTS-ProjectLayoutAndPackaging.md#record-bundled-third-party-content-in-a-notices-file).
@@ -58,7 +55,7 @@ else is the guest.
   one page:
   [Create the main window and navigate to the first page](../BLUEPRINTS-AppStructureAndStartup.md#create-the-main-window-and-navigate-to-the-first-page).
 - How to give `SimpleServiceResolver` a generic-host builder from the shared Core
-  library instead of duplicating it in six heads:
+  library instead of duplicating it in every head:
   [Supply a generic host builder to SimpleServiceResolver](../BLUEPRINTS-AppStructureAndStartup.md#supply-a-generic-host-builder-to-simpleserviceresolver).
 - Why a view model constructed by the XAML designer needs a guard, and what it is
   paired with at startup:
@@ -70,9 +67,6 @@ else is the guest.
   [Set a bundled font as the default text font and register script fallbacks](../BLUEPRINTS-AppStructureAndStartup.md#set-a-bundled-font-as-the-default-text-font-and-register-script-fallbacks).
 - How to get console diagnostics while developing and a silent Release build:
   [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds).
-- The one per-head behavioral difference in the whole application, applied after
-  `Build()` and before `Run()`:
-  [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
 - How the test project is shaped so the family's runner discovers its tests:
   [Set up an xUnit v3 test project for a CodeBrix library](../BLUEPRINTS-Testing.md#set-up-an-xunit-v3-test-project-for-a-codebrix-library).
 - How the library keeps its runtime type internal and still lets its tests drive
@@ -116,27 +110,23 @@ else is the guest.
 
 There is one solution, `DRAKON.Brix.slnx`, and its own comment says what it is:
 everything that builds with the plain .NET SDK on Linux, macOS and Windows. It
-holds the shared UI project, the Core project, all six heads, the one library
+holds the shared UI project, the Core project, all the heads, the one library
 under a `Libraries` solution folder and the test projects under a `Tests`
-solution folder. There is no second, Windows-only solution, because every head
-here is a Skia head.
+solution folder. There is no second, Windows-only solution, because every head,
+the Windows one included, is a plain `net10.0` project.
 
 The heads:
 
 | Project | Platform |
 | --- | --- |
-| `src/DRAKON.Brix.LinuxX11` | Linux, X11 |
-| `src/DRAKON.Brix.LinuxWayland` | Linux, Wayland |
+| `src/DRAKON.Brix.Linux` | Linux, in an X11 or a Wayland session |
 | `src/DRAKON.Brix.LinuxFrameBuffer` | Linux, framebuffer (no display server) |
 | `src/DRAKON.Brix.MacOS` | macOS |
-| `src/DRAKON.Brix.Win32Skia` | Windows, Win32 window |
-| `src/DRAKON.Brix.WinWpfSkia` | Windows, Skia hosted in a WPF window |
+| `src/DRAKON.Brix.Windows` | Windows |
 
 Prerequisites:
 
-- The .NET 10 SDK. Every project targets `net10.0`; the WinWpfSkia head targets
-  `net10.0-windows` and sets `EnableWindowsTargeting` so the solution still
-  restores on Linux and macOS. No workload is needed.
+- The .NET 10 SDK. Every project targets `net10.0`. No workload is needed.
 - Nothing else. There is no Tcl or Tk installation anywhere in the picture: the
   interpreter, the toolkit, the message catalog, the SQLite command and the PDF
   command are all managed code arriving as packages, and the editor's own program
@@ -148,13 +138,14 @@ Prerequisites:
 To run one head from the command line, from this folder:
 
 ```text
-dotnet run --project src/DRAKON.Brix.LinuxX11
-dotnet run --project src/DRAKON.Brix.LinuxWayland
+dotnet run --project src/DRAKON.Brix.Linux
 dotnet run --project src/DRAKON.Brix.LinuxFrameBuffer
 dotnet run --project src/DRAKON.Brix.MacOS
-dotnet run --project src/DRAKON.Brix.Win32Skia
-dotnet run --project src/DRAKON.Brix.WinWpfSkia
+dotnet run --project src/DRAKON.Brix.Windows
 ```
+
+The Linux head is one program for both kinds of session: it is a Wayland client in a
+Wayland session and an X11 client in an X11 session.
 
 The window opens empty for a moment and then fills, because the editor's user
 interface is created by the guest program on its own thread rather than by the
@@ -170,14 +161,11 @@ The test projects, `tests/libs/DRAKON.Brix.TclBridge.Tests` and
 `tests/DRAKON.Brix.PlayTests`, use xUnit v3 with SilverAssertions, build as
 `Exe` and set `UseMicrosoftTestingPlatformRunner`, so each test assembly is a
 self-executing binary; `global.json` in this folder selects the Microsoft.Testing.Platform
-runner, and each test project file sets the same thing again for itself. That
-matters in practice: a plain `dotnet test` can
-report that it discovered zero tests. When it does, build the test project and
-run the produced executable directly:
+runner, and each test project file sets the same thing again for itself. Name the
+project to run with `--project`; running the built executable directly works too:
 
 ```text
-dotnet build tests/libs/DRAKON.Brix.TclBridge.Tests/DRAKON.Brix.TclBridge.Tests.csproj -c Release
-./tests/libs/DRAKON.Brix.TclBridge.Tests/bin/Release/net10.0/DRAKON.Brix.TclBridge.Tests
+dotnet test --project tests/libs/DRAKON.Brix.TclBridge.Tests/DRAKON.Brix.TclBridge.Tests.csproj -c Release
 ```
 
 What each test project needs:
@@ -216,12 +204,10 @@ DRAKON.Brix/
       Assets/drakon/                    The editor's own program tree, copied beside the binaries at build time
       Helpers/HostHelper.cs             The IHostBuilderProvider that SimpleServiceResolver builds its container from
       ViewModels/MainViewModel.cs       The page's view model; deliberately empty, because the guest owns the UI
-    DRAKON.Brix.LinuxX11/               Head: Program.cs plus a csproj with one runtime package
-    DRAKON.Brix.LinuxWayland/           Head: Program.cs plus a csproj with one runtime package
+    DRAKON.Brix.Linux/                  Head: Program.cs plus a csproj with one runtime package; X11 and Wayland
     DRAKON.Brix.LinuxFrameBuffer/       Head: Program.cs plus a csproj with one runtime package
     DRAKON.Brix.MacOS/                  Head: Program.cs plus a csproj with one runtime package
-    DRAKON.Brix.Win32Skia/              Head: Program.cs plus a csproj with one runtime package
-    DRAKON.Brix.WinWpfSkia/             Same, plus net10.0-windows and a software render surface
+    DRAKON.Brix.Windows/                Head: Program.cs plus a csproj with one runtime package
     libs/
       DRAKON.Brix.TclBridge/            The "talk to Tcl" layer; the only project that knows the guest exists
         DrakonRuntime.cs                The boot sequence, both boot modes, and the diagnostic sink
@@ -241,7 +227,7 @@ The dependency direction is one way. Each head project takes a project reference
 on `DRAKON.Brix.Core` and file-links the shared UI by importing
 `..\DRAKON.Brix.UI\DRAKON.Brix.UI.projitems` with `Label="Shared"`, so `App.xaml`,
 `App.xaml.cs`, `MainPage.xaml` and `MainPage.xaml.cs` are compiled once into each
-of the six head assemblies. That is why each head csproj also has to tell MSBuild
+of the head assemblies. That is why each head csproj also has to tell MSBuild
 to treat `.xaml` files as `Page` items. `DRAKON.Brix.Core` references the one
 library, so the heads pick the bridge up transitively, and carries every package
 the application shares. The library references nothing in the application.
@@ -260,12 +246,12 @@ code namespace are three different strings on purpose.
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
 | CodeBrix.Platform | The XAML framework itself: `Application`, `Window`, `Frame`, `Page` and the `Grid` the host sits in, plus `SimpleViewModel`, `SimpleServiceResolver`, `IXamlRootGetter`, `IHostBuilderProvider`, `CodeBrixPlatformHostBuilder` and `FeatureConfiguration.Font` | `src/DRAKON.Brix.Core/DRAKON.Brix.Core.csproj`; used throughout `src/DRAKON.Brix.UI/` |
-| CodeBrix.Platform.TkCanvas | The managed Tk toolkit: `TkHostView` (the XAML element the whole guest UI draws into), `TkBootstrap` (which registers the Tk command surface on an interpreter), `TkTclBridge` (the Tcl-to-toolkit command bridge, in hosted or direct form), `TkWindow`, `WindowTree` and the file-dialog adapter | `src/libs/DRAKON.Brix.TclBridge/DrakonRuntime.cs`, `src/libs/DRAKON.Brix.TclBridge/RuntimeHost.cs`, `src/DRAKON.Brix.UI/Views/MainPage.xaml` |
+| CodeBrix.Platform.TkCanvas.GraphicsCore | The managed Tk toolkit, drawing with CodeBrix.GraphicsCore. Its namespaces are those of CodeBrix.Platform.TkCanvas; only the package and the assembly have this name: `TkHostView` (the XAML element the whole guest UI draws into), `TkBootstrap` (which registers the Tk command surface on an interpreter), `TkTclBridge` (the Tcl-to-toolkit command bridge, in hosted or direct form), `TkWindow`, `WindowTree` and the file-dialog adapter | `src/libs/DRAKON.Brix.TclBridge/DrakonRuntime.cs`, `src/libs/DRAKON.Brix.TclBridge/RuntimeHost.cs`, `src/DRAKON.Brix.UI/Views/MainPage.xaml` |
 | CodeBrix.Platform.TclTk | The managed Tcl interpreter the guest program runs on: `Interpreter`, `Result`, `ReturnCode`, the command base types the application's two Tcl commands derive from, and the interpreter tuning switches. It arrives transitively with the toolkit | `src/libs/DRAKON.Brix.TclBridge/DrakonRuntime.cs`, `src/libs/DRAKON.Brix.TclBridge/Commands/` |
 | CodeBrix.Platform.TclTk.Extras | The extra Tcl commands the guest requires and the base engine does not have: a `sqlite3` command, which is how the editor reads and writes its documents, and a `pdf4tcl` command surface, which is how it exports PDFs. `TclTkExtras.RegisterAll` installs both | `src/libs/DRAKON.Brix.TclBridge/DrakonRuntime.cs` |
-| CodeBrix.Platform.SkiaSharp.Views | The Skia surface the toolkit draws the whole guest user interface onto. It arrives transitively with the toolkit, so nothing here declares it and the whole application resolves one Skia version | `src/DRAKON.Brix.UI/Views/MainPage.xaml`, `src/libs/DRAKON.Brix.TclBridge/DRAKON.Brix.TclBridge.csproj` |
+| CodeBrix.GraphicsCore | The Skia the toolkit draws the whole guest user interface with. It arrives transitively with the toolkit and with CodeBrix.Platform, and each head's runtime package brings its native library, so no application project declares it. The library test project has no head and references the native package for Linux itself; the PlayTests decode their screenshots with it | `src/DRAKON.Brix.UI/Views/MainPage.xaml`, `tests/libs/DRAKON.Brix.TclBridge.Tests/DRAKON.Brix.TclBridge.Tests.csproj`, `tests/DRAKON.Brix.PlayTests/ThemeTests.cs` |
 | CodeBrix.Platform.Fonts.OpenSans | Ships the Open Sans font that is set as the application-wide default and as the page's `FontFamily`, addressed through an `ms-appx:///` URI | `src/DRAKON.Brix.Core/DRAKON.Brix.Core.csproj`, `src/DRAKON.Brix.UI/App.xaml`, `src/DRAKON.Brix.UI/App.xaml.cs`, `src/DRAKON.Brix.UI/Views/MainPage.xaml` |
-| CodeBrix.Platform runtime for the head | Exactly one runtime package per head - the X11, Wayland, framebuffer, macOS, Win32 and WPF Skia runtimes - and nothing else | the six head csproj files under `src/` |
+| CodeBrix.Platform runtime for the head | Exactly one runtime package per head - the Linux, framebuffer, macOS and Windows runtimes - and nothing else | the head csproj files under `src/` |
 | SilverAssertions | The assertion style the test projects use | `tests/libs/DRAKON.Brix.TclBridge.Tests/`, `tests/DRAKON.Brix.PlayTests/` |
 
 Third-party libraries:
@@ -274,7 +260,6 @@ Third-party libraries:
 | --- | --- | --- |
 | Microsoft.Extensions.Hosting | `Host.CreateDefaultBuilder()` behind an `IHostBuilderProvider`, which `SimpleServiceResolver` uses to build the dependency-injection container | `src/DRAKON.Brix.Core/DRAKON.Brix.Core.csproj`, `src/DRAKON.Brix.Core/Helpers/HostHelper.cs` |
 | Microsoft.Extensions.Logging.Console | The `LoggerFactory` with a console provider that is wired into the platform's ambient logger in Debug builds | `src/DRAKON.Brix.Core/DRAKON.Brix.Core.csproj`, `src/DRAKON.Brix.UI/App.xaml.cs` |
-| SkiaSharp native assets for Linux | The native Skia library the test project needs, because it boots the toolkit with no head present to supply it | `tests/libs/DRAKON.Brix.TclBridge.Tests/DRAKON.Brix.TclBridge.Tests.csproj` |
 | xUnit v3 and Microsoft.Testing.Platform | The test framework and the runner | `tests/libs/DRAKON.Brix.TclBridge.Tests/DRAKON.Brix.TclBridge.Tests.csproj` |
 
 ## Worth studying in this application
@@ -505,9 +490,10 @@ and the answer comes back through the same diagnostic sink every startup failure
 so a live-only question is asked and answered in the log with no mouse and no second
 build. Nothing about the application changes when the variable is not set.
 
-The project file has two things to notice. It references the native Skia asset
-directly, because a test host has no head to supply it, and it turns parallelism
-off in `xunit.runner.json` because interpreters keep process-global state. Read
+The project file has two things to notice. It references the native
+CodeBrix.GraphicsCore package directly, because a test host has no head to supply it,
+and it turns parallelism off in `xunit.runner.json` because interpreters keep
+process-global state. Read
 `tests/libs/DRAKON.Brix.TclBridge.Tests/DrnFileOpenTests.cs` and then
 `tests/libs/DRAKON.Brix.TclBridge.Tests/Support/SampleLocations.cs`. See
 [Set up an xUnit v3 test project for a CodeBrix library](../BLUEPRINTS-Testing.md#set-up-an-xunit-v3-test-project-for-a-codebrix-library),
@@ -517,14 +503,13 @@ off in `xunit.runner.json` because interpreters keep process-global state. Read
 and
 [Drive a running application from an environment variable and report to the log](../BLUEPRINTS-Testing.md#drive-a-running-application-from-an-environment-variable-and-report-to-the-log).
 
-### The six-head skeleton around it all
+### The multi-head skeleton around it all
 
-Everything outside the bridge library is the plain six-head skeleton, unchanged.
+Everything outside the bridge library is the plain multi-head skeleton, unchanged.
 If you are here for the project layout rather than for interpreter hosting, read it
 in this order: a head's `Program.cs` (they are identical apart from the call that
-names the backend, and the WinWpfSkia head's extra render-surface block), then that
-head's csproj for the `Page` glob, the `Label="Shared"` import, the project
-reference and its single runtime package, then
+names the backend), then that head's csproj for the `Page` glob, the
+`Label="Shared"` import, the project reference and its single runtime package, then
 `src/DRAKON.Brix.UI/DRAKON.Brix.UI.projitems` for what the shared project
 contributes, then `src/DRAKON.Brix.UI/App.xaml.cs` for the startup sequence, and
 finally `src/DRAKON.Brix.Core/Helpers/HostHelper.cs`.
@@ -544,8 +529,6 @@ the designer at run time and returns from its constructor early. See
 [Share App xaml and the views across heads with a shared project](../BLUEPRINTS-ProjectLayoutAndPackaging.md#share-app-xaml-and-the-views-across-heads-with-a-shared-project),
 [Set the Core library root namespace to the application namespace](../BLUEPRINTS-ProjectLayoutAndPackaging.md#set-the-core-library-root-namespace-to-the-application-namespace),
 [Carry every package in one Core library and give each head exactly one runtime package](../BLUEPRINTS-ProjectLayoutAndPackaging.md#carry-every-package-in-one-core-library-and-give-each-head-exactly-one-runtime-package),
-[Let a Windows-targeting head build inside a cross-platform solution](../BLUEPRINTS-ProjectLayoutAndPackaging.md#let-a-windows-targeting-head-build-inside-a-cross-platform-solution),
-[Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head),
 [Set a bundled font as the default text font and register script fallbacks](../BLUEPRINTS-AppStructureAndStartup.md#set-a-bundled-font-as-the-default-text-font-and-register-script-fallbacks)
 and
 [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds).
@@ -576,8 +559,7 @@ elsewhere for the rest. It has:
 - No services registered in the resolver. The registration lambda in `App.xaml.cs`
   is a comment, so the wiring is shown but no resolution is.
 - Nothing about the framebuffer head's on-screen keyboard, about theming, or about
-  per-head behavior beyond the one render-surface line. The guest draws itself the
-  same way everywhere.
+  per-head behavior. The guest draws itself the same way everywhere.
 - No unit tests of application logic, because there is almost none; the test
   project tests the guest's boot and open paths instead. A diagnostic mode inside
   `DrakonRuntime` can drive the running editor from script for maintainers, which

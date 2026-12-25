@@ -2,17 +2,17 @@
 //
 // Icon loader for Pinta.Brix: serves the upstream icon set (embedded in this
 // assembly under Assets/icons) as engine ImageSurfaces. PNG sizes are used
-// when available; scalable SVG icons are rendered with CodeBrix.SkiaSvg.
+// when available; scalable SVG icons are rendered with CodeBrix.GraphicsCore.Svg.
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using CodeBrix.GraphicsCore.Skia;
+using CodeBrix.GraphicsCore.Svg;
 using Pinta.Brix.Engine;
 using Pinta.Brix.Engine.Drawing;
-using SkiaSharp;
-using CodeBrix.SkiaSvg;
 
 namespace Pinta.Brix.Controls;
 

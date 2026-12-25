@@ -3,7 +3,7 @@ using CodeBrix.Graphics3D.Gltf2.Geometry;
 using CodeBrix.Graphics3D.Gltf2.Geometry.VertexTypes;
 using CodeBrix.Graphics3D.Gltf2.Materials;
 using CodeBrix.Graphics3D.Gltf2.Scenes;
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 
 namespace PolyHavenBrowser.Rendering.Tests;
 

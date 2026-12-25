@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.UI.Xaml;
 using PolyHavenBrowser.Rendering;
 
@@ -7,19 +8,22 @@ using PolyHavenBrowser.Rendering;
 
 namespace PolyHavenBrowser.Display;
 
-/// <summary>The 3D rendering backends the app can offer.</summary>
+/// <summary>
+/// The 3D rendering backends the app has an engine for. Only <see cref="WebGpu"/> is part of the
+/// build for now; the engines behind the other members are kept in the repository, disabled.
+/// </summary>
 public enum RenderEngineKind
 {
-    /// <summary>WebGPU via CodeBrix.WebGpu (<see cref="WebGpuModelRenderEngine"/>) - the default, offered on every head (Android included).</summary>
+    /// <summary>WebGPU via CodeBrix.GraphicsCore (<see cref="WebGpuModelRenderEngine"/>) - the default, offered on every head.</summary>
     WebGpu,
 
-    /// <summary>OpenGL via the head's native GL context (<see cref="OpenGlModelRenderEngine"/>) - available on every head, and the fallback when WebGPU cannot start.</summary>
+    /// <summary>OpenGL via the head's native GL context (<c>OpenGlModelRenderEngine</c>) - disabled for now; where it is offered, it is the fallback when WebGPU cannot start.</summary>
     OpenGL,
 
-    /// <summary>Vulkan via Silk.NET (<c>VulkanModelRenderEngine</c>) - only on platforms <see cref="VulkanPlatformSupport"/> okays.</summary>
+    /// <summary>Vulkan via Silk.NET (<c>VulkanModelRenderEngine</c>) - disabled for now; otherwise only on platforms <see cref="VulkanPlatformSupport"/> okays.</summary>
     Vulkan,
 
-    /// <summary>Metal via the raw Objective-C runtime (<see cref="MetalModelRenderEngine"/>) - only on platforms <see cref="MetalPlatformSupport"/> okays (macOS).</summary>
+    /// <summary>Metal via the raw Objective-C runtime (<c>MetalModelRenderEngine</c>) - disabled for now; otherwise only on platforms <see cref="MetalPlatformSupport"/> okays (macOS).</summary>
     Metal,
 }
 
@@ -28,8 +32,8 @@ public enum RenderEngineKind
 /// at runtime (the rendering-engine dropdown). This replaces registering one fixed
 /// <see cref="IModelRenderEngineFactory"/> in the container: the selector owns the full list
 /// of backends, knows which are supported on the running platform, and creates engines on
-/// demand. The UI shows every kind and alerts (rather than hiding the option) when an
-/// unsupported one is picked.
+/// demand. The UI shows every kind the selector lists and alerts (rather than hiding the option)
+/// when an unsupported one is picked.
 /// </summary>
 public interface IModelRenderEngineSelector
 {
@@ -45,36 +49,30 @@ public interface IModelRenderEngineSelector
     /// </summary>
     /// <param name="kind">The backend to create.</param>
     /// <param name="getXamlRoot">
-    /// Returns the hosting page's <see cref="XamlRoot"/>; used by the OpenGL engine to create its
-    /// offscreen native GL context (the WebGPU, Vulkan and Metal engines own their own stack and ignore it).
+    /// Returns the hosting page's <see cref="XamlRoot"/>, for an engine that needs the head's native
+    /// graphics context, as the OpenGL engine does (the WebGPU engine owns its own stack and ignores it).
     /// </param>
     IModelRenderEngine Create(RenderEngineKind kind, Func<XamlRoot> getXamlRoot);
 }
 
 /// <summary>
-/// The default selector: WebGPU and OpenGL everywhere, Vulkan only on the platforms the Rendering
-/// library's hardcoded <see cref="VulkanPlatformSupport"/> allow-list okays, and Metal only on
-/// the platforms <see cref="MetalPlatformSupport"/> okays (macOS). The two GPU-API gates are
-/// mirror images - Vulkan excludes macOS, Metal is macOS-only. WebGPU needs no gate: CodeBrix.WebGpu
-/// ships its native library for every platform the app runs on (see <see cref="WebGpuSupport"/>).
+/// The default selector: WebGPU, everywhere. It needs no gate: CodeBrix.GraphicsCore ships its
+/// native library for every platform the app runs on (see <see cref="WebGpuSupport"/>). The OpenGL,
+/// Vulkan and Metal engines are disabled for now (PolyHavenBrowser.Core.csproj leaves them out of the
+/// build), so they are neither listed nor supported. When they come back, OpenGL is for every head,
+/// and Vulkan and Metal go through their hardcoded allow-lists, <see cref="VulkanPlatformSupport"/>
+/// and <see cref="MetalPlatformSupport"/>, which are mirror images - Vulkan excludes macOS, Metal is
+/// macOS-only.
 /// </summary>
 public sealed class ModelRenderEngineSelector : IModelRenderEngineSelector
 {
-    private static readonly RenderEngineKind[] Kinds =
-        [RenderEngineKind.WebGpu, RenderEngineKind.OpenGL, RenderEngineKind.Vulkan, RenderEngineKind.Metal];
+    private static readonly RenderEngineKind[] Kinds = [RenderEngineKind.WebGpu];
 
     /// <inheritdoc />
     public IReadOnlyList<RenderEngineKind> AvailableKinds => Kinds;
 
     /// <inheritdoc />
-    public bool IsSupported(RenderEngineKind kind) => kind switch
-    {
-        RenderEngineKind.WebGpu => true,
-        RenderEngineKind.OpenGL => true,
-        RenderEngineKind.Vulkan => VulkanPlatformSupport.IsCurrentPlatformSupported,
-        RenderEngineKind.Metal => MetalPlatformSupport.IsCurrentPlatformSupported,
-        _ => false,
-    };
+    public bool IsSupported(RenderEngineKind kind) => Kinds.Contains(kind);
 
     /// <inheritdoc />
     public IModelRenderEngine Create(RenderEngineKind kind, Func<XamlRoot> getXamlRoot)
@@ -87,13 +85,6 @@ public sealed class ModelRenderEngineSelector : IModelRenderEngineSelector
         return kind switch
         {
             RenderEngineKind.WebGpu => new WebGpuModelRenderEngineFactory().Create(),
-            RenderEngineKind.OpenGL => new OpenGlModelRenderEngineFactory(getXamlRoot).Create(),
-#if HAS_CODEBRIX_ANDROID
-            //The Vulkan engine is not built for Android; IsSupported is false there, so this is unreachable.
-#else
-            RenderEngineKind.Vulkan => new VulkanModelRenderEngineFactory().Create(),
-#endif
-            RenderEngineKind.Metal => new MetalModelRenderEngineFactory().Create(),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }

@@ -1,16 +1,22 @@
 <Solution>
   <!-- Teleprompter.WithAndroid.slnx
        The Android solution: everything in Teleprompter.slnx PLUS the Android head and the
-       .Android twin of its Core project, which need the .NET Android workload.
+       .Android twin of its Core project, which need the .NET Android workload. Those two are
+       disabled for now; see the notes at their entries.
        Open Teleprompter.slnx instead if you only have the plain .NET SDK. -->
   <Project Path="src/Teleprompter.UI/Teleprompter.UI.shproj" />
   <Project Path="src/Teleprompter.Core/Teleprompter.Core.csproj" />
-  <Project Path="src/Teleprompter.Core/Teleprompter.Core.Android.csproj" />
-  <Project Path="src/Teleprompter.LinuxX11/Teleprompter.LinuxX11.csproj" />
-  <Project Path="src/Teleprompter.LinuxWayland/Teleprompter.LinuxWayland.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/Teleprompter.Core/Teleprompter.Core.Android.csproj" /> -->
+  <Project Path="src/Teleprompter.Linux/Teleprompter.Linux.csproj" />
   <Project Path="src/Teleprompter.MacOS/Teleprompter.MacOS.csproj" />
-  <Project Path="src/Teleprompter.Win32Skia/Teleprompter.Win32Skia.csproj" />
-  <Project Path="src/Teleprompter.Android/Teleprompter.Android.csproj" />
+  <Project Path="src/Teleprompter.Windows/Teleprompter.Windows.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/Teleprompter.Android/Teleprompter.Android.csproj" /> -->
   <Folder Name="/Libraries/">
     <Project Path="src/libs/Teleprompter.Script/Teleprompter.Script.csproj" />
   </Folder>

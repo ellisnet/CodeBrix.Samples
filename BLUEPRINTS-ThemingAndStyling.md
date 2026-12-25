@@ -447,7 +447,7 @@ application owns is the fix, and the comment is worth carrying:
      binding whose fallback is a theme resource, and that fallback
      is lost when the element theme is switched at run time, which
      takes the placeholder text with it. -->
-<TextBox Width="260" CornerRadius="6" TabIndex="1"
+<TextBox a:AutomationProperties.AutomationId="Owner" a:AutomationProperties.Name="Owner" Width="260" CornerRadius="6" TabIndex="1"
          Padding="30,6,8,6" FontSize="13"
          PlaceholderForeground="{StaticResource TextTertiaryBrush}"
          PlaceholderText="GitHub user or organization"
@@ -997,9 +997,8 @@ The loop for each one:
   5  stop the application by the PID you launched, and delete the probe
 ```
 
-Finding and capturing the window is two commands. The window this head opens does not
-carry the process id, so it is found by an anchored title match and confirmed before
-anything is clicked:
+Where the head runs on X11, finding and capturing the window is two commands. The window
+is found by an anchored title match and confirmed before anything is clicked:
 
 ```text
 xdotool search --name "^MyApplication$"
@@ -1090,7 +1089,10 @@ private void SetStatus(string text, SearchStatusKind kind)
     NotifyPropertyChanged(nameof(StatusGlyphVisibility));
     RepaintOwnBrushes();
 }
-// ...
+```
+
+```csharp
+// From CodeBrix.Samples/GitHubIssueFinder/src/GitHubIssueFinder.Core/ViewModels/MainViewModel.cs
 private ColorRole StatusRole() => StatusKind switch
 {
     SearchStatusKind.Waiting => ColorRole.Attention,
@@ -1130,11 +1132,11 @@ The markup is a glyph and a line of text sharing one brush, on a bar that never 
 <!-- From CodeBrix.Samples/GitHubIssueFinder/src/GitHubIssueFinder.UI/Views/MainPage.xaml -->
 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
             VerticalAlignment="Center">
-    <FontIcon Glyph="{d:Binding StatusGlyph}" FontSize="13"
+    <FontIcon a:AutomationProperties.AutomationId="StatusGlyph" Glyph="{d:Binding StatusGlyph}" FontSize="13"
               Foreground="{d:Binding StatusBrush}"
               Visibility="{d:Binding StatusGlyphVisibility}"
               VerticalAlignment="Center" />
-    <TextBlock Text="{d:Binding StatusText}" FontSize="12"
+    <TextBlock a:AutomationProperties.AutomationId="StatusText" Text="{d:Binding StatusText}" FontSize="12"
                Foreground="{d:Binding StatusBrush}"
                TextTrimming="CharacterEllipsis" MaxLines="1"
                VerticalAlignment="Center" />
@@ -1242,7 +1244,7 @@ shows.
 No application in this repository does this yet. The two blocks above are box E and box D
 of the first scenario in the CodeBrix.Platform repository's EvaluateUIElementsDemo sample
 (`samples/CodeBrixPlatform/EvaluateUIElementsDemo`, `Views/Scenarios/TextBoxFocusView.xaml`),
-where they were proven on the Linux X11 head by measuring the box's pixels in every state
+where they were proven on Linux, under X11, by measuring the box's pixels in every state
 beside an unstyled twin.
 
 **Related.**

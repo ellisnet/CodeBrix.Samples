@@ -1,6 +1,6 @@
 using System.Text.Json;
+using CodeBrix.GraphicsCore.Skia;
 using InannaOctaquetra.Reading.Data;
-using SkiaSharp;
 
 /// <summary>
 /// Engraves Inana's claiming of the ME (ETCSL c.1.3.1, Segment E) into the gold band of the Octaquetra
@@ -145,8 +145,8 @@ internal static class RibbonInscription
                     var gy = -bounds.MidY;                      // centre the sign across the band
                     switch (item.Kind)
                     {
-                        case "sign": cDeep.DrawText(item.Char, gx, gy, font, white); break;
-                        case "worn": cWorn.DrawText(item.Char, gx, gy, font, white); Wear(cDmg, rng, w * 1.1f, bandPx * 0.5f, 0.35f); break;
+                        case "sign": cDeep.DrawText(item.Char, gx, gy, SKTextAlign.Left, font, white); break;
+                        case "worn": cWorn.DrawText(item.Char, gx, gy, SKTextAlign.Left, font, white); Wear(cDmg, rng, w * 1.1f, bandPx * 0.5f, 0.35f); break;
                         case "broken": Wear(cDmg, rng, w + (float)(gap * spread * scale) + 2, bandPx * 0.62f, 0.75f); break;
                     }
                 }
@@ -245,28 +245,30 @@ internal static class RibbonInscription
     private static void Wear(SKCanvas canvas, Random rng, float w, float h, float strength)
     {
         using var paint = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, (byte)(255 * strength)) };
-        using var path = new SKPath();
+        using var pathBuilder = new SKPathBuilder();
         const int k = 10;
-        path.MoveTo(-w / 2, 0);
-        for (int i = 0; i <= k; i++) path.LineTo(-w / 2 + w * i / k, -h / 2 * (0.7f + (float)rng.NextDouble() * 0.3f));
-        for (int i = k; i >= 0; i--) path.LineTo(-w / 2 + w * i / k, h / 2 * (0.7f + (float)rng.NextDouble() * 0.3f));
-        path.Close();
+        pathBuilder.MoveTo(-w / 2, 0);
+        for (int i = 0; i <= k; i++) pathBuilder.LineTo(-w / 2 + w * i / k, -h / 2 * (0.7f + (float)rng.NextDouble() * 0.3f));
+        for (int i = k; i >= 0; i--) pathBuilder.LineTo(-w / 2 + w * i / k, h / 2 * (0.7f + (float)rng.NextDouble() * 0.3f));
+        pathBuilder.Close();
+        using var path = pathBuilder.Detach();
         canvas.DrawPath(path, paint);
     }
 
     private static void Patch(SKCanvas canvas, Random rng, float w, float h, float strength)
     {
         using var paint = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, (byte)(255 * strength)) };
-        using var path = new SKPath();
+        using var pathBuilder = new SKPathBuilder();
         const int k = 12;
         for (int i = 0; i < k; i++)
         {
             var a = i * MathF.PI * 2 / k;
             var j = 0.72f + (float)rng.NextDouble() * 0.4f;
             var x = MathF.Cos(a) * w / 2 * j; var y = MathF.Sin(a) * h / 2 * j;
-            if (i == 0) path.MoveTo(x, y); else path.LineTo(x, y);
+            if (i == 0) pathBuilder.MoveTo(x, y); else pathBuilder.LineTo(x, y);
         }
-        path.Close();
+        pathBuilder.Close();
+        using var path = pathBuilder.Detach();
         canvas.DrawPath(path, paint);
     }
 

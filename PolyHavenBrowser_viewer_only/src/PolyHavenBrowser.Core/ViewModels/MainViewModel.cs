@@ -1,9 +1,9 @@
+using CodeBrix.GraphicsCore.Skia;
 using CodeBrix.Platform.Simple;
 using Microsoft.UI.Xaml;
 using PolyHavenBrowser.Display;
 using PolyHavenBrowser.Rendering;
 using PolyHavenBrowser.Services;
-using SkiaSharp;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -70,6 +70,10 @@ public sealed class MainViewModel : SimpleViewModel, ICanvasInvalidator
     //on the status line; null when WebGPU started.
     private string _engineFallbackNote;
 
+    //Why there is no 3D engine at all, when WebGPU could not start and the selector offers no
+    //OpenGL to fall back to: the texture and model samples report it. Null otherwise.
+    private string _noEngineReason;
+
     private SimpleCommand _selectTextureCommand;
     private SimpleCommand _selectHdriCommand;
     private SimpleCommand _selectModelCommand;
@@ -81,9 +85,9 @@ public sealed class MainViewModel : SimpleViewModel, ICanvasInvalidator
 
         _assets = GetService<SampleAssetService>();
 
-        //The engine selector owns the available 3D backends (WebGPU, OpenGL, Vulkan, Metal) and
-        //creates them on demand; the app always starts on WebGPU (no persistence), falling back
-        //to OpenGL when WebGPU cannot start on this machine.
+        //The engine selector owns the available 3D backends and creates them on demand; the app
+        //always starts on WebGPU (no persistence). When WebGPU cannot start on this machine it
+        //falls back to OpenGL if the selector offers it - the OpenGL engine is disabled for now.
         _engineSelector = GetService<IModelRenderEngineSelector>();
 
         Initialization = InitializeAsync();
@@ -98,8 +102,9 @@ public sealed class MainViewModel : SimpleViewModel, ICanvasInvalidator
     }
 
     //Creates and pre-warms the default WebGPU engine off the UI thread; when that fails (no GPU
-    //driver WebGPU can use), the app starts on OpenGL instead - which, as before, creates its
-    //context lazily at first paint.
+    //driver WebGPU can use), the app starts on OpenGL instead - which creates its context lazily
+    //at first paint - or, where OpenGL is not offered, with no 3D engine (the HDRI sample still
+    //works, on the CPU).
     private async Task StartDefaultEngineAsync()
     {
         //Busy while starting, so the sample buttons and the engine dropdown wait for a painter.
@@ -132,6 +137,11 @@ public sealed class MainViewModel : SimpleViewModel, ICanvasInvalidator
         catch (Exception ex)
         {
             engine?.Dispose();
+            if (!_engineSelector.IsSupported(RenderEngineKind.OpenGL))
+            {
+                _noEngineReason = $"WebGPU is not available ({ex.Message})";
+                return;
+            }
             _engineFallbackNote = $"WebGPU is not available ({ex.Message}), using OpenGL";
         }
 
@@ -235,16 +245,16 @@ public sealed class MainViewModel : SimpleViewModel, ICanvasInvalidator
     #region | Canvas painting and pointer input |
 
     /// <summary>
-    /// Paints the current scene into the canvas surface; the hosting page calls this from its
-    /// canvas <c>PaintSurface</c> handler. The coalescing flag is cleared first, so a repaint
+    /// Paints the current scene onto the canvas; the hosting page calls this from its canvas's
+    /// <c>PaintScene</c> handler. The coalescing flag is cleared first, so a repaint
     /// requested while this paint runs still queues the next frame.
     /// </summary>
-    /// <param name="surface">The canvas surface to paint into.</param>
-    /// <param name="info">The surface's pixel size and format.</param>
-    public void PaintCanvas(SKSurface surface, SKImageInfo info)
+    /// <param name="canvas">The canvas to paint on.</param>
+    /// <param name="info">The canvas's pixel size and format.</param>
+    public void PaintCanvas(SKCanvas canvas, SKImageInfo info)
     {
         _renderPending = false;
-        _currentPainter?.Paint(surface, info);
+        _currentPainter?.Paint(canvas, info);
     }
 
     /// <summary>
@@ -531,6 +541,12 @@ public sealed class MainViewModel : SimpleViewModel, ICanvasInvalidator
     //Runs on the UI thread: hands the decoded content to a painter and frames the camera.
     private IScenePainter ApplyDecodedSample(SampleAssetKind kind, DecodedSample decoded)
     {
+        if (_modelPainter == null && kind != SampleAssetKind.Hdri)
+        {
+            decoded.TextureBitmap?.Dispose();
+            throw new InvalidOperationException(_noEngineReason ?? "No rendering engine is available.");
+        }
+
         switch (kind)
         {
             case SampleAssetKind.Texture:

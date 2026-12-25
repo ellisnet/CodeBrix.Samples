@@ -2,7 +2,7 @@
 //
 // Pinta.Brix drawing-layer context: mirrors the immediate-mode vector API the
 // upstream Pinta code drew with (paths, sources, operators, clipping, save/
-// restore), rendered with SkiaSharp into an ImageSurface's pixel memory.
+// restore), rendered with Skia into an ImageSurface's pixel memory.
 //
 // Fidelity notes:
 // - Path coordinates are transformed by the current matrix at verb time and
@@ -14,7 +14,7 @@
 
 using System;
 using System.Collections.Generic;
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 
 namespace Pinta.Brix.Engine.Drawing;
 

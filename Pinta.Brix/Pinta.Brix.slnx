@@ -4,12 +4,10 @@
        everything that builds with the plain .NET SDK on Linux, macOS and Windows. -->
   <Project Path="src/Pinta.Brix.UI/Pinta.Brix.UI.shproj" />
   <Project Path="src/Pinta.Brix.Core/Pinta.Brix.Core.csproj" />
-  <Project Path="src/Pinta.Brix.LinuxX11/Pinta.Brix.LinuxX11.csproj" />
-  <Project Path="src/Pinta.Brix.LinuxWayland/Pinta.Brix.LinuxWayland.csproj" />
+  <Project Path="src/Pinta.Brix.Linux/Pinta.Brix.Linux.csproj" />
   <Project Path="src/Pinta.Brix.LinuxFrameBuffer/Pinta.Brix.LinuxFrameBuffer.csproj" />
   <Project Path="src/Pinta.Brix.MacOS/Pinta.Brix.MacOS.csproj" />
-  <Project Path="src/Pinta.Brix.Win32Skia/Pinta.Brix.Win32Skia.csproj" />
-  <Project Path="src/Pinta.Brix.WinWpfSkia/Pinta.Brix.WinWpfSkia.csproj" />
+  <Project Path="src/Pinta.Brix.Windows/Pinta.Brix.Windows.csproj" />
   <Folder Name="/Libraries/">
     <Project Path="src/libs/Pinta.Brix.Settings/Pinta.Brix.Settings.csproj" />
     <Project Path="src/libs/Pinta.Brix.Engine/Pinta.Brix.Engine.csproj" />

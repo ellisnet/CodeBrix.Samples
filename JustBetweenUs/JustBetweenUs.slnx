@@ -1,9 +1,10 @@
 <Solution>
   <!-- JustBetweenUs.slnx
        The cross-platform solution: everything that builds with the plain .NET SDK
-       on Linux, macOS and Windows - all six CodeBrix.Platform heads, Core, the shared
+       on Linux, macOS and Windows - all the CodeBrix.Platform desktop heads, Core, the shared
        UI shared-project, the encryption library and its tests. JustBetweenUs.WithAndroid.slnx
-       adds the Android head; the .Linux, .MacOS and .Windows solutions add platform-specific heads. -->
+       adds the Android head; the .Linux, .MacOS and .Windows solutions add platform-specific heads.
+       The projects they add are disabled for now: see the notes in those files. -->
   <Configurations>
     <Platform Name="Any CPU" />
     <Platform Name="ARM CPU" />
@@ -13,13 +14,11 @@
   </Configurations>
   <Folder Name="/CodeBrixPlatform/">
     <Project Path="CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.csproj" />
+    <Project Path="CodeBrixPlatform/JustBetweenUs.Linux/JustBetweenUs.Linux.csproj" />
     <Project Path="CodeBrixPlatform/JustBetweenUs.LinuxFrameBuffer/JustBetweenUs.LinuxFrameBuffer.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.LinuxWayland/JustBetweenUs.LinuxWayland.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.LinuxX11/JustBetweenUs.LinuxX11.csproj" />
     <Project Path="CodeBrixPlatform/JustBetweenUs.MacOS/JustBetweenUs.MacOS.csproj" />
     <Project Path="CodeBrixPlatform/JustBetweenUs.UI/JustBetweenUs.UI.shproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.Win32Skia/JustBetweenUs.Win32Skia.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.WinWpfSkia/JustBetweenUs.WinWpfSkia.csproj" />
+    <Project Path="CodeBrixPlatform/JustBetweenUs.Windows/JustBetweenUs.Windows.csproj" />
   </Folder>
   <Folder Name="/Solution Items/Shared Assets/">
     <File Path="Shared/Assets/star_icon.json" />

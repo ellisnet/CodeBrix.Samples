@@ -6,8 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="SkiaSharp" Version="4.152.0" />
-    <PackageReference Include="SkiaSharp.NativeAssets.macOS" Version="4.152.0" />
+    <PackageReference Include="CodeBrix.GraphicsCore.ApacheLicenseForever" Version="1.0.355.1098" />
+    <PackageReference Include="CodeBrix.GraphicsCore.MacOSArm64.ApacheLicenseForever" Version="1.0.355.1098" />
+    <PackageReference Include="CodeBrix.GraphicsCore.MacOSX64.ApacheLicenseForever" Version="1.0.355.1098" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\libs\InannaOctaquetra.Reading\InannaOctaquetra.Reading.csproj" />

@@ -13,7 +13,6 @@ internal class Program
         var host = CodeBrixPlatformHostBuilder.Create()
             .App(() => new App())
             .UseMacOS()
-            .UseDirectSkiaCanvasMode() //Experimental - should be safe to leave enabled
             .Build();
 
         host.Run();

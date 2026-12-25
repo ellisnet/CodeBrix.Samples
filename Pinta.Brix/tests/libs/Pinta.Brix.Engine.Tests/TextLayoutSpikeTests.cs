@@ -61,7 +61,7 @@ public class TextLayoutSpikeTests
 		//Act
 		//Probe OFF-CENTRE: a probe at a cluster's exact horizontal centre
 		//resolves to the cluster END, so a centred probe is a coin toss.
-		int index = layout.GetNearestIndexAt (new SkiaSharp.SKPoint (caret.Left + 1f, caret.MidY));
+		int index = layout.GetNearestIndexAt (new CodeBrix.GraphicsCore.Skia.SKPoint (caret.Left + 1f, caret.MidY));
 
 		//Assert
 		index.Should ().Be (3);
@@ -90,7 +90,7 @@ public class TextLayoutSpikeTests
 		//Act
 		//This is the path Pinta needs: upstream strokes the text outline via
 		//PangoCairo.LayoutPath, which has no other equivalent here.
-		using SkiaSharp.SKPath path = layout.GetOutlinePath ();
+		using CodeBrix.GraphicsCore.Skia.SKPath path = layout.GetOutlinePath ();
 
 		//Assert
 		path.PointCount.Should ().BeGreaterThan (0);

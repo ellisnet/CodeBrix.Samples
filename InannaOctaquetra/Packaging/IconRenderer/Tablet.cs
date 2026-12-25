@@ -1,6 +1,6 @@
 using System.Text.Json;
+using CodeBrix.GraphicsCore.Skia;
 using InannaOctaquetra.Reading.Data;
-using SkiaSharp;
 
 /// <summary>
 /// Impresses the Sumerian text of "Inana and Enki" Segment E (ETCSL c.1.3.1, Inana's claiming of the
@@ -114,10 +114,10 @@ internal static class Tablet
                         switch (it.Kind)
                         {
                             case "sign":
-                                cs.DrawText(it.Char, x, baseline, font, white);
+                                cs.DrawText(it.Char, x, baseline, SKTextAlign.Left, font, white);
                                 break;
                             case "worn":
-                                cw.DrawText(it.Char, x, baseline, font, white);
+                                cw.DrawText(it.Char, x, baseline, SKTextAlign.Left, font, white);
                                 DamagePatch(cd, rng, x - advance * 0.1f, rowTop + bestRow * 0.2f, advance * 1.2f, bestRow * 0.6f, 0.45f);
                                 break;
                             case "broken":
@@ -229,7 +229,7 @@ internal static class Tablet
         canvas.Clear(SKColors.Transparent);
         canvas.Save();
         canvas.ClipPath(inner, antialias: true);
-        canvas.DrawBitmap(clay, 0, 0);
+        canvas.DrawBitmap(clay, 0, 0, SKSamplingOptions.Default);
 
         // an inner shadow along every edge, as if the clay lies below the gold inlay
         using (var edge = new SKPaint
@@ -252,7 +252,7 @@ internal static class Tablet
     private static void DamagePatch(SKCanvas canvas, Random rng, float x, float y, float w, float h, float strength = 1f)
     {
         using var paint = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, (byte)(255 * strength)) };
-        using var path = new SKPath();
+        using var pathBuilder = new SKPathBuilder();
         var cx = x + w / 2; var cy = y + h / 2;
         const int k = 14;
         for (int i = 0; i < k; i++)
@@ -261,9 +261,10 @@ internal static class Tablet
             var jitter = 0.72f + (float)rng.NextDouble() * 0.45f;
             var px = cx + MathF.Cos(a) * w / 2 * jitter;
             var py = cy + MathF.Sin(a) * h / 2 * jitter;
-            if (i == 0) path.MoveTo(px, py); else path.LineTo(px, py);
+            if (i == 0) pathBuilder.MoveTo(px, py); else pathBuilder.LineTo(px, py);
         }
-        path.Close();
+        pathBuilder.Close();
+        using var path = pathBuilder.Detach();
         canvas.DrawPath(path, paint);
     }
 

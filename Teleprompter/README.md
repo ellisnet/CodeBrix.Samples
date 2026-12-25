@@ -9,7 +9,9 @@ prompter then fills the window: white, centered text on black, rising from just 
 with each directive taking effect as its place in the text reaches a line across the middle of
 the screen. Escape, the back arrow in the top-left corner, or Android's own Back returns to the
 editor with the text still there. The same page runs on Linux, macOS, Windows and Android, and
-on Android the prompter takes the whole screen and keeps it awake while it runs.
+on Android the prompter takes the whole screen and keeps it awake while it runs. The Android
+head is switched off in the solutions for now; see
+[Building, running and testing](#building-running-and-testing).
 
 As a reference, this is the sample for per-frame animation driven from a view model. A
 replaceable frame-ticker service delivers each display frame to the view model, a UI-free
@@ -195,21 +197,24 @@ folder.
 
 | Solution | What it holds | Needs |
 | --- | --- | --- |
-| `Teleprompter.slnx` | The shared UI project, the Core project, the four desktop heads, the script library, its test project and the PlayTests UI suite | The plain .NET 10 SDK |
-| `Teleprompter.WithAndroid.slnx` | Everything in `Teleprompter.slnx`, plus the Android head and `Teleprompter.Core.Android.csproj` | The .NET 10 SDK with the `android` workload, and the Android SDK |
+| `Teleprompter.slnx` | The shared UI project, the Core project, the desktop heads, the script library, its test project and the PlayTests UI suite | The plain .NET 10 SDK |
+| `Teleprompter.WithAndroid.slnx` | Everything in `Teleprompter.slnx`, plus the Android head and `Teleprompter.Core.Android.csproj`, both disabled for now | The .NET 10 SDK; with the Android projects enabled, also the `android` workload and the Android SDK |
 
-Open `Teleprompter.slnx` if you only have the .NET 10 SDK; open
-`Teleprompter.WithAndroid.slnx` to also get the Android head.
+**The Android projects are disabled for now.** The Android head and
+`Teleprompter.Core.Android.csproj` still build on SkiaSharp-based packages, while the source they
+share with the desktop projects has moved to CodeBrix.GraphicsCore. Their files stay in the
+repository and their entries in `Teleprompter.WithAndroid.slnx` are commented out, to be brought
+back when their packages move. What this document says about Android describes those projects as
+they are when enabled.
 
 | Head project | Platform |
 | --- | --- |
-| `src/Teleprompter.LinuxX11` | Linux, X11 session |
-| `src/Teleprompter.LinuxWayland` | Linux, Wayland compositor |
+| `src/Teleprompter.Linux` | Linux, in an X11 or a Wayland session |
 | `src/Teleprompter.MacOS` | macOS |
-| `src/Teleprompter.Win32Skia` | Windows, native Win32 window |
-| `src/Teleprompter.Android` | Android phones, tablets and Android laptops |
+| `src/Teleprompter.Windows` | Windows |
+| `src/Teleprompter.Android` | Android phones, tablets and Android laptops (disabled for now) |
 
-The four desktop heads target `net10.0` and all four build on any of the three operating
+The desktop heads target `net10.0` and all of them build on any of the three operating
 systems; each runs only on the platform it is named for. On the desktop the prompter is the
 same ordinary, sizeable window as the editor. The Android head targets `net11.0-android37.1`,
 builds on any of the three operating systems as well, and runs on Android 13 (API level 33)
@@ -220,16 +225,15 @@ Prerequisites:
 
 - The .NET 10 SDK. It is all that `Teleprompter.slnx`, the desktop heads and the test runs
   need.
-- For the Android head and `Teleprompter.WithAndroid.slnx`, the `android` workload
+- For the Android head, once it is enabled again, the `android` workload
   (`dotnet workload install android`) and the Android SDK; to run it, an Android device or
   emulator reachable with `adb`.
-- A session appropriate to the head: an X11 display, a Wayland compositor, macOS, Windows, or
-  an Android device.
+- A session appropriate to the head: a Linux desktop session (X11 or Wayland), macOS, Windows,
+  or an Android device.
 - Nothing else. There is no account, no network access, no configuration file and no data to
   download; the script is whatever the user pastes in.
 
-Build the desktop heads, the library and the tests from this application folder (build
-`Teleprompter.WithAndroid.slnx` instead to include the Android head):
+Build the desktop heads, the library and the tests from this application folder:
 
 ```text
 dotnet build Teleprompter.slnx
@@ -238,13 +242,16 @@ dotnet build Teleprompter.slnx
 Run one head:
 
 ```text
-dotnet run --project src/Teleprompter.LinuxX11/Teleprompter.LinuxX11.csproj
-dotnet run --project src/Teleprompter.LinuxWayland/Teleprompter.LinuxWayland.csproj
+dotnet run --project src/Teleprompter.Linux/Teleprompter.Linux.csproj
 dotnet run --project src/Teleprompter.MacOS/Teleprompter.MacOS.csproj
-dotnet run --project src/Teleprompter.Win32Skia/Teleprompter.Win32Skia.csproj
+dotnet run --project src/Teleprompter.Windows/Teleprompter.Windows.csproj
 ```
 
-Build the Android head, and install it on a device or emulator. The install target needs the
+The Linux head is one program for both kinds of session: it is a Wayland client in a Wayland
+session and an X11 client in an X11 session.
+
+Once the Android projects are enabled again, build the Android head, and install it on a device
+or emulator. The install target needs the
 device's runtime identifier on the command line - `android-arm64` for most phones and tablets,
 `android-x64` for an emulator or an x86-64 Android laptop - and it works per project, not on
 the solution. Add `-p:AdbTarget="-s <serial>"` when more than one device is attached:
@@ -261,13 +268,11 @@ deployment, so install it with the `Install` target rather than copying its `.ap
 device. The Android package name is `com.codebrix.samples.teleprompter`.
 
 `global.json` in this folder contains nothing but a test-runner selection - it sets the runner
-to `Microsoft.Testing.Platform`. Every test project is a self-executing binary built as `Exe`,
-so a plain `dotnet test` on the solution can report that no tests were found. Build the
-solution and run the library test binary directly instead:
+to `Microsoft.Testing.Platform`. Every test project is a self-executing binary built as `Exe`.
+Name the project to run with `--project`; running the built binary directly works too:
 
 ```text
-dotnet build Teleprompter.slnx
-./tests/libs/Teleprompter.Script.Tests/bin/Debug/net10.0/Teleprompter.Script.Tests
+dotnet test --project tests/libs/Teleprompter.Script.Tests/Teleprompter.Script.Tests.csproj -c Release
 ```
 
 `Teleprompter.Script.Tests` needs nothing at all: no display, no network, no files. It covers
@@ -296,7 +301,7 @@ dotnet test --project tests/Teleprompter.PlayTests/Teleprompter.PlayTests.csproj
 ```text
 Teleprompter/
   Teleprompter.slnx                     Everything but Android; needs only the .NET 10 SDK
-  Teleprompter.WithAndroid.slnx         The same plus the Android head and Core.Android
+  Teleprompter.WithAndroid.slnx         The same plus the Android head and Core.Android, disabled for now
   global.json                           Selects the Microsoft.Testing.Platform test runner
   THIRD-PARTY-NOTICES.txt               Attribution record for this application
   src/
@@ -314,11 +319,10 @@ Teleprompter/
       Services/IPrompterDisplay.cs      What a head does to the display while the prompter runs
       Services/NullPrompterDisplay.cs   The desktop heads' implementation: nothing
       ViewModels/MainViewModel.cs       The editor, the prompter, Start and Back
-    Teleprompter.LinuxX11/              Head: Program.cs plus one runtime package
-    Teleprompter.LinuxWayland/          Head: Program.cs plus one runtime package
+    Teleprompter.Linux/                 Head: Program.cs plus one runtime package; X11 and Wayland
     Teleprompter.MacOS/                 Head: Program.cs plus one runtime package
-    Teleprompter.Win32Skia/             Head: Program.cs plus one runtime package
-    Teleprompter.Android/               Head: application, activity, manifest, one runtime package
+    Teleprompter.Windows/               Head: Program.cs plus one runtime package
+    Teleprompter.Android/               Head (disabled for now): application, activity, manifest, one runtime package
       AndroidPrompterDisplay.cs         Keeps the screen awake and hides the system bars while prompting
     libs/
       Teleprompter.Script/              The script and its playback; no UI types and no package at all
@@ -361,9 +365,10 @@ names both: `xmlns:vm="clr-namespace:Teleprompter.ViewModels;assembly=Teleprompt
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
 | CodeBrix.Platform | The whole UI: `Application`, `Window`, `Frame`, `Page`, the two `UserControl` views and every control in them; `CompositionTarget.Rendering`, which paces the prompter; `SystemNavigationManager`, which delivers the system Back; and the Simple toolkit - `SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`, `[AffectsAllCommands]`, `[AffectsProperties]` - and the ambient logger factory the view model writes to | `src/Teleprompter.Core/Teleprompter.Core.csproj`, `src/Teleprompter.UI/`, `src/Teleprompter.Core/` |
-| CodeBrix.Platform runtime for each head | The per-platform runtime; exactly one package per desktop head, selected by its own `Use…()` call on the host builder | the four `src/Teleprompter.<Head>/*.csproj` files and their `Program.cs` |
+| CodeBrix.Platform runtime for each head | The per-platform runtime; exactly one package per desktop head, selected by its own `Use…()` call on the host builder | the desktop `src/Teleprompter.<Head>/*.csproj` files and their `Program.cs` |
 | CodeBrix.Android | The Android implementation of the same framework, with the `CodeBrixApplication` and `CodeBrixActivity` base classes the head derives from; the Android head and the Android twin of Core reference it instead of the CodeBrix.Platform package | `src/Teleprompter.Android/`, `src/Teleprompter.Core/Teleprompter.Core.Android.csproj` |
 | CodeBrix.Platform.Fonts.Roboto | Supplies Roboto as the default text font - so the prompter's text is Roboto - the `RobotoFont` resource the page uses, and the Noto Sans faces registered as fallbacks | `src/Teleprompter.UI/App.xaml`, `src/Teleprompter.UI/App.xaml.cs`, `src/Teleprompter.Core/Teleprompter.Core.csproj` |
+| CodeBrix.GraphicsCore | Decodes the PlayTests' screenshots so they can count lit pixels; it arrives with CodeBrix.Platform, which draws with it, and no project here names it | `tests/Teleprompter.PlayTests/ApplicationTests.cs` |
 | CodeBrix.Platform PlayTest head | The test head the PlayTests drive the real page through | `tests/Teleprompter.PlayTests/`, through `PlayTestSupport/CodeBrix.Sample.PlayTests.props` |
 | SilverAssertions | The `Should()` assertion style in both test projects | `tests/libs/Teleprompter.Script.Tests/`, `tests/Teleprompter.PlayTests/` |
 
@@ -374,7 +379,6 @@ Third-party libraries:
 | Microsoft.Extensions.Hosting | The generic host that backs `SimpleServiceResolver` | `src/Teleprompter.Core/Helpers/HostHelper.cs`, `src/Teleprompter.Core/Teleprompter.Core.csproj` |
 | Microsoft.Extensions.Logging.Console | The Debug-only console logger factory handed to the platform's ambient logging, which is where the view model's Start lines go | `src/Teleprompter.UI/App.xaml.cs`, `src/Teleprompter.Core/ViewModels/MainViewModel.cs` |
 | xUnit v3, Microsoft.NET.Test.Sdk | The test framework and the Microsoft.Testing.Platform host | `tests/libs/Teleprompter.Script.Tests/Teleprompter.Script.Tests.csproj`; the PlayTests get them through `PlayTestSupport/CodeBrix.Sample.PlayTests.props` |
-| SkiaSharp | Decodes the PlayTests' screenshots so they can count lit pixels; it arrives transitively, and no project here names it | `tests/Teleprompter.PlayTests/ApplicationTests.cs` |
 
 ## Worth studying in this application
 

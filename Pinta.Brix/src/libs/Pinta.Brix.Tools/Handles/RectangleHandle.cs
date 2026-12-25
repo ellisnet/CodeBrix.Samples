@@ -58,7 +58,7 @@ public class RectangleHandle : IToolHandle
 	public bool ContainsPoint (PointD windowPoint)
 		=> handles.Values.Any (c => c.ContainsPoint (windowPoint));
 
-	public void Draw (SkiaSharp.SKCanvas canvas)
+	public void Draw (CodeBrix.GraphicsCore.Skia.SKCanvas canvas)
 	{
 		foreach (MoveHandle handle in handles.Values)
 			handle.Draw (canvas);

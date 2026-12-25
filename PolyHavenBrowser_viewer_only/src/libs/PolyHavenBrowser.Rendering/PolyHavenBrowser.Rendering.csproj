@@ -9,26 +9,35 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="CodeBrix.Imaging.ApacheLicenseForever" Version="1.0.340.453" />
+    <PackageReference Include="CodeBrix.Imaging.ApacheLicenseForever" Version="1.0.354.1340" />
     <PackageReference Include="CodeBrix.Graphics3D.Gltf2.MitLicenseForever" Version="1.0.340.1047" />
-    <PackageReference Include="SkiaSharp" Version="4.153.1" />
 
-    <!-- The WebGPU backend (WebGpu/): CodeBrix.WebGpu.Skia owns the WebGPU device and the headless
-         render target the frames are read back from; it brings CodeBrix.WebGpu.Native (the raw
-         WebGPU binding, with the native wgpu library for every desktop platform and Android). -->
-    <PackageReference Include="CodeBrix.WebGpu.Skia.MitLicenseForever" Version="1.0.341.275" />
+    <!-- The drawing types (SKBitmap and friends) and the WebGPU backend (WebGpu/): WebGpuDevice, which
+         creates the device, and the raw WebGPU binding the renderers are written on. The native
+         libraries come with the application's head (or, for a test project, with a platform package). -->
+    <PackageReference Include="CodeBrix.GraphicsCore.ApacheLicenseForever" Version="1.0.355.1098" />
   </ItemGroup>
 
   <!-- The desktop heads -->
   <ItemGroup>
-    <!-- Graphics3DGL supplies, transitively, the CodeBrix.Platform.OpenGL `GL` type the shader
-         renderer (GlModelSceneRenderer) draws with. The app codes to Graphics3DGL and never
-         references CodeBrix.Platform.OpenGL directly (hard rule). This library hosts no XAML
-         control, so it keeps its own default RootNamespace (PolyHavenBrowser.Rendering)-->
-    <PackageReference Include="CodeBrix.Platform.Graphics3DGL.ApacheLicenseForever" Version="1.0.291.1177" />
-
-    <PackageReference Include="Silk.NET.Vulkan" Version="2.23.0" />
-    <PackageReference Include="TinyEXR.NET" Version="1.2.0" />
+    <PackageReference Include="TinyEXR.NET" Version="1.3.0" />
   </ItemGroup>
+
+  <!-- Disabled for now: the application renders with WebGPU only, and the OpenGL, Vulkan and Metal
+       renderers are not part of the build. The code around them has moved to CodeBrix.GraphicsCore.
+       Kept in the repository; to be brought back when they move. The two platform gates
+       (VulkanPlatformSupport.cs, MetalPlatformSupport.cs) use no graphics API and stay in the build. -->
+  <ItemGroup>
+    <Compile Remove="GL\GlModelSceneRenderer.cs;GL\IModelSceneRenderer.cs" />
+    <Compile Remove="Vulkan\VulkanSceneRenderer.cs;Vulkan\VulkanShaders.cs" />
+    <Compile Remove="Metal\MetalSceneRenderer.cs;Metal\MetalShaders.cs;Metal\MetalInterop.cs" />
+  </ItemGroup>
+  <!-- Disabled for now, with the renderers that use them. Graphics3DGL supplies, transitively, the
+       CodeBrix.Platform.OpenGL `GL` type the OpenGL renderer draws with; Silk.NET.Vulkan is the
+       binding the Vulkan renderer is written on. -->
+  <!-- <ItemGroup>
+    <PackageReference Include="CodeBrix.Platform.Graphics3DGL.ApacheLicenseForever" Version="1.0.357.1306" />
+    <PackageReference Include="Silk.NET.Vulkan" Version="2.23.0" />
+  </ItemGroup> -->
 
 </Project>

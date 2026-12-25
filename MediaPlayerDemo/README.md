@@ -10,13 +10,14 @@ changes how the picture is scaled inside the element (Uniform, UniformToFill,
 Fill, None). Playback itself is driven by the media element's own built-in
 transport controls, which the page turns on with
 `AreTransportControlsEnabled="True"` - the application contributes no transport UI
-of its own.
+of its own. The Android head is switched off in the solutions for now; see
+[Building, running and testing](#building-running-and-testing).
 
 It is this repository's reference for hosting the CodeBrix.Platform.MediaPlayer
 add-in's `MediaPlayerElement` in a page and feeding it a source from a
 `SimpleViewModel`. It is also the smallest application here - one view model, one
-helper, one page, six desktop heads and an Android head, no libraries and only
-PlayTests - which makes it the cleanest available skeleton of the six-head
+helper, one page, the desktop heads and an Android head, no libraries and only
+PlayTests - which makes it the cleanest available skeleton of the multi-head
 CodeBrix.Platform project layout.
 
 ## What this sample shows a CodeBrix.Platform developer
@@ -38,7 +39,7 @@ CodeBrix.Platform project layout.
   first page:
   [Create the main window and navigate to the first page](../BLUEPRINTS-AppStructureAndStartup.md#create-the-main-window-and-navigate-to-the-first-page).
 - How to give `SimpleServiceResolver` a generic-host builder from the shared Core
-  library instead of duplicating it in six heads:
+  library instead of duplicating it in every head:
   [Supply a generic host builder to SimpleServiceResolver](../BLUEPRINTS-AppStructureAndStartup.md#supply-a-generic-host-builder-to-simpleserviceresolver).
 - The family's property and command idiom - `SetProperty()`, semi-auto properties,
   a lazily built `SimpleCommand`, and `[AffectsCommands]` to keep a button's
@@ -58,18 +59,12 @@ CodeBrix.Platform project layout.
 - The one-handler code-behind that hands the view model a `XamlRoot` getter
   through `IXamlRootGetter`, so dialogs can be opened from the view model:
   [Give the view model a XamlRoot so its dialogs can show](../BLUEPRINTS-PlatformServices.md#give-the-view-model-a-xamlroot-so-its-dialogs-can-show).
-- How `App.xaml` and the `Views` folder are file-linked into all seven executables
+- How `App.xaml` and the `Views` folder are file-linked into every head's executable
   through a shared items project:
   [Share App xaml and the views across heads with a shared project](../BLUEPRINTS-ProjectLayoutAndPackaging.md#share-app-xaml-and-the-views-across-heads-with-a-shared-project).
 - Why the Core library's `RootNamespace` is set to the application name, and what
   the shared XAML then has to write to reach the view models:
   [Set the Core library root namespace to the application namespace](../BLUEPRINTS-ProjectLayoutAndPackaging.md#set-the-core-library-root-namespace-to-the-application-namespace).
-- How one Windows-targeting head stays inside a solution that restores on Linux
-  and macOS:
-  [Let a Windows-targeting head build inside a cross-platform solution](../BLUEPRINTS-ProjectLayoutAndPackaging.md#let-a-windows-targeting-head-build-inside-a-cross-platform-solution).
-- The one per-head behavioral difference in the whole application, applied after
-  `Build()` and before `Run()`:
-  [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
 - How a font that ships inside a package becomes the application-wide default and
   a page-level `StaticResource`:
   [Set a bundled font as the default text font and register script fallbacks](../BLUEPRINTS-AppStructureAndStartup.md#set-a-bundled-font-as-the-default-text-font-and-register-script-fallbacks).
@@ -80,27 +75,30 @@ CodeBrix.Platform project layout.
 
 There are two solutions, and each one's own comment says what it is. Both open on
 Linux, macOS and Windows. There is no Windows-only solution, because this
-application has no native (WinUI 3, WPF or .NET MAUI) head - only Skia heads.
+application has no native (WinUI 3, WPF or .NET MAUI) head.
 
 | Solution | What it holds | Needs |
 | --- | --- | --- |
-| `MediaPlayerDemo.slnx` | The shared UI project, Core, the six desktop heads and the PlayTests | The plain .NET 10 SDK |
-| `MediaPlayerDemo.WithAndroid.slnx` | Everything in `MediaPlayerDemo.slnx`, plus the Android head and `MediaPlayerDemo.Core.Android.csproj` | The .NET 10 SDK with the `android` workload, and the Android SDK |
+| `MediaPlayerDemo.slnx` | The shared UI project, Core, the desktop heads and the PlayTests | The plain .NET 10 SDK |
+| `MediaPlayerDemo.WithAndroid.slnx` | Everything in `MediaPlayerDemo.slnx`, plus the Android head and `MediaPlayerDemo.Core.Android.csproj`, both disabled for now | The .NET 10 SDK; with the Android projects enabled, also the `android` workload and the Android SDK |
 
-Open `MediaPlayerDemo.slnx` if you only have the .NET 10 SDK; open
-`MediaPlayerDemo.WithAndroid.slnx` to also get the Android head.
+**The Android projects are disabled for now.** The Android head and
+`MediaPlayerDemo.Core.Android.csproj` still build on SkiaSharp-based packages,
+while the source they share with the desktop projects has moved to
+CodeBrix.GraphicsCore. Their files stay in the repository and their entries in
+`MediaPlayerDemo.WithAndroid.slnx` are commented out, to be brought back when
+their packages move. What this document says about Android describes those
+projects as they are when enabled.
 
 The heads:
 
 | Project | Platform |
 | --- | --- |
-| `src/MediaPlayerDemo.LinuxX11` | Linux, X11 |
-| `src/MediaPlayerDemo.LinuxWayland` | Linux, Wayland |
+| `src/MediaPlayerDemo.Linux` | Linux, in an X11 or a Wayland session |
 | `src/MediaPlayerDemo.LinuxFrameBuffer` | Linux, framebuffer (no display server) |
 | `src/MediaPlayerDemo.MacOS` | macOS |
-| `src/MediaPlayerDemo.Win32Skia` | Windows, Win32 window |
-| `src/MediaPlayerDemo.WinWpfSkia` | Windows, Skia hosted in a WPF window |
-| `src/MediaPlayerDemo.Android` | Android phones, tablets and Android laptops |
+| `src/MediaPlayerDemo.Windows` | Windows |
+| `src/MediaPlayerDemo.Android` | Android phones, tablets and Android laptops (disabled for now) |
 
 The Android head targets `net11.0-android37.1`, builds on any of the three
 operating systems, and runs on Android 13 (API level 33) and later.
@@ -110,12 +108,9 @@ every head.
 
 Prerequisites:
 
-- The .NET 10 SDK. The desktop projects target `net10.0`; the WinWpfSkia head
-  targets `net10.0-windows` and sets `EnableWindowsTargeting` so the solution still
-  restores on Linux and macOS. `MediaPlayerDemo.slnx`, the desktop heads and the
-  test runs need nothing more.
-- For the Android head (built on its own or through
-  `MediaPlayerDemo.WithAndroid.slnx`), the `android` workload
+- The .NET 10 SDK. The desktop projects target `net10.0`. `MediaPlayerDemo.slnx`,
+  the desktop heads and the test runs need nothing more.
+- For the Android head, once it is enabled again, the `android` workload
   (`dotnet workload install android`) and the Android SDK; to run it, an Android
   device or emulator reachable with `adb`. The Android
   head needs no extra media package: the Android form of the MediaPlayer add-in
@@ -126,29 +121,29 @@ Prerequisites:
   public HTTPS URL. Any address the media element accepts can be typed into the
   box instead; the view model only requires that `new Uri(...)` succeeds. There
   are no accounts, tokens, asset downloads or data files you have to supply.
-- The two Windows heads each carry one extra package beyond their runtime
-  package: the LibVLC native runtime for Windows, which the MediaPlayer add-in
-  needs there. Both csproj files carry the comment explaining it; see each head's
-  csproj for the exact package.
+- The Windows head carries one extra package beyond its runtime package: the
+  LibVLC native runtime for Windows, which the MediaPlayer add-in needs there. Its
+  csproj carries the comment explaining it and names the exact package.
 - On the Linux heads, the system LibVLC runtime, which the MediaPlayer add-in loads at
   run time: `sudo apt install libvlc5 vlc-plugin-base`. The macOS head needs nothing.
 
 To run one head from the command line, from this folder:
 
 ```text
-dotnet run --project src/MediaPlayerDemo.LinuxX11
-dotnet run --project src/MediaPlayerDemo.LinuxWayland
+dotnet run --project src/MediaPlayerDemo.Linux
 dotnet run --project src/MediaPlayerDemo.LinuxFrameBuffer
 dotnet run --project src/MediaPlayerDemo.MacOS
-dotnet run --project src/MediaPlayerDemo.Win32Skia
-dotnet run --project src/MediaPlayerDemo.WinWpfSkia
+dotnet run --project src/MediaPlayerDemo.Windows
 ```
 
-Build the Android head, and install it on a device or emulator. The install target
-needs the device's runtime identifier on the command line - `android-arm64` for
-most phones and tablets, `android-x64` for an emulator or an x86-64 Android laptop -
-and it works per project, not on the solution. Add `-p:AdbTarget="-s <serial>"`
-when more than one device is attached:
+The Linux head is one program for both kinds of session: it is a Wayland client in
+a Wayland session and an X11 client in an X11 session.
+
+Once the Android projects are enabled again, build the Android head, and install it
+on a device or emulator. The install target needs the device's runtime identifier on
+the command line - `android-arm64` for most phones and tablets, `android-x64` for an
+emulator or an x86-64 Android laptop - and it works per project, not on the solution.
+Add `-p:AdbTarget="-s <serial>"` when more than one device is attached:
 
 ```text
 dotnet build src/MediaPlayerDemo.Android/MediaPlayerDemo.Android.csproj -c Release
@@ -182,8 +177,8 @@ library. `global.json` selects the Microsoft.Testing.Platform runner they use.
 
 ```text
 MediaPlayerDemo/
-  MediaPlayerDemo.slnx                  The desktop solution: UI, Core, six desktop heads, PlayTests; plain .NET 10 SDK
-  MediaPlayerDemo.WithAndroid.slnx      The same plus the Android head and Core.Android; needs the android workload
+  MediaPlayerDemo.slnx                  The desktop solution: UI, Core, the desktop heads, PlayTests; plain .NET 10 SDK
+  MediaPlayerDemo.WithAndroid.slnx      The same plus the Android head and Core.Android, disabled for now
   global.json                           Selects the Microsoft.Testing.Platform test runner
   THIRD-PARTY-NOTICES.txt               Third-party content used by this application
   src/
@@ -199,13 +194,11 @@ MediaPlayerDemo/
       MediaPlayerDemo.Core.Android.csproj   The Android twin: same sources, net11.0-android37.1, CodeBrix.Android packages, obj.android/ and bin.android/
       Helpers/HostHelper.cs             The IHostBuilderProvider that SimpleServiceResolver builds its container from
       ViewModels/MainViewModel.cs       The only view model: address, playback source and its release, status, stretch options, LoadCommand
-    MediaPlayerDemo.LinuxX11/           Head: Program.cs plus a csproj with one runtime package
-    MediaPlayerDemo.LinuxWayland/       Head: Program.cs plus a csproj with one runtime package
+    MediaPlayerDemo.Linux/              Head: Program.cs plus a csproj with one runtime package; X11 and Wayland
     MediaPlayerDemo.LinuxFrameBuffer/   Head: Program.cs plus a csproj with one runtime package
     MediaPlayerDemo.MacOS/              Head: Program.cs plus a csproj with one runtime package
-    MediaPlayerDemo.Win32Skia/          Head: Program.cs plus a csproj with a runtime package and the Windows native media runtime
-    MediaPlayerDemo.WinWpfSkia/         Same as Win32Skia, plus net10.0-windows and a software render surface
-    MediaPlayerDemo.Android/            Head: the Android application and activity, the manifest, one runtime package
+    MediaPlayerDemo.Windows/            Head: Program.cs plus a csproj with a runtime package and the Windows native media runtime
+    MediaPlayerDemo.Android/            Head (disabled for now): the Android application and activity, the manifest, one runtime package
   tests/
     MediaPlayerDemo.PlayTests/          PlayTests of the real page, with a recording engine in place of libVLC
 ```
@@ -217,8 +210,8 @@ reference on `MediaPlayerDemo.Core.csproj`, the Android head on
 `MediaPlayerDemo.Core` references nothing else in the application; it only carries
 package references, so everything the heads share arrives transitively through it.
 The shared UI project is never compiled on its own: `App.xaml`, `App.xaml.cs`,
-`Views/MainPage.xaml` and `Views/MainPage.xaml.cs` are compiled once into each of
-the seven head assemblies (and the same way into the PlayTests assembly), which is
+`Views/MainPage.xaml` and `Views/MainPage.xaml.cs` are compiled once into each
+head assembly (and the same way into the PlayTests assembly), which is
 why each head csproj also has to tell MSBuild to treat `.xaml` files as `Page`
 items. Because the XAML ends up inside the head
 assembly while the view models live in the library, the page reaches them with an
@@ -246,7 +239,8 @@ code of its own beyond its application and activity classes; `App.xaml`,
 | CodeBrix.Platform | The XAML framework itself: `Application`, `Window`, `Frame`, `Page` and the controls on the page, plus `SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`, `IXamlRootGetter`, `IHostBuilderProvider`, `CodeBrixPlatformHostBuilder`, `LogExtensionPoint` and `FeatureConfiguration.Font` | `src/MediaPlayerDemo.Core/MediaPlayerDemo.Core.csproj`; used throughout `src/MediaPlayerDemo.UI/` and `src/MediaPlayerDemo.Core/` |
 | CodeBrix.Platform.MediaPlayer add-in | Supplies the `MediaPlayerElement` control and the `Windows.Media.Core` and `Windows.Media.Playback` types (`MediaSource`, `IMediaPlaybackSource`) the view model builds a source with | `src/MediaPlayerDemo.Core/MediaPlayerDemo.Core.csproj`, `src/MediaPlayerDemo.UI/Views/MainPage.xaml`, `src/MediaPlayerDemo.Core/ViewModels/MainViewModel.cs` |
 | CodeBrix.Platform.Fonts.OpenSans | Ships the Open Sans font that is set as the application-wide default and as the page's `FontFamily`, addressed through an `ms-appx:///` URI | `src/MediaPlayerDemo.Core/MediaPlayerDemo.Core.csproj`, `src/MediaPlayerDemo.UI/App.xaml`, `src/MediaPlayerDemo.UI/App.xaml.cs`, `src/MediaPlayerDemo.UI/Views/MainPage.xaml` |
-| CodeBrix.Platform runtime for the head | Exactly one runtime package per desktop head - the X11, Wayland, framebuffer, macOS, Win32 and WPF Skia runtimes - and nothing else | the six desktop head csproj files under `src/` |
+| CodeBrix.Platform runtime for the head | Exactly one runtime package per desktop head - the Linux, framebuffer, macOS and Windows runtimes | the desktop head csproj files under `src/` |
+| CodeBrix.GraphicsCore | Decodes the PlayTests' screenshot so a test can read the page's background pixel; it arrives with CodeBrix.Platform, which draws with it, and no project here names it | `tests/MediaPlayerDemo.PlayTests/ThemeTests.cs` |
 | CodeBrix.Android | The Android implementation of the same framework, with the Android form of the MediaPlayer add-in; the Android head and the Android twin of Core reference these instead of the CodeBrix.Platform packages | `src/MediaPlayerDemo.Android/MediaPlayerDemo.Android.csproj`, `src/MediaPlayerDemo.Core/MediaPlayerDemo.Core.Android.csproj` |
 
 Third-party libraries:
@@ -255,7 +249,7 @@ Third-party libraries:
 | --- | --- | --- |
 | Microsoft.Extensions.Hosting | `Host.CreateDefaultBuilder()` behind an `IHostBuilderProvider`, which `SimpleServiceResolver` uses to build the dependency-injection container | `src/MediaPlayerDemo.Core/MediaPlayerDemo.Core.csproj`, `src/MediaPlayerDemo.Core/Helpers/HostHelper.cs` |
 | Microsoft.Extensions.Logging.Console | The `LoggerFactory` with a console provider that is wired into the platform's ambient logger in Debug builds, and the `ILogger` the view model asks that ambient factory for | `src/MediaPlayerDemo.Core/MediaPlayerDemo.Core.csproj`, `src/MediaPlayerDemo.UI/App.xaml.cs`, `src/MediaPlayerDemo.Core/ViewModels/MainViewModel.cs` |
-| LibVLC native runtime for Windows | The native media backend the MediaPlayer add-in needs on the two Windows heads; declared only there | `src/MediaPlayerDemo.Win32Skia/MediaPlayerDemo.Win32Skia.csproj`, `src/MediaPlayerDemo.WinWpfSkia/MediaPlayerDemo.WinWpfSkia.csproj` |
+| LibVLC native runtime for Windows | The native media backend the MediaPlayer add-in needs on the Windows head; declared only there | `src/MediaPlayerDemo.Windows/MediaPlayerDemo.Windows.csproj` |
 | AndroidX Media3 ExoPlayer | The media backend the Android form of the MediaPlayer add-in plays through; arrives with that add-in, so the Android head declares nothing for it | `src/MediaPlayerDemo.Core/MediaPlayerDemo.Core.Android.csproj` |
 
 ## Worth studying in this application
@@ -325,17 +319,16 @@ of the picker and fixes the display order; when member names do not read well, a
 application does not show either. See
 [Bind a picker to enum values with or without friendly labels](../BLUEPRINTS-MVVM.md#bind-a-picker-to-enum-values-with-or-without-friendly-labels).
 
-### The six-head skeleton, start to finish
+### The multi-head skeleton, start to finish
 
 If you are here for the project layout rather than the media, read it in this
 order: a head's `Program.cs` (they are identical apart from the `Use...()` call
-that names the backend, and the WinWpfSkia head's extra render-surface block; the
-Android head has no `Program.cs`, only an application class and an activity), then
-that head's csproj for the `Page` glob, the `Label="Shared"` import, the project
-reference and its single runtime package, then
-`src/MediaPlayerDemo.UI/MediaPlayerDemo.UI.projitems` for what the shared project
-actually contributes, then `src/MediaPlayerDemo.UI/App.xaml.cs` for the startup
-sequence, and finally `src/MediaPlayerDemo.Core/Helpers/HostHelper.cs`.
+that names the backend; the Android head has no `Program.cs`, only an application
+class and an activity), then that head's csproj for the `Page` glob, the
+`Label="Shared"` import, the project reference and its single runtime package,
+then `src/MediaPlayerDemo.UI/MediaPlayerDemo.UI.projitems` for what the shared
+project actually contributes, then `src/MediaPlayerDemo.UI/App.xaml.cs` for the
+startup sequence, and finally `src/MediaPlayerDemo.Core/Helpers/HostHelper.cs`.
 
 `App`'s constructor does four things and nothing else - sets the default font,
 creates the `SimpleServiceResolver` from `HostHelper.GetHost()`, calls
@@ -361,8 +354,6 @@ application starts and does nothing. See
 [Set the Core library root namespace to the application namespace](../BLUEPRINTS-ProjectLayoutAndPackaging.md#set-the-core-library-root-namespace-to-the-application-namespace),
 [Carry every package in one Core library and give each head exactly one runtime package](../BLUEPRINTS-ProjectLayoutAndPackaging.md#carry-every-package-in-one-core-library-and-give-each-head-exactly-one-runtime-package),
 [Fan native packages out across the heads](../BLUEPRINTS-ProjectLayoutAndPackaging.md#fan-native-packages-out-across-the-heads),
-[Let a Windows-targeting head build inside a cross-platform solution](../BLUEPRINTS-ProjectLayoutAndPackaging.md#let-a-windows-targeting-head-build-inside-a-cross-platform-solution),
-[Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head),
 [Set a bundled font as the default text font and register script fallbacks](../BLUEPRINTS-AppStructureAndStartup.md#set-a-bundled-font-as-the-default-text-font-and-register-script-fallbacks)
 and
 [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds).
@@ -397,7 +388,7 @@ and go elsewhere for the rest. It has:
   getter is a lambda because `XamlRoot` is null until the page is in the visual
   tree - but this view model never opens one. See
   [Give the view model a XamlRoot so its dialogs can show](../BLUEPRINTS-PlatformServices.md#give-the-view-model-a-xamlroot-so-its-dialogs-can-show).
-- No converters, custom controls, `SKXamlCanvas`, styles, templates, embedded
+- No converters, custom controls, `SKCanvasElement`, styles, templates, embedded
   resources, SVG, Lottie or icons; no second page and no navigation beyond the
   initial one; and no settings or persistence, so the address is not remembered
   between runs.
@@ -407,7 +398,7 @@ and go elsewhere for the rest. It has:
 `THIRD-PARTY-NOTICES.txt` in this folder records the third-party content used at
 run time: the code dependencies arrive as NuGet packages that carry their own
 licenses and notices, including the LibVLC native library package the Windows
-heads reference for the CodeBrix.Platform.MediaPlayer add-in and the Android
+head references for the CodeBrix.Platform.MediaPlayer add-in and the Android
 libraries the Android head receives through CodeBrix.Android. Nothing else is
 bundled in this folder - the Open Sans font arrives inside its package - and the
 media the application plays is whatever the user points it at, which is never

@@ -1,6 +1,6 @@
 using System;
 using System.Diagnostics;
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 using PolyHavenBrowser.Rendering;
 
 namespace PolyHavenBrowser.Display;
@@ -90,7 +90,7 @@ public sealed class PanoramaScenePainter : IScenePainter
     private PanoramaCamera Camera => _gpuRenderer?.Camera ?? _cpuRenderer.Camera;
 
     /// <inheritdoc />
-    public void Paint(SKSurface surface, SKImageInfo info)
+    public void Paint(SKCanvas canvas, SKImageInfo info)
     {
         if (_disposed || info.Width <= 0 || info.Height <= 0)
         {
@@ -120,7 +120,7 @@ public sealed class PanoramaScenePainter : IScenePainter
         }
         _cpuRenderer?.RenderTo(_buffer);
 
-        surface.Canvas.DrawBitmap(_buffer, new SKRect(0, 0, info.Width, info.Height), new SKSamplingOptions(SKFilterMode.Linear));
+        canvas.DrawBitmap(_buffer, new SKRect(0, 0, info.Width, info.Height), new SKSamplingOptions(SKFilterMode.Linear));
     }
 
     //Swaps the failed GPU renderer for the CPU one, carrying over where the user is looking.

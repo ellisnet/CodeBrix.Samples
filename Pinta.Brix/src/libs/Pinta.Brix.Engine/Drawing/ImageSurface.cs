@@ -2,11 +2,11 @@
 //
 // Pinta.Brix drawing-layer bitmap surface: a premultiplied-BGRA32 pixel
 // buffer with span access, mirroring the surface API the upstream Pinta code
-// used. Backed by an SKBitmap so drawing Contexts and SkiaSharp interop share
+// used. Backed by an SKBitmap so drawing Contexts and Skia interop share
 // the same pixel memory with no copies.
 
 using System;
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 
 namespace Pinta.Brix.Engine.Drawing;
 
@@ -72,7 +72,7 @@ public sealed class ImageSurface : Surface
 	public override void Flush ()
 		=> bitmap.NotifyPixelsChanged ();
 
-	/// <summary>The SkiaSharp bitmap sharing this surface's pixel memory.</summary>
+	/// <summary>The Skia bitmap sharing this surface's pixel memory.</summary>
 	public override SKBitmap Bitmap {
 		get {
 			ObjectDisposedException.ThrowIf (disposed, this);

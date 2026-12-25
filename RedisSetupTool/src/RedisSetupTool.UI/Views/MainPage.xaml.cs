@@ -13,7 +13,7 @@ namespace RedisSetupTool.Views;
 /// <remarks>
 /// <para>
 /// <b>Shell shape: sibling grids switched by Visibility, rather than a nested Frame.</b>
-/// A spike was run on the Linux X11 head and a nested <c>Frame</c> works — three
+/// A spike was run on Linux under X11 and a nested <c>Frame</c> works — three
 /// navigations succeeded, each page constructed, loaded and sized correctly (816x640), and a
 /// nested page's own <c>Page.DataContext</c> resolved. Sibling grids were chosen anyway, for two
 /// reasons the spike also showed:

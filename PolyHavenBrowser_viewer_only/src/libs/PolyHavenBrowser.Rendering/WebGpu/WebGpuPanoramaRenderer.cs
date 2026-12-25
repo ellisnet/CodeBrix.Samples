@@ -1,8 +1,8 @@
+using System.Collections.Concurrent;
 using System.Numerics;
-using CodeBrix.WebGpu.Native;
-using CodeBrix.WebGpu.Skia;
-using SkiaSharp;
-using GpuBuffer = CodeBrix.WebGpu.Native.Buffer;
+using CodeBrix.GraphicsCore.Skia;
+using CodeBrix.GraphicsCore.WebGpu.Native;
+using GpuBuffer = CodeBrix.GraphicsCore.WebGpu.Native.Buffer;
 
 namespace PolyHavenBrowser.Rendering;
 
@@ -11,9 +11,9 @@ namespace PolyHavenBrowser.Rendering;
 /// the GPU counterpart of <see cref="EquirectPanoramaRenderer"/>, with the same camera, exposure and
 /// tone-map controls and the same per-pixel math (see <see cref="WebGpuShaders.Panorama"/>). The
 /// panorama is uploaded once as a half-float texture; each frame is a single full-screen triangle
-/// into a headless CodeBrix.WebGpu.Skia target, read back into the caller's bitmap.
+/// into a <see cref="WebGpuOffscreenTarget"/>, read back into the caller's bitmap.
 /// <para>
-/// Unlike the model renderers this one sets itself up <b>eagerly</b>, in the constructor: device,
+/// Unlike the model renderer this one sets itself up <b>eagerly</b>, in the constructor: device,
 /// pipeline and texture upload all happen there, so a caller can build it off the UI thread and a
 /// machine without a working WebGPU driver fails right away - the cue to fall back to the CPU
 /// renderer. After construction it may be used from one thread at a time.
@@ -22,7 +22,7 @@ namespace PolyHavenBrowser.Rendering;
 public sealed unsafe class WebGpuPanoramaRenderer : IDisposable
 {
     private const TextureFormat PanoramaFormat = TextureFormat.RGBA16Float;
-    private const TextureFormat TargetFormat = TextureFormat.RGBA8Unorm;
+    private const TextureFormat TargetFormat = WebGpuOffscreenTarget.Format;
 
     // The 64-byte view block; layout matches the WGSL `View` struct.
     private struct ViewUniforms
@@ -33,7 +33,9 @@ public sealed unsafe class WebGpuPanoramaRenderer : IDisposable
         public Vector4 Params;
     }
 
-    private readonly WebGpuSkiaDevice _gpu;
+    // WebGPU's validation errors, collected by the device until the next check.
+    private readonly ConcurrentQueue<string> _errors = new();
+    private readonly WebGpuDevice _gpu;
     private ShaderModule _module;
     private BindGroupLayout _bindGroupLayout;
     private PipelineLayout _pipelineLayout;
@@ -44,7 +46,7 @@ public sealed unsafe class WebGpuPanoramaRenderer : IDisposable
     private Sampler _sampler;
     private BindGroup _bindGroup;
 
-    private WebGpuSkiaTarget? _target;
+    private WebGpuOffscreenTarget? _target;
     private bool _disposed;
 
     /// <summary>
@@ -55,13 +57,13 @@ public sealed unsafe class WebGpuPanoramaRenderer : IDisposable
     {
         ArgumentNullException.ThrowIfNull(panorama);
 
-        _gpu = WebGpuSupport.CreateDevice();
+        _gpu = WebGpuSupport.CreateDevice(_errors);
         try
         {
             CreatePipeline();
-            UploadPanorama(FitToDevice(panorama, _gpu.Limits.MaxTextureDimension2D));
+            UploadPanorama(FitToDevice(panorama, MaxTextureDimension()));
             CreateBindGroup();
-            WebGpuSupport.ThrowIfErrors(_gpu, "panorama setup");
+            WebGpuSupport.ThrowIfErrors(_errors, "panorama setup");
         }
         catch
         {
@@ -108,15 +110,15 @@ public sealed unsafe class WebGpuPanoramaRenderer : IDisposable
 
         var renderTarget = EnsureTarget(target.Width, target.Height);
 
-        // The view block goes in through a queue write, which runs at the start of the submit
-        // EndWebGpuPass makes - before the pass below reads it.
+        // The view block goes in through a queue write, which runs at the start of the frame's
+        // submit - before the pass below reads it.
         var view = BuildViewUniforms(target.Width, target.Height);
         WebGpu.QueueWriteBuffer(_gpu.Queue, _viewBuffer, 0, &view, (nuint)sizeof(ViewUniforms));
 
-        var encoder = renderTarget.BeginWebGpuPass();
+        var encoder = renderTarget.BeginFrame();
         var color = new RenderPassColorAttachment
         {
-            View = renderTarget.TextureView,
+            View = renderTarget.View,
             DepthSlice = Constants.DepthSliceUndefined,
             LoadOp = LoadOp.Clear,
             StoreOp = StoreOp.Store,
@@ -129,13 +131,10 @@ public sealed unsafe class WebGpuPanoramaRenderer : IDisposable
         WebGpu.RenderPassEncoderDraw(pass, 3, 1, 0, 0);
         WebGpu.RenderPassEncoderEnd(pass);
         WebGpu.RenderPassEncoderRelease(pass);
-        renderTarget.EndWebGpuPass();
+        renderTarget.Submit(encoder);
 
-        var bytes = new Span<byte>((void*)target.GetPixels(), target.RowBytes * target.Height);
-        if (!renderTarget.ReadPixels(bytes, target.RowBytes))
-        {
-            throw new InvalidOperationException("WebGPU panorama readback failed: " + renderTarget.LastError);
-        }
+        renderTarget.ReadPixels((byte*)target.GetPixels(), target.RowBytes);
+        WebGpuSupport.ThrowIfErrors(_errors, "panorama rendering");
     }
 
     // The camera basis, built exactly as EquirectPanoramaRenderer builds it (yaw 0 / pitch 0 looks
@@ -163,8 +162,8 @@ public sealed unsafe class WebGpuPanoramaRenderer : IDisposable
         };
     }
 
-    // The headless target the frames render into and are read back from; re-created on a size change.
-    private WebGpuSkiaTarget EnsureTarget(int width, int height)
+    // The offscreen target the frames render into and are read back from; re-created on a size change.
+    private WebGpuOffscreenTarget EnsureTarget(int width, int height)
     {
         if (_target is not null && _target.Width == width && _target.Height == height)
         {
@@ -172,11 +171,8 @@ public sealed unsafe class WebGpuPanoramaRenderer : IDisposable
         }
 
         _target?.Dispose();
-        _target = WebGpuSkiaTarget.CreateHeadless(_gpu, width, height, new WebGpuSkiaTargetOptions { Format = TargetFormat });
-        if (!_target.IsAvailable)
-        {
-            throw new InvalidOperationException("WebGPU render target unavailable: " + _target.TierReason);
-        }
+        _target = null;
+        _target = new WebGpuOffscreenTarget(_gpu, width, height);
         return _target;
     }
 
@@ -297,6 +293,13 @@ public sealed unsafe class WebGpuPanoramaRenderer : IDisposable
         {
             WebGpuSupport.WriteTexture(_gpu.Queue, _panoramaTexture, data, (nuint)(halves.Length * sizeof(ushort)), width, height, 8);
         }
+    }
+
+    // The largest texture side the device takes (0 when it does not say, which skips the fit).
+    private uint MaxTextureDimension()
+    {
+        Limits limits = default;
+        return WebGpu.DeviceGetLimits(_gpu.Device, &limits) == Status.Success ? limits.MaxTextureDimension2D : 0;
     }
 
     private static ushort ToHalfBits(float value)

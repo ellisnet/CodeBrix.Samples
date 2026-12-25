@@ -6,7 +6,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:DRAKON.Brix.ViewModels;assembly=DRAKON.Brix.Core"
     xmlns:local="using:DRAKON.Brix.Views"
-    xmlns:tkhost="clr-namespace:CodeBrix.Platform.TkCanvas.Hosting;assembly=CodeBrix.Platform.TkCanvas"
+    xmlns:tkhost="clr-namespace:CodeBrix.Platform.TkCanvas.Hosting;assembly=CodeBrix.Platform.TkCanvas.GraphicsCore"
     FontFamily="{StaticResource OpenSansFont}"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
 

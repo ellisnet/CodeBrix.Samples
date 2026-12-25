@@ -71,7 +71,7 @@ public partial class App : Application
         //own 1024 by 640 when it is empty, so it has to be set before any window exists.
         //Every head takes the numbers in effective pixels and converts them to device
         //pixels itself, so nothing here corrects for the display scale. The heads differ
-        //only in what the numbers measure: Win32Skia and WPF open a framed window of this
+        //only in what the numbers measure: the Windows head opens a framed window of this
         //size, title bar and borders included, and the other heads open a client area of
         //this size. The value is set on every launch, unconditionally, because the
         //platform remembers it in its own settings file; setting it every time keeps that

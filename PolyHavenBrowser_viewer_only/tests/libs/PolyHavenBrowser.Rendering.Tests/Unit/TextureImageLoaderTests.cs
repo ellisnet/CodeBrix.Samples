@@ -1,5 +1,5 @@
+using CodeBrix.GraphicsCore.Skia;
 using SilverAssertions;
-using SkiaSharp;
 using TinyEXR;
 using Xunit;
 
@@ -26,7 +26,7 @@ public class TextureImageLoaderTests
         //Arrange - a data map ranging 0..10: normalization should span the full byte range
         Exr.SaveEXRToMemory(
             [0f, 0f, 0f, 1f, 10f, 10f, 10f, 1f],
-            2, 1, 4, false, out var exr).Should().Be(ResultCode.Success);
+            2, 1, 4, false, out var exr).Should().Be(ExrResult.Success);
 
         //Act
         using var bitmap = TextureImageLoader.LoadForDisplay(exr, "exr");

@@ -1,17 +1,16 @@
 using System;
 using System.Text;
-using CodeBrix.WebGpu.Native;
-using GpuBuffer = CodeBrix.WebGpu.Native.Buffer;
-using Wgpu = CodeBrix.WebGpu.Native.WebGpu;
+using CodeBrix.GraphicsCore.WebGpu.Native;
+using GpuBuffer = CodeBrix.GraphicsCore.WebGpu.Native.Buffer;
+using Wgpu = CodeBrix.GraphicsCore.WebGpu.Native.WebGpu;
 
 namespace PalmVisualizer.Rendering;
 
 /// <summary>
-/// The raw CodeBrix.WebGpu.Native calls the Ripple and Holy Inanna renderers share: shader
-/// modules from WGSL, render and compute pipelines whose layouts are derived from the shader,
+/// The raw CodeBrix.GraphicsCore.WebGpu.Native calls the Ripple and Holy Inanna renderers share:
+/// shader modules from WGSL, render and compute pipelines whose layouts are derived from the shader,
 /// buffers, and bind groups of buffers. Every object made here belongs to the caller, who
-/// releases it (in the view's DeviceLost); the device and queue stay the view's. No function
-/// here sets a label - the engine ends the process on every *SetLabel call.
+/// releases it (in the view's DeviceLost); the device and queue stay the view's.
 /// </summary>
 internal static unsafe class WgslGpu
 {

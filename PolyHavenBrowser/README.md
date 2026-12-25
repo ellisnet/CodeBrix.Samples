@@ -21,7 +21,8 @@ embedded fonts. **Back** returns to the catalog. PolyHavenBrowser is the referen
 application for real-time, on-screen 3D inside an ordinary CodeBrix.Platform XAML page, and
 for the "application plus extra library assemblies plus mirrored test projects" project
 layout. (A companion application, `PolyHavenBrowser_viewer_only`, is a separate folder in
-this repository with its own README.)
+this repository with its own README.) The Android head is switched off in the solutions for
+now; see [Building, running and testing](#building-running-and-testing).
 
 ## What this sample shows a CodeBrix.Platform developer
 
@@ -73,41 +74,43 @@ this repository with its own README.)
 - Register everything the application needs in one `AddXxx()` extension method that calls each library's own registration extension: [Register library services with one AddXxx extension method](../BLUEPRINTS-AppStructureAndStartup.md#register-library-services-with-one-addxxx-extension-method).
 - Set a bundled font as the default text font and register script fallbacks, rather than trusting whatever the host has installed: [Set a bundled font as the default text font and register script fallbacks](../BLUEPRINTS-AppStructureAndStartup.md#set-a-bundled-font-as-the-default-text-font-and-register-script-fallbacks).
 - Wire console logging into the platform's ambient logger factory before the host is built, and only in Debug builds: [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds).
-- Force the software render surface on the WinWpfSkia head by casting the built host: [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
 - Opt the LinuxFrameBuffer head into a folder picker, a file save picker and a software keyboard, since that head has no OS chrome: [Enable a picker and the software keyboard on the Linux framebuffer head](../BLUEPRINTS-AppStructureAndStartup.md#enable-a-picker-and-the-software-keyboard-on-the-linux-framebuffer-head).
 - Cover a real GL renderer with real tests on a machine with no window system, using a surfaceless EGL context that skips cleanly when there is none: [Test GL code headlessly with a surfaceless EGL context](../BLUEPRINTS-Testing.md#test-gl-code-headlessly-with-a-surfaceless-egl-context).
 - Pin a fixed transform bug with a rotated-camera regression test whose comment says exactly why it is shaped that way: [Pin a fixed bug with a regression test that says why it is shaped that way](../BLUEPRINTS-Testing.md#pin-a-fixed-bug-with-a-regression-test-that-says-why-it-is-shaped-that-way).
 - Test an HTTP client offline with a stub message handler that routes canned responses and records every request: [Test an HTTP client offline with a stub handler](../BLUEPRINTS-Testing.md#test-an-http-client-offline-with-a-stub-handler).
-- Keep the small suite that talks to the real endpoints trait-gated and sharing one fixture, so the default run stays offline: [Make live tests opt in and keep them out of the default run](../BLUEPRINTS-Testing.md#make-live-tests-opt-in-and-keep-them-out-of-the-default-run).
+- Keep the small suite that talks to the real endpoints marked with a trait and sharing one fixture, so a filter can keep a run offline: [Make live tests opt in and keep them out of the default run](../BLUEPRINTS-Testing.md#make-live-tests-opt-in-and-keep-them-out-of-the-default-run).
 - Mock a rendering or API seam with CodeBrix.TestMocks to cover an application flow without a GPU or a file on disk: [Mock a rendering or API seam with CodeBrix TestMocks](../BLUEPRINTS-Testing.md#mock-a-rendering-or-api-seam-with-codebrix-testmocks).
 - Build the binary inputs your tests need in code instead of committing them, so the loader-to-pixels path is exercised without shipping a binary fixture: [Build the binary inputs your tests need instead of committing them](../BLUEPRINTS-Testing.md#build-the-binary-inputs-your-tests-need-instead-of-committing-them).
 
 ## Building, running and testing
 
 PolyHavenBrowser is a pure CodeBrix.Platform application: it has no native WinUI 3, WPF or
-.NET MAUI head, so there is no separate Windows-only solution file. Open
-`PolyHavenBrowser.slnx` if you only have the .NET 10 SDK; open
-`PolyHavenBrowser.WithAndroid.slnx` to also get the Android head.
+.NET MAUI head, so there is no separate Windows-only solution file.
 
 | Solution | Open on | Contains |
 | --- | --- | --- |
-| `PolyHavenBrowser/PolyHavenBrowser.slnx` | Linux, macOS, Windows | The shared UI project, `PolyHavenBrowser.Core`, all six desktop heads, the three libraries (in a `Libraries/` solution folder), their test projects and the PlayTests UI suite (in a `Tests/` solution folder); needs only the .NET 10 SDK |
-| `PolyHavenBrowser/PolyHavenBrowser.WithAndroid.slnx` | Linux, macOS, Windows | Everything in `PolyHavenBrowser.slnx`, plus the Android head and the `.Android` twins of `PolyHavenBrowser.Core` and `PolyHavenBrowser.Rendering`; needs the .NET Android workload and the Android SDK |
+| `PolyHavenBrowser/PolyHavenBrowser.slnx` | Linux, macOS, Windows | The shared UI project, `PolyHavenBrowser.Core`, the desktop heads, the three libraries (in a `Libraries/` solution folder), their test projects and the PlayTests UI suite (in a `Tests/` solution folder); needs only the .NET 10 SDK |
+| `PolyHavenBrowser/PolyHavenBrowser.WithAndroid.slnx` | Linux, macOS, Windows | Everything in `PolyHavenBrowser.slnx`, plus the Android head and the `.Android` twins of `PolyHavenBrowser.Core` and `PolyHavenBrowser.Rendering`, all three disabled for now; with them enabled it also needs the .NET Android workload and the Android SDK |
 
-The seven heads:
+**The Android projects are disabled for now.** The Android head and the `.Android` twins of
+`PolyHavenBrowser.Core` and `PolyHavenBrowser.Rendering` still build on SkiaSharp-based
+packages, while the source they share with the desktop projects has moved to
+CodeBrix.GraphicsCore. Their files stay in the repository and their entries in
+`PolyHavenBrowser.WithAndroid.slnx` are commented out, to be brought back when their packages
+move. What this document says about Android describes those projects as they are when enabled.
+
+The heads:
 
 | Head project | Platform |
 | --- | --- |
-| `PolyHavenBrowser/src/PolyHavenBrowser.Win32Skia` | Windows, Win32 window |
-| `PolyHavenBrowser/src/PolyHavenBrowser.WinWpfSkia` | Windows, hosted in WPF |
-| `PolyHavenBrowser/src/PolyHavenBrowser.LinuxX11` | Linux, X11 |
-| `PolyHavenBrowser/src/PolyHavenBrowser.LinuxWayland` | Linux, Wayland |
+| `PolyHavenBrowser/src/PolyHavenBrowser.Windows` | Windows |
+| `PolyHavenBrowser/src/PolyHavenBrowser.Linux` | Linux, in an X11 or a Wayland session |
 | `PolyHavenBrowser/src/PolyHavenBrowser.LinuxFrameBuffer` | Linux framebuffer (kiosk and embedded) |
 | `PolyHavenBrowser/src/PolyHavenBrowser.MacOS` | macOS |
-| `PolyHavenBrowser/src/PolyHavenBrowser.Android` | Android phones, tablets and Android laptops |
+| `PolyHavenBrowser/src/PolyHavenBrowser.Android` | Android phones, tablets and Android laptops (disabled for now) |
 
-Every desktop head targets `net10.0` except WinWpfSkia, which targets `net10.0-windows` and
-sets `EnableWindowsTargeting` so it still builds on Linux and macOS. Each desktop head adds
+Every desktop head targets `net10.0` and builds on Linux, macOS and Windows; each runs only
+on the platform it is named for. Each desktop head adds
 exactly one CodeBrix.Platform Skia runtime package and takes everything else from
 `PolyHavenBrowser.Core`. The Android head targets `net11.0-android37.1`, builds on any of
 the three operating systems as well, and runs on Android 13 (API level 33) and later; it
@@ -118,9 +121,9 @@ compiles the same source files, so a single change to either reaches every head.
 **Prerequisites**
 
 - The .NET 10 SDK. That is all the desktop heads, the libraries and the test runs need.
-- For the Android head (`PolyHavenBrowser.WithAndroid.slnx`, or the head project built on
-  its own), the `android` workload (`dotnet workload install android`) and the Android SDK;
-  to run it, an Android device or emulator reachable with `adb`.
+- For the Android head, once it is enabled again, the `android` workload
+  (`dotnet workload install android`) and the Android SDK; to run it, an Android device or
+  emulator reachable with `adb`.
 - A working OpenGL stack for the 3D preview and for the Document button's product shots.
   The preview degrades gracefully: when the canvas reports that its GL initialization
   failed, the page raises a dialog explaining why the pane is empty, and on Windows it adds
@@ -136,14 +139,17 @@ compiles the same source files, so a single change to either reaches every head.
 **Running one head**
 
 ```text
-dotnet run --project PolyHavenBrowser/src/PolyHavenBrowser.LinuxX11
+dotnet run --project PolyHavenBrowser/src/PolyHavenBrowser.Linux
 ```
 
-Substitute any other head project for `PolyHavenBrowser.LinuxX11`. The LinuxFrameBuffer
+Substitute any other head project for `PolyHavenBrowser.Linux`, which is one program for
+both kinds of desktop session: a Wayland client in a Wayland session and an X11 client in an
+X11 session. The LinuxFrameBuffer
 head derives its picker start and restriction folders from the running user's home folder
 in its own `Program.cs`; an appliance would point them at its own content folder instead.
 
-Build the Android head, and install it on a device or emulator. The install target needs
+Once the Android projects are enabled again, build the Android head, and install it on a
+device or emulator. The install target needs
 the device's runtime identifier on the command line - `android-arm64` for most phones and
 tablets, `android-x64` for an emulator or an x86-64 Android laptop - and it works per
 project, not on the solution. Add `-p:AdbTarget="-s <serial>"` when more than one device is
@@ -184,16 +190,14 @@ of the library test projects also use CodeBrix.TestMocks.
 }
 ```
 
-With that runner selected, a plain `dotnet test` can report that it discovered zero tests.
-The way that works is to build the solution and then run each test project's produced
-executable directly:
+`dotnet test` takes the project to run with `--project`; running a test project's built
+executable directly works too:
 
 ```text
-dotnet build PolyHavenBrowser/PolyHavenBrowser.slnx -c Release
-PolyHavenBrowser/tests/libs/PolyHavenBrowser.Rendering.Tests/bin/Release/net10.0/PolyHavenBrowser.Rendering.Tests
+dotnet test --project PolyHavenBrowser/tests/libs/PolyHavenBrowser.Rendering.Tests/PolyHavenBrowser.Rendering.Tests.csproj -c Release
 ```
 
-The PlayTests project runs through `dotnet test` instead, headless by default; its README
+The PlayTests project runs the same way, headless by default; its README
 covers the visible preview and the orientation and theme options:
 
 ```text
@@ -205,18 +209,19 @@ Two categories need something extra:
 - GL tests carry `[Trait("Category", "RequiresGL")]` and call `Assert.SkipWhen(...)` when no
   EGL or GL stack exists, so they skip rather than fail. They run on Linux only and need
   Mesa; llvmpipe software rendering is enough.
-- Live API tests carry `[Trait("Category", "LiveApi")]` and need the network. Exclude them
-  with `--filter Category!=LiveApi`.
+- Live API tests carry `[Trait("Category", "LiveApi")]` and need the network. The trait only
+  makes them easy to filter: a run without a filter includes them and calls the real Poly
+  Haven service. Leave them out with `--filter "Category!=LiveApi"`.
 
-`PolyHavenBrowser.Rendering.Tests` packages the Linux SkiaSharp native assets itself,
-because a test project has no platform head to supply them.
+`PolyHavenBrowser.Rendering.Tests` references the CodeBrix.GraphicsCore package with the
+Linux native libraries itself, because a test project has no platform head to supply them.
 
 ## How the projects and folders are organized
 
 ```text
 PolyHavenBrowser/
   PolyHavenBrowser.slnx                The cross-platform solution, with Libraries/ and Tests/ folders
-  PolyHavenBrowser.WithAndroid.slnx    The same solution plus the Android head and the .Android twins
+  PolyHavenBrowser.WithAndroid.slnx    The same solution plus the Android head and the .Android twins, disabled for now
   global.json                          Selects the Microsoft.Testing.Platform test runner
   THIRD-PARTY-NOTICES.txt              Third-party attribution notices
   README.md                            This file
@@ -234,13 +239,11 @@ PolyHavenBrowser/
       Converters/                      NullToVisibilityConverter
       Helpers/                         HostHelper (the host-builder provider), FileDialogHelper (picker paths)
       RegisterServices.cs              One AddPolyHavenBrowser() extension registering everything
-    PolyHavenBrowser.Win32Skia/        Six thin desktop heads; each is a Program.cs plus one runtime package
-    PolyHavenBrowser.WinWpfSkia/
-    PolyHavenBrowser.LinuxX11/
-    PolyHavenBrowser.LinuxWayland/
+    PolyHavenBrowser.Windows/          Thin desktop heads; each is a Program.cs plus one runtime package
+    PolyHavenBrowser.Linux/            X11 and Wayland
     PolyHavenBrowser.LinuxFrameBuffer/
     PolyHavenBrowser.MacOS/
-    PolyHavenBrowser.Android/          Android head: the application and activity, the manifest, one runtime package
+    PolyHavenBrowser.Android/          Android head (disabled for now): the application and activity, the manifest, one runtime package
     libs/
       PolyHavenBrowser.PolyHavenApiClient/  Typed REST client for the Poly Haven API; no UI dependency
         Models/ Exceptions/ Serialization/  Response types, typed errors, the source-generated JSON context
@@ -297,13 +300,14 @@ adds no code of its own beyond its application and activity classes; `App.xaml`,
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
 | CodeBrix.Platform | The XAML framework and the Simple MVVM toolkit: `SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`, `SimpleOsInfo`, the `CreateDialog`/`ShowError`/`ShowInfo` dialog helpers and `IXamlRootGetter` | `PolyHavenBrowser.Core`, `PolyHavenBrowser.Rendering`; used throughout `src/PolyHavenBrowser.Core/ViewModels/MainViewModel.cs` and `src/PolyHavenBrowser.UI/App.xaml.cs` |
-| CodeBrix.Platform Skia runtime for each head | One runtime package per head project, and nothing else | the six desktop `src/PolyHavenBrowser.<Head>/*.csproj` |
+| CodeBrix.Platform Skia runtime for each head | One runtime package per head project, and nothing else | the desktop `src/PolyHavenBrowser.<Head>/*.csproj` |
 | CodeBrix.Android | The Android implementation of the same framework, with the Android forms of the Graphics3DGL and FlexPanel add-ins; the Android head and the `.Android` twins of Core and the Rendering library reference these instead of the CodeBrix.Platform packages | `src/PolyHavenBrowser.Android/PolyHavenBrowser.Android.csproj`, `src/PolyHavenBrowser.Core/PolyHavenBrowser.Core.Android.csproj`, `src/libs/PolyHavenBrowser.Rendering/PolyHavenBrowser.Rendering.Android.csproj` |
 | CodeBrix.Platform.Graphics3DGL | Supplies `GLCanvasElement` (the element the preview subclasses, with its cross-platform GL context, off-screen framebuffer and read-back), `GLInitializationState`, and `OffscreenGLContext` for the document's product shots; the OpenGL binding the shaders draw with arrives only transitively through it | `src/libs/PolyHavenBrowser.Rendering/GL/ModelSceneGlCanvas.cs`, `.../GL/GlModelSceneRenderer.cs`, `src/PolyHavenBrowser.Core/ViewModels/MainViewModel.cs` |
 | CodeBrix.Platform.FlexPanel add-in | The Browsing View's wrapping header toolbar, and the Model View's info-pane and viewer split whose main axis flips between landscape and portrait | `src/PolyHavenBrowser.UI/Views/MainPage.xaml`, `.../MainPage.xaml.cs` |
 | CodeBrix.Platform.Fonts.Roboto | The application's default text font and its script fallbacks, set in the `App` constructor | `src/PolyHavenBrowser.UI/App.xaml.cs`, `src/PolyHavenBrowser.UI/App.xaml` |
 | CodeBrix.Graphics3D.Gltf2 | Parses `.gltf` and `.glb` files in the library, and builds test models in code for the rendering tests | `src/libs/PolyHavenBrowser.Rendering/Models/GltfModelLoader.cs`, `tests/libs/PolyHavenBrowser.Rendering.Tests/TestData/TestAssets.cs` |
 | CodeBrix.Imaging | Decodes downloaded base-color and backdrop textures to RGBA for GPU upload, and backs the PDF image pipeline and the accent-color sampler | `src/libs/PolyHavenBrowser.Rendering/Images/LdrImageDecoder.cs`, `src/libs/PolyHavenBrowser.CreateDocument/Internal/AccentColorSampler.cs`, `.../Internal/SheetFonts.cs` |
+| CodeBrix.GraphicsCore | Flips, downscales and PNG-encodes the off-screen product shots, and provides the `SKBitmap` form of the image decoder; the tests build and decode their pictures with it | `src/libs/PolyHavenBrowser.Rendering/Shots/ModelShotRenderer.cs`, `.../Images/LdrImageDecoder.cs`, `tests/libs/PolyHavenBrowser.Rendering.Tests/`, `tests/PolyHavenBrowser.PlayTests/` |
 | CodeBrix.PdfDocuments | Draws the marketing one-sheet directly on a PDF page, and registers the embedded fonts through its meta font resolver | `src/libs/PolyHavenBrowser.CreateDocument/Services/MarketingSheetCreator.cs`, `.../Internal/SheetComposer.cs`, `.../Internal/SheetFonts.cs` |
 | CodeBrix.TestMocks | The mocking library used by the API-client and rendering test projects, in place of a third-party mocking package | `tests/libs/PolyHavenBrowser.Rendering.Tests/Mocked/`, `tests/libs/PolyHavenBrowser.PolyHavenApiClient.Tests/Mocked/` |
 | CodeBrix.Platform.PlayTest | The test head the PlayTests drive the real page through, with its OpenGL companion package referenced but launched as unavailable | `tests/PolyHavenBrowser.PlayTests/PolyHavenBrowser.PlayTests.csproj` (the base package through `PlayTestSupport/CodeBrix.Sample.PlayTests.props`) |
@@ -313,10 +317,9 @@ Third-party libraries:
 
 | Library | What it does in this application | Where |
 | --- | --- | --- |
-| SkiaSharp | Flips, downscales and PNG-encodes the off-screen product shots, and provides the `SKBitmap` form of the image decoder | `src/libs/PolyHavenBrowser.Rendering/Shots/ModelShotRenderer.cs`, `.../Images/LdrImageDecoder.cs` |
 | Microsoft.Extensions.Http | The named, pooled client behind the Poly Haven client factory | `src/libs/PolyHavenBrowser.PolyHavenApiClient/PolyHavenServiceCollectionExtensions.cs` |
 | Microsoft.Extensions.Hosting and Logging.Console | The generic host `SimpleServiceResolver` builds its container from, and the Debug-only console logger | `src/PolyHavenBrowser.Core/Helpers/HostHelper.cs`, `src/PolyHavenBrowser.UI/App.xaml.cs` |
-| xUnit v3, Microsoft.NET.Test.Sdk, SkiaSharp Linux native assets | Test infrastructure; the PlayTests project takes xUnit v3 and Microsoft.NET.Test.Sdk from the shared `PlayTestSupport/CodeBrix.Sample.PlayTests.props` | `tests/libs/*/*.Tests.csproj`, `tests/PolyHavenBrowser.PlayTests/PolyHavenBrowser.PlayTests.csproj` |
+| xUnit v3, Microsoft.NET.Test.Sdk | Test infrastructure; the PlayTests project takes xUnit v3 and Microsoft.NET.Test.Sdk from the shared `PlayTestSupport/CodeBrix.Sample.PlayTests.props` | `tests/libs/*/*.Tests.csproj`, `tests/PolyHavenBrowser.PlayTests/PolyHavenBrowser.PlayTests.csproj` |
 
 ## Worth studying in this application
 
@@ -337,8 +340,8 @@ which method runs on which thread, then `GL/GlModelSceneRenderer.cs`. Three shar
 worth carrying away. The element compiles its GL resources through an idempotent
 `EnsureInitialized(gl)` called from both `Init(GL)` and `RenderOverride(GL)`, because a
 canvas that starts collapsed can reach the first render before the init. `RenderOverride`
-saves and restores the depth-test and cull-face state in a `finally`, because the head's own
-Skia renderer shares the same GL context. And the base constructor's `getWindowFunc`
+saves and restores the depth-test and cull-face state in a `finally`, because the other
+OpenGL elements of the window share the same GL context. And the base constructor's `getWindowFunc`
 parameter only matters on WinUI; on CodeBrix.Platform heads you pass `null`.
 
 See [Host an OpenGL scene in XAML with a GLCanvasElement subclass](../BLUEPRINTS-GraphicsAndRendering.md#host-an-opengl-scene-in-xaml-with-a-glcanvaselement-subclass),
@@ -347,9 +350,9 @@ and [Forward pointer input from a canvas into a model](../BLUEPRINTS-ViewsAndCon
 
 ### The renderer runs on every head because it asks the context what it is
 
-The same shaders have to run on heads that hand you desktop OpenGL (Win32Skia, WinWpfSkia,
-LinuxX11) and heads that hand you OpenGL ES (MacOS through ANGLE, LinuxWayland, LinuxFrameBuffer,
-Android).
+The same shaders have to run where the head hands you desktop OpenGL (Windows, and Linux in an
+X11 session) and where it hands you OpenGL ES (MacOS through ANGLE, Linux in a Wayland
+session, LinuxFrameBuffer, Android).
 `GlModelSceneRenderer.Initialize(GL)` probes the live context's version string and prepends
 either the desktop or the ES version header to shader bodies that are otherwise identical;
 the fragment body opens with a precision qualifier that desktop GL accepts and GLES
@@ -464,7 +467,7 @@ it in a `finally` re-enables the button by itself, and the "document created" di
 raised after that block, so the button is live again by the time the user dismisses it.
 
 Three sharp edges. GL work must stay on the UI thread, and the context's `MakeCurrent()`
-returns a disposable that saves and restores the head's own context, so a `using` block is
+returns a disposable that saves and restores whatever context was current, so a `using` block is
 the only correct shape; the same applies to the shot renderer, whose every member including
 `Dispose()` must run where the context is current. Read-back pixels are bottom-up and must
 be flipped before encoding. And a compatibility-first GL context may offer no multisampling,
@@ -536,9 +539,9 @@ and [Register library services with one AddXxx extension method](../BLUEPRINTS-A
 
 ### Picker paths, and heads that have no picker
 
-`Helpers/FileDialogHelper.cs` is small and load-bearing. The Linux Skia heads build the path
-they hand back out of the desktop portal's `file://` URI and leave it percent-encoded, so a
-folder called "My Models" arrives as `My%20Models` and every download would go to a
+`Helpers/FileDialogHelper.cs` is small and load-bearing. A path built out of a `file://` URI,
+the form the Linux desktop portal answers in, can still be percent-encoded: a
+folder called "My Models" then arrives as `My%20Models` and every download would go to a
 literally-named wrong place; accented names fare worse. `ToFileSystemPath(path)` is
 deliberately conservative: it unwraps a full URI when it sees one, and otherwise decodes
 only when the text really carries an escape (a percent followed by two hex digits), so a
@@ -631,12 +634,12 @@ string?" a one-line assertion, and an unrouted request returns a 404 naming the 
 missing route reads as a missing route. The library is designed to make this possible: the
 factory has an internal constructor taking a message handler, reachable from the test
 project through `InternalsVisibleTo`, and it never disposes that handler. The small suite
-that does hit the real endpoints is trait-gated and shares one fixture, so the whole live
-suite reuses a single connection pool and the default run stays offline. The rendering tests
-also build their glTF fixtures in code rather than committing binary files, and the mocked
-tests cover the "load, then hand to the renderer" flow with neither a GPU nor a file on
-disk, which is the payoff for putting `IModelLoader` and `IModelSceneRenderer` in front of
-the concrete types.
+that does hit the real endpoints carries a trait and shares one fixture, so the whole live
+suite reuses a single connection pool and a filter on the trait keeps a run offline. The
+rendering tests also build their glTF fixtures in code rather than committing binary files,
+and the mocked tests cover the "load, then hand to the renderer" flow with neither a GPU nor
+a file on disk, which is the payoff for putting `IModelLoader` and `IModelSceneRenderer` in
+front of the concrete types.
 
 See [Test GL code headlessly with a surfaceless EGL context](../BLUEPRINTS-Testing.md#test-gl-code-headlessly-with-a-surfaceless-egl-context),
 [Pin a fixed bug with a regression test that says why it is shaped that way](../BLUEPRINTS-Testing.md#pin-a-fixed-bug-with-a-regression-test-that-says-why-it-is-shaped-that-way),

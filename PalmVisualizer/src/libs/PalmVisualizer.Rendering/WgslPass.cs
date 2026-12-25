@@ -1,14 +1,14 @@
 using System;
 using System.Text;
-using CodeBrix.WebGpu.Native;
-using GpuBuffer = CodeBrix.WebGpu.Native.Buffer;
-using Wgpu = CodeBrix.WebGpu.Native.WebGpu;
+using CodeBrix.GraphicsCore.WebGpu.Native;
+using GpuBuffer = CodeBrix.GraphicsCore.WebGpu.Native.Buffer;
+using Wgpu = CodeBrix.GraphicsCore.WebGpu.Native.WebGpu;
 
 namespace PalmVisualizer.Rendering;
 
 /// <summary>
-/// One WGSL draw, with nothing but the raw CodeBrix.WebGpu.Native binding: a shader module
-/// with a "vs" and an "fs" entry point, a render pipeline for the view's colour format (its
+/// One WGSL draw, with nothing but the raw CodeBrix.GraphicsCore.WebGpu.Native binding: a shader
+/// module with a "vs" and an "fs" entry point, a render pipeline for the view's colour format (its
 /// layout derived from the shader), and one uniform buffer bound at group 0, binding 0. Created
 /// in the view's DeviceReady and released at DeviceLost; the device and queue stay the view's.
 /// </summary>

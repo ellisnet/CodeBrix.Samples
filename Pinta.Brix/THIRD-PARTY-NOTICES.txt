@@ -12,8 +12,8 @@ not reproduced here.
 ------------------------------------------------------------------------
 Android head  (src/Pinta.Brix.Android)
 ------------------------------------------------------------------------
-The Android head contains no third-party files of its own. Its build brings
-in, as NuGet packages, the following third-party code that ends up inside the
+The Android head is disabled for now in the solution that lists it. It
+contains no third-party files of its own. Its build brings in, as NuGet packages, the following third-party code that ends up inside the
 Android application package:
 
   - Material Components for Android and the AndroidX libraries (Google), in

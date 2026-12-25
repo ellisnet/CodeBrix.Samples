@@ -90,7 +90,7 @@ public sealed partial class MainPage : Page
         var file = await picker.PickSaveFileAsync();
         if (file == null) { return null; }
 
-        //Some heads percent-encode the path they return, which would save "My Article.pdf" as
+        //A head that returned a percent-encoded path would save "My Article.pdf" as
         //  "My%20Article.pdf"; decode it before anything touches the disk. Decoding is the only
         //  thing the page does to the path: what to make of an empty file already sitting there
         //  is application policy, and the view model applies it for every head.

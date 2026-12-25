@@ -9,14 +9,12 @@ namespace WikipediaPublisher.Helpers;
 public static class FileDialogHelper
 {
     /// <summary>
-    /// Turns the path a picker hands back into a real file-system path. The Linux Skia heads
-    /// build theirs out of the desktop portal's <c>file://</c> URI and leave it
-    /// percent-encoded, so a name with a space in it arrives as <c>My%20Article.pdf</c> and
-    /// would be written to disk under that literal name; accented names fare worse still
-    /// (<c>Ölberg</c> arrives as <c>%C3%96lberg</c>). Nothing is decoded unless the text
-    /// really does carry escapes, so paths from the Win32 and WPF save dialogs — which this
-    /// app's Windows heads use, and which already return a plain path — pass through
-    /// untouched.
+    /// Turns the path a picker hands back into a real file-system path. The Linux desktop
+    /// portal answers with a <c>file://</c> URI, and a head that passed it on still
+    /// percent-encoded would turn a name with a space in it into <c>My%20Article.pdf</c>, which
+    /// would be written to disk under that literal name; accented names would fare worse still
+    /// (<c>Ölberg</c> would become <c>%C3%96lberg</c>). Nothing is decoded unless the text
+    /// really does carry escapes, so the plain path a head returns passes through untouched.
     /// </summary>
     public static string ToFileSystemPath(string path)
     {

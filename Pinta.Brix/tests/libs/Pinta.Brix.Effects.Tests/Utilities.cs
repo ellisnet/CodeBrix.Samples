@@ -1,8 +1,8 @@
 using System;
 using System.Text;
+using CodeBrix.GraphicsCore.Skia;
 using Pinta.Brix.Engine;
 using Pinta.Brix.Engine.Drawing;
-using SkiaSharp;
 
 //was previously: namespace Pinta.Effects.Tests;
 namespace Pinta.Brix.Effects.Tests;
@@ -11,8 +11,8 @@ internal static class Utilities
 {
 	// Pinta.Brix note: upstream initialized the Gio/GdkPixbuf/Cairo/Gdk native
 	// modules here and loaded/saved images through GdkPixbuf. The port's
-	// drawing layer is SkiaSharp-backed, so images are decoded and encoded
-	// with SkiaSharp directly and no native toolkit setup is needed.
+	// drawing layer is Skia-backed, so images are decoded and encoded
+	// with Skia directly and no native toolkit setup is needed.
 
 	public static IServiceProvider CreateMockServices ()
 	{

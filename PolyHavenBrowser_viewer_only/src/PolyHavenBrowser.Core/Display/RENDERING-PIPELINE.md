@@ -1,10 +1,17 @@
 # 3D rendering inside a CodeBrix.Platform view
 
 This folder is a self-contained reference for **rendering a 3D model into an ordinary
-CodeBrix.Platform UI view** — the model is drawn off-screen with **WebGPU** (the default),
-OpenGL, **Vulkan, or Metal** (a runtime dropdown choice), the pixels are read back and composited onto a **Skia canvas**
-(`SKXamlCanvas`) that lives in the app's normal XAML, and the user can orbit/zoom it. Copy
+CodeBrix.Platform UI view** — the model is drawn off-screen with **WebGPU**, the pixels are read
+back and composited onto a **Skia canvas** (`SceneCanvas`, an `SKCanvasElement`) that lives in the
+app's normal XAML, and the user can orbit/zoom it. Copy
 this folder (plus the `PolyHavenBrowser.Rendering` library it depends on) as a starting point.
+
+> **The OpenGL, Vulkan and Metal engines are disabled for now.** The app renders with WebGPU only.
+> The source files of the three other engines are kept, unchanged, but left out of the build
+> (`PolyHavenBrowser.Core.csproj` and `PolyHavenBrowser.Rendering.csproj` say so, with the reason),
+> and the packages only they use are commented out, while the code around them has moved to
+> CodeBrix.GraphicsCore. This document still describes them, because it is the description to bring
+> them back by; each such passage is marked *disabled*.
 
 ## The pipeline, end to end
 
@@ -16,7 +23,13 @@ this folder (plus the `PolyHavenBrowser.Rendering` library it depends on) as a s
       │
       ▼  IModelRenderEngine.SetModel + RenderFrame(width, height, background)
    ┌─────────────────────────────────────────────────────────────────┐
-   │  ONE OF (chosen at runtime via IModelRenderEngineSelector):      │
+   │  WebGpu…Engine (every head)                                      │
+   │    WebGpuSceneRenderer (Rendering lib) → a WebGpuDevice of its   │
+   │      own (D3D12 / Vulkan / Metal) → WGSL pipelines →             │
+   │      WebGpuOffscreenTarget → copy-to-buffer, map → RGBA bytes    │
+   │                                                                  │
+   │  DISABLED (chosen at runtime via IModelRenderEngineSelector      │
+   │  when they are in the build):                                    │
    │                                                                  │
    │  OpenGl…Engine        Vulkan…Engine          Metal…Engine        │
    │    OffscreenGLContext    VulkanSceneRenderer    MetalSceneRenderer│
@@ -26,24 +39,19 @@ this folder (plus the `PolyHavenBrowser.Rendering` library it depends on) as a s
    │    glReadPixels →          image → copy-to-buffer  offscreen tex → │
    │      RGBA bytes            → RGBA bytes            blit-to-buffer →│
    │                                                   RGBA bytes      │
-   │                                                                  │
-   │  WebGpu…Engine (the default, every head incl. Android)           │
-   │    WebGpuSceneRenderer (Rendering lib) → CodeBrix.WebGpu device  │
-   │      (D3D12 / Vulkan / Metal) → WGSL pipelines → headless        │
-   │      WebGpuSkiaTarget → ReadPixels → RGBA bytes                  │
    └─────────────────────────────────────────────────────────────────┘
-      │  RenderedFrame (RGBA pixels; IsBottomUp true for GL/Vulkan, false for Metal/WebGPU - see below)
+      │  RenderedFrame (RGBA pixels; IsBottomUp false for WebGPU/Metal, true for GL/Vulkan - see below)
       ▼  ModelScenePainter  (API-agnostic)
    draw darkened background texture → SKImage.FromPixelCopy → flip if bottom-up → DrawImage
       │
-      ▼  SKXamlCanvas.PaintSurface  (MainPage.xaml.cs)
+      ▼  SceneCanvas.PaintScene  (MainPage.xaml.cs)
    on screen, inside the normal app UI
 ```
 
 The HDRI panorama takes a simpler path that does not go through the engine dropdown (which is
 why the dropdown is hidden in HDRI mode): `PanoramaScenePainter` renders the view into an
 `SKBitmap` with **WebGPU** (`WebGpuPanoramaRenderer` — one full-screen triangle whose WGSL
-fragment shader does the equirect lookup + tone mapping, read back from a headless target) and
+fragment shader does the equirect lookup + tone mapping, read back from an off-screen target) and
 falls back to the **CPU** ray-tracer (`EquirectPanoramaRenderer`) when WebGPU cannot start, or
 if a GPU frame fails later. Both produce the same image (a test compares them pixel for pixel).
 Both painters implement `IScenePainter` so the page treats them uniformly.
@@ -55,23 +63,23 @@ any backend:
 
 - `LoadedModel`, `GltfModelLoader`, `CubeMeshBuilder`, `OrbitCamera` — model data + camera math.
   (`GltfModelLoader` also classifies each material's **alpha mode** — opaque, or translucent for
-  `alphaMode: BLEND` *and* `KHR_materials_transmission` glass — which both renderers act on below.)
+  `alphaMode: BLEND` *and* `KHR_materials_transmission` glass — which every renderer acts on below.)
 - `ModelScenePainter` — input handling + Skia compositing.
 - `IScenePainter`, the view model, the XAML/code-behind.
 
 Everything **below** it is API-specific, one class-cluster per backend:
 
-- WebGPU (the default): `WebGpuModelRenderEngine`, a thin adapter over the Rendering lib's
-  self-contained `WebGpuSceneRenderer` (CodeBrix.WebGpu: `WebGpuSkiaDevice` creates the device on
-  Direct3D 12 / Vulkan / Metal, a headless `WebGpuSkiaTarget` is the colour target and does the
-  readback, and the raw `WebGpu` binding builds the pipelines; WGSL compiled at runtime from
-  `WebGpuShaders`). Works on every head, Android included.
-- OpenGL: `OpenGlModelRenderEngine` (+ Graphics3DGL's `OffscreenGLContext`, + `GlModelSceneRenderer`'s
+- WebGPU: `WebGpuModelRenderEngine`, a thin adapter over the Rendering lib's self-contained
+  `WebGpuSceneRenderer` (CodeBrix.GraphicsCore: `WebGpuDevice` creates the device on Direct3D 12 /
+  Vulkan / Metal, a `WebGpuOffscreenTarget` is the color target and does the readback, and the raw
+  `WebGpu` binding builds the pipelines; WGSL compiled at runtime from `WebGpuShaders`). Works on
+  every head.
+- OpenGL (*disabled*): `OpenGlModelRenderEngine` (+ Graphics3DGL's `OffscreenGLContext`, + `GlModelSceneRenderer`'s
   GL shaders in the Rendering lib).
-- Vulkan: `VulkanModelRenderEngine`, a thin adapter over the Rendering lib's self-contained
+- Vulkan (*disabled*): `VulkanModelRenderEngine`, a thin adapter over the Rendering lib's self-contained
   `VulkanSceneRenderer` (Silk.NET.Vulkan; instance → device → offscreen images → pipeline →
   readback all in one class, SPIR-V pre-compiled into `VulkanShaders`).
-- Metal: `MetalModelRenderEngine`, a thin adapter over the Rendering lib's self-contained
+- Metal (*disabled*): `MetalModelRenderEngine`, a thin adapter over the Rendering lib's self-contained
   `MetalSceneRenderer` (**direct to Metal via the raw Objective-C runtime** — `MetalInterop`'s
   `objc_msgSend` P/Invoke, no MoltenVK/Silk.NET/managed-Apple-bindings and **no NuGet packages**;
   device → queue → offscreen targets → pipeline → readback all in one class, MSL compiled at
@@ -82,28 +90,31 @@ Everything **below** it is API-specific, one class-cluster per backend:
 `IModelRenderEngineSelector` (registered in `RegisterServices`) owns the list of backends and
 the platform gate:
 
-- `AvailableKinds` → `[WebGpu, OpenGL, Vulkan, Metal]`, in dropdown order; the app always starts
-  on WebGPU, pre-warmed off the UI thread, and falls back to OpenGL (with a status-line note) when
-  WebGPU cannot start on the machine.
-- `IsSupported(kind)` → WebGPU and OpenGL everywhere (CodeBrix.WebGpu ships a native library for
+- `AvailableKinds` → `[WebGpu]`; the other `RenderEngineKind` members belong to the disabled
+  engines and are not listed. The app always starts on WebGPU, pre-warmed off the UI thread. When
+  WebGPU cannot start on the machine it falls back to OpenGL (with a status-line note) if the
+  selector supports it; while that engine is disabled, the texture and model samples report the
+  reason on the status line instead.
+- `IsSupported(kind)` → WebGPU everywhere (CodeBrix.GraphicsCore ships a native library for
   every platform, so WebGPU needs no allow-list — a missing driver is caught at runtime by the
-  pre-warm instead); Vulkan and Metal each only where the Rendering
-  library's **hardcoded** allow-list okays them — and the two are **mirror images**:
-  - `VulkanPlatformSupport`: the Linux **X11** and **Wayland** heads and the **Win32Skia**/
-    **WinWpfSkia** heads. **macOS** (no system Vulkan loader) and the Linux **FrameBuffer** head
-    are excluded.
+  pre-warm instead), and nothing else for now. When the engines come back, OpenGL is for every head,
+  and Vulkan and Metal are each only for the heads the Rendering library's **hardcoded** allow-list
+  okays — the two are **mirror images**, and both are in the build and tested:
+  - `VulkanPlatformSupport`: the **Linux** desktop head and the **Windows** head. **macOS** (no
+    system Vulkan loader) and the Linux **FrameBuffer** head are excluded.
   - `MetalPlatformSupport`: **macOS only** (Metal is an Apple API), on a supported process
     architecture (arm64 or x64); every other head is excluded.
 
   Both are policy lists, not driver probes, so an API is never even attempted on a platform that
   has not been okayed. The head is detected once by scanning the loaded assemblies for a
   `CodeBrix.Platform.UI.Runtime.Skia.*` assembly, which is not referenced by any project here
-  (the detection is shared).
+  (the detection is shared). X11 and Wayland are one head, `….Skia.Linux`, whose name is also the
+  beginning of the framebuffer head's, `….Skia.Linux.FrameBuffer`, so whole names are compared.
 - `Create(kind, getXamlRoot)` → a fresh engine (the caller owns and disposes it). The
-  `getXamlRoot` accessor is used only by the OpenGL engine, to create its offscreen native GL
-  context from the hosting page's `XamlRoot`; the WebGPU, Vulkan and Metal engines ignore it.
+  `getXamlRoot` accessor is for the OpenGL engine (*disabled*), which creates its offscreen native GL
+  context from the hosting page's `XamlRoot`; the other engines ignore it.
 
-Picking an unsupported engine (Vulkan on macOS, or Metal off macOS) shows a `SimpleDialog` alert
+Picking an engine the selector lists but does not support (Vulkan on macOS, or Metal off macOS) shows a `SimpleDialog` alert
 ("{engine} rendering is not available on this platform.") and snaps the dropdown back to the
 engine that is running. On a supported platform the view model pre-warms the new own-stack engine
 (WebGPU, Vulkan **or** Metal)
@@ -113,8 +124,8 @@ cache.
 
 ## Four things that are easy to get wrong
 
-- **Threading / context (OpenGL only).** A GL context must be created and used on the thread
-  that renders — the UI thread, inside `SKXamlCanvas.PaintSurface`. `OpenGlModelRenderEngine`
+- **Threading / context (OpenGL only, *disabled*).** A GL context must be created and used on the thread
+  that renders — the UI thread, inside the canvas's paint callback. `OpenGlModelRenderEngine`
   therefore creates its `OffscreenGLContext` **lazily** on the first `RenderFrame` (which is
   also why the engine is handed a `Func<XamlRoot>` rather than a `XamlRoot`: the accessor is
   invoked on the render thread, by which point the page has one). `OffscreenGLContext.MakeCurrent`
@@ -122,9 +133,9 @@ cache.
   this engine never disturbs the head's own renderer even though they share the thread. The
   context itself is cross-platform — Graphics3DGL resolves the head's native GL wrapper (WGL on
   Windows, GLX on X11, EGL on Wayland/FrameBuffer, OpenGL ES through ANGLE on macOS) — so the app P/Invokes no
-  platform GL loader of its own. Vulkan and Metal have no ambient context at all —
-  `VulkanSceneRenderer`/`MetalSceneRenderer` each own their whole stack (own device/queue) and
-  cannot collide with the head — but both still initialize lazily on first use.
+  platform GL loader of its own. WebGPU, Vulkan and Metal have no ambient context at all —
+  `WebGpuSceneRenderer`, like `VulkanSceneRenderer` and `MetalSceneRenderer`, owns its whole stack
+  (own device/queue) and cannot collide with the head — but still initializes lazily on first use.
 - **Pixel orientation & the MVP.** OpenGL's first pixel row is the image bottom, so its
   `RenderedFrame.IsBottomUp` is true and `ModelScenePainter` flips vertically for Skia.
   The Vulkan engine uses the **same unmodified camera matrices** — and because Vulkan's
@@ -141,13 +152,13 @@ cache.
   transposing again silently flattens the depth axis for rotated cameras (see the regression test
   `nearer_geometry_occludes_farther_geometry_regardless_of_draw_order`, which exists for all
   four renderers).
-- **Shaders without a toolchain.** Vulkan consumes SPIR-V, not GLSL, so its shaders are compiled
-  once at development time and the words embedded as static source in `VulkanShaders.cs` (GLSL
-  alongside in comments) — the same pre-captured-output approach as the CodeBrix.Platform.OpenGL
-  bindings. Metal is simpler still: it compiles **MSL from source at runtime**
-  (`newLibraryWithSource:`), so `MetalShaders.cs` just holds the MSL string and no shader
-  artifact is pre-baked. Either way, building and running the app needs no shader compiler.
-- **Metal on both Mac architectures.** `MetalInterop` deliberately avoids any Objective-C method
+- **Shaders without a toolchain.** WebGPU compiles **WGSL from source at runtime**, so
+  `WebGpuShaders.cs` just holds the WGSL strings. Metal (*disabled*) does the same with MSL
+  (`newLibraryWithSource:`, `MetalShaders.cs`). Vulkan (*disabled*) consumes SPIR-V, not GLSL, so its
+  shaders are compiled once at development time and the words embedded as static source in
+  `VulkanShaders.cs` (GLSL alongside in comments) — the same pre-captured-output approach as the
+  CodeBrix.Platform.OpenGL bindings. Either way, building and running the app needs no shader compiler.
+- **Metal on both Mac architectures (*disabled*).** `MetalInterop` deliberately avoids any Objective-C method
   that *returns* a struct by value — the only place the `objc_msgSend` calling convention differs
   between Apple Silicon (arm64) and Intel/Rosetta (x86-64, which would otherwise need
   `objc_msgSend_stret`). Every message returns an `id`/pointer or `void`, or takes a struct only
@@ -166,9 +177,9 @@ cache.
   depth writes **off** and straight-alpha "over" blending. GL uses
   `BlendFuncSeparate(SrcAlpha, OneMinusSrcAlpha, One, OneMinusSrcAlpha)` (the alpha channel
   accumulates coverage so a region already opaque behind the glass stays opaque for the Skia
-  composite); Vulkan uses a **second pipeline** (`_blendPipeline`: blend enabled,
+  composite); WebGPU and Vulkan use a **second pipeline** (`_blendPipeline`: blend enabled,
   `DepthWriteEnable = false`) drawn after the opaque pass. The preview opacity rides in the
-  existing `BaseColorFactor.W` (a GL uniform / a Vulkan push-constant field), so no shader or
+  existing `BaseColorFactor.W` (a uniform / a Vulkan push-constant field), so no shader or
   SPIR-V change was needed. BLEND primitives are **not** depth-sorted — fine for the small amount
   of transparent geometry these preview models carry.
 
@@ -176,19 +187,20 @@ cache.
 
 | File | Role | API-specific? |
 | --- | --- | --- |
+| `SceneCanvas.cs` | The `SKCanvasElement` the page shows; hands its painting out in pixels | no |
 | `IScenePainter.cs` | Common contract: paint + pointer input | no |
 | `IModelRenderEngine.cs` | The swappable 3D engine seam (+ `RenderedFrame`) | no |
-| `IModelRenderEngineFactory.cs` | Per-backend engine factories | no |
+| `IModelRenderEngineFactory.cs` | What a per-backend engine factory is | no |
 | `IModelRenderEngineSelector.cs` | Runtime backend choice + platform gate (the dropdown) | no |
 | `ModelScenePainter.cs` | Input + Skia compositing over any engine | no |
 | `CubeMeshBuilder.cs` | Texture → a cube `LoadedModel` | no |
 | `PanoramaScenePainter.cs` | HDRI panorama (WebGPU, or the CPU as fallback → `SKBitmap`) | no |
-| `WebGpuModelRenderEngine.cs` | WebGPU engine adapter (+ its factory) — the default | **yes** |
-| `OpenGlModelRenderEngine.cs` | OpenGL FBO + readback over Graphics3DGL's `OffscreenGLContext` | **yes** |
-| `VulkanModelRenderEngine.cs` | Vulkan engine adapter (+ its factory) | **yes** |
-| `MetalModelRenderEngine.cs` | Metal engine adapter (+ its factory) | **yes** |
+| `WebGpuModelRenderEngine.cs` | WebGPU engine adapter (+ its factory) | **yes** |
+| `OpenGlModelRenderEngine.cs`, `OpenGlModelRenderEngineFactory.cs` | *Disabled*: OpenGL FBO + readback over Graphics3DGL's `OffscreenGLContext`, and its factory | **yes** |
+| `VulkanModelRenderEngine.cs` | *Disabled*: Vulkan engine adapter (+ its factory) | **yes** |
+| `MetalModelRenderEngine.cs` | *Disabled*: Metal engine adapter (+ its factory) | **yes** |
 
-(The off-screen GL context type, `CodeBrix.Platform.WinUI.Graphics3DGL.OffscreenGLContext`, arrives through
+(The off-screen GL context type of the OpenGL engine, Graphics3DGL's `OffscreenGLContext`, arrives through
 the cross-platform CodeBrix.Platform.Graphics3DGL library,
 so there is no app-owned EGL/WGL/GLX class here.)
 
@@ -199,5 +211,6 @@ for the whole Vulkan stack and its allow-list; and
 `Metal/MetalSceneRenderer.cs` + `Metal/MetalShaders.cs` + `Metal/MetalInterop.cs` +
 `Metal/MetalPlatformSupport.cs` for the whole direct-to-Metal stack, its raw Objective-C interop,
 and its macOS-only allow-list; and `WebGpu/WebGpuSceneRenderer.cs` + `WebGpu/WebGpuPanoramaRenderer.cs`
-+ `WebGpu/WebGpuShaders.cs` + `WebGpu/WebGpuSupport.cs` for the WebGPU model and HDRI renderers,
-their WGSL, and the shared device/shader helpers.)
++ `WebGpu/WebGpuOffscreenTarget.cs` + `WebGpu/WebGpuShaders.cs` + `WebGpu/WebGpuSupport.cs` for the
+WebGPU model and HDRI renderers, their color target with its readback, their WGSL, and the shared
+device/shader helpers. All but the WebGPU files and the two allow-lists are *disabled*.)

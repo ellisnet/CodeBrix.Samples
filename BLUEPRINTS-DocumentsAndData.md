@@ -75,7 +75,7 @@ conventions the code blocks follow.
 - [Keep two documents in step while letting the user offset one](#keep-two-documents-in-step-while-letting-the-user-offset-one)
 - [Treat two spellings of one path as the same file](#treat-two-spellings-of-one-path-as-the-same-file)
 - [Register import and export formats at startup through one entry point](#register-import-and-export-formats-at-startup-through-one-entry-point)
-- [Add codec coverage beyond SkiaSharp with the CodeBrix Imaging library](#add-codec-coverage-beyond-skiasharp-with-the-codebrix-imaging-library)
+- [Add codec coverage beyond Skia with the CodeBrix Imaging library](#add-codec-coverage-beyond-skia-with-the-codebrix-imaging-library)
 - [Save a document through a native picker with format filters](#save-a-document-through-a-native-picker-with-format-filters)
 - [Raise a UI hook from a codec through a static event](#raise-a-ui-hook-from-a-codec-through-a-static-event)
 - [Offer a data folder by rule rather than by a hard-coded list](#offer-a-data-folder-by-rule-rather-than-by-a-hard-coded-list)
@@ -120,12 +120,15 @@ the implementation exists.
 <PropertyGroup>
   <TargetFramework>net10.0</TargetFramework>
 </PropertyGroup>
+<!-- ... -->
 <ItemGroup>
   <Compile Include="..\Shared\Helpers\EmbeddedResourceHelper.cs" Link="Helpers\EmbeddedResourceHelper.cs" />
 </ItemGroup>
+
 <ItemGroup>
   <EmbeddedResource Include="Embedded\DefaultKey.txt" />
 </ItemGroup>
+
 <ItemGroup>
   <!-- ... the CodeBrix Cryptography library plus the Microsoft.Extensions -->
   <!-- ... hosting and logging abstractions; no CodeBrix.Platform package ... -->
@@ -1683,7 +1686,9 @@ public sealed class ModelCatalogService
     /// </summary>
     public static IReadOnlyList<PolyHavenAsset> SortAndFilter(
         IReadOnlyList<PolyHavenAsset> models, CatalogSortOrder sortOrder, string searchText)
-    { /* ... Where(Matches) then an OrderBy per CatalogSortOrder ... */ }
+    {
+        // ... Where(Matches) then an OrderBy per CatalogSortOrder ...
+    }
 }
 ```
 
@@ -2281,16 +2286,16 @@ namespace NotionDocumentCreator.CreateDocument.Internal;
 /// </summary>
 internal static class BookFonts
 {
-    /// <summary>Family name of the book serif (body text, headings) - EB Garamond.</summary>
+    /// <summary>Family name of the book serif (body text, headings) — EB Garamond.</summary>
     public const string SerifFamily = "EB Garamond";
 
-    /// <summary>Family name of the book sans (captions, labels, tables) - Source Sans 3.</summary>
+    /// <summary>Family name of the book sans (captions, labels, tables) — Source Sans 3.</summary>
     public const string SansFamily = "Source Sans 3";
 
-    /// <summary>Family name of the book monospace (code blocks, inline code) - Source Code Pro.</summary>
+    /// <summary>Family name of the book monospace (code blocks, inline code) — Source Code Pro.</summary>
     public const string MonoFamily = "Source Code Pro";
 
-    /// <summary>Family name of the icon face (callout and page icon emoji) - Noto Emoji, monochrome.</summary>
+    /// <summary>Family name of the icon face (callout and page icon emoji) — Noto Emoji, monochrome.</summary>
     public const string EmojiFamily = "Noto Emoji";
 
     private const string ResourcePrefix = "NotionDocumentCreator.CreateDocument.Fonts.";
@@ -3661,7 +3666,7 @@ display name, extensions, media types and a capability flag.
 // From CodeBrix.Samples/Pinta.Brix/src/libs/Pinta.Brix.FileFormats/Registration/FileFormats.cs
 public static void RegisterAll (ImageConverterManager formats)
 {
-	// --- SkiaSharp-codec formats (Skia decodes and encodes these)
+	// --- Skia-codec formats (Skia decodes and encodes these)
 
 	SkiaCodecFormat pngHandler = new ("png", SKEncodedImageFormat.Png);
 	formats.RegisterFormat (new FormatDescriptor (
@@ -3736,7 +3741,7 @@ Pinta.Brix.Tools.CoreTools.Register(Pinta.Brix.Engine.PintaCore.Services);
 - Registration happens after the window exists, because one of the installed
   services needs the window's dispatcher queue.
 
-### Add codec coverage beyond SkiaSharp with the CodeBrix Imaging library
+### Add codec coverage beyond Skia with the CodeBrix Imaging library
 
 **When you want this.** Your users expect formats the base graphics library cannot
 encode, or cannot handle at all.
@@ -4438,7 +4443,7 @@ fill, and resolves each layer's color from the same three inputs.
 
 **When you want this.** Your artwork is SVG path strings and it has to reach a
 PDF as real vector segments. This is a different job from
-[Rasterize SVG art with the CodeBrix SkiaSvg library](BLUEPRINTS-GraphicsAndRendering.md#rasterize-svg-art-with-the-codebrix-skiasvg-library),
+[Rasterize SVG art with the CodeBrix GraphicsCore Svg library](BLUEPRINTS-GraphicsAndRendering.md#rasterize-svg-art-with-the-codebrix-graphicscore-svg-library),
 which renders whole SVG documents to pixels: here there is no SVG document, no
 rasterizer and no extra library - just the path mini-language, parsed into the
 document library's own path type so the marks stay vector at any print

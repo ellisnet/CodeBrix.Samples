@@ -5,10 +5,10 @@ namespace PalmVisualizer.Rendering;
 
 /// <summary>
 /// "Ethereal - OpenGL": the Ethereal scene drawn by <see cref="EtherealSkiaRenderer"/> on a
-/// <see cref="SkiaGpuCanvas"/> - GPU-accelerated Skia through the platform's
-/// <c>SkiaGpuContext</c>, which is OpenGL (or OpenGL ES) on every head except macOS, where it
-/// is Metal. Without a GPU context the same frames are drawn on the CPU and
-/// <see cref="IVisualizerSession.Problem"/> says so. Set the environment variable
+/// <see cref="SkiaGpuCanvas"/> - Skia straight into the window's frame, on the GPU whenever the
+/// window is drawn on the GPU. When the window is drawn on the CPU the same frames are too and
+/// <see cref="IVisualizerSession.Problem"/> says so. The name is the visualizer's original one;
+/// nothing here goes through OpenGL any more. Set the environment variable
 /// <c>PALMVISUALIZER_USE_CPU=1</c> to draw on the CPU deliberately.
 /// </summary>
 public sealed class EtherealOpenGLSession : VisualizerSession

@@ -35,7 +35,7 @@ public class LineHandle : IToolHandle
 	public bool ContainsPoint (PointD windowPoint)
 		=> handles.Any (c => c.ContainsPoint (windowPoint));
 
-	public void Draw (SkiaSharp.SKCanvas canvas)
+	public void Draw (CodeBrix.GraphicsCore.Skia.SKCanvas canvas)
 	{
 		foreach (MoveHandle handle in handles) {
 			handle.Selected = (handle == hover_handle);

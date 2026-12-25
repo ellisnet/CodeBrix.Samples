@@ -37,8 +37,8 @@ public sealed partial class MainPage : Page, IVisualizerCanvasHost
 
         this.InitializeComponent();
 
-        PreviewCanvas.PaintSurface += (_, e) =>
-            _previewRenderer.Render(e.Surface, e.Info, _frameSource, mirror: true);
+        PreviewCanvas.Paint = (canvas, area) =>
+            _previewRenderer.Render(canvas, area, _frameSource, mirror: true);
         PreviewCanvas.SizeChanged += (_, _) => PreviewCanvas.Invalidate();
     }
 

@@ -4,12 +4,10 @@
        everything that builds with the plain .NET SDK on Linux, macOS and Windows. -->
   <Project Path="src/KenneyAssetBrowser.UI/KenneyAssetBrowser.UI.shproj" />
   <Project Path="src/KenneyAssetBrowser.Core/KenneyAssetBrowser.Core.csproj" />
-  <Project Path="src/KenneyAssetBrowser.LinuxX11/KenneyAssetBrowser.LinuxX11.csproj" />
-  <Project Path="src/KenneyAssetBrowser.LinuxWayland/KenneyAssetBrowser.LinuxWayland.csproj" />
+  <Project Path="src/KenneyAssetBrowser.Linux/KenneyAssetBrowser.Linux.csproj" />
   <Project Path="src/KenneyAssetBrowser.LinuxFrameBuffer/KenneyAssetBrowser.LinuxFrameBuffer.csproj" />
   <Project Path="src/KenneyAssetBrowser.MacOS/KenneyAssetBrowser.MacOS.csproj" />
-  <Project Path="src/KenneyAssetBrowser.Win32Skia/KenneyAssetBrowser.Win32Skia.csproj" />
-  <Project Path="src/KenneyAssetBrowser.WinWpfSkia/KenneyAssetBrowser.WinWpfSkia.csproj" />
+  <Project Path="src/KenneyAssetBrowser.Windows/KenneyAssetBrowser.Windows.csproj" />
   <Folder Name="/Libraries/">
     <Project Path="src/libs/KenneyAssetBrowser.Settings/KenneyAssetBrowser.Settings.csproj" />
     <Project Path="src/libs/KenneyAssetBrowser.AssetRead/KenneyAssetBrowser.AssetRead.csproj" />

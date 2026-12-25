@@ -111,8 +111,6 @@ gracefully when a head has no file dialog or the host has no ffmpeg.
   only: [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds).
 - Opt the Linux framebuffer head into the save picker and the software keyboard it
   needs: [Enable a picker and the software keyboard on the Linux framebuffer head](../BLUEPRINTS-AppStructureAndStartup.md#enable-a-picker-and-the-software-keyboard-on-the-linux-framebuffer-head).
-- Force the software render surface on the WinWpfSkia head after the host is built:
-  [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
 - Test a document renderer by walking the object model it produces instead of parsing
   a PDF: [Test a document renderer against the object model it produces](../BLUEPRINTS-Testing.md#test-a-document-renderer-against-the-object-model-it-produces).
 - Keep the tests that need a live account and network out of the default run:
@@ -124,25 +122,28 @@ There are two solutions, and both open on Linux, macOS or Windows.
 
 | Solution | Contains | Needs |
 | --- | --- | --- |
-| `NotionDocumentCreator/NotionDocumentCreator.slnx` | The shared UI project, the Core library, the six desktop heads, a `Libraries/` folder holding `NotionDocumentCreator.CreateDocument`, and a `Tests/` folder holding its test projects | The plain .NET 10 SDK |
-| `NotionDocumentCreator/NotionDocumentCreator.WithAndroid.slnx` | Everything in `NotionDocumentCreator.slnx`, plus the Android head and `NotionDocumentCreator.Core.Android.csproj` | The .NET 10 SDK with the `android` workload, and the Android SDK |
+| `NotionDocumentCreator/NotionDocumentCreator.slnx` | The shared UI project, the Core library, the desktop heads, a `Libraries/` folder holding `NotionDocumentCreator.CreateDocument`, and a `Tests/` folder holding its test projects | The plain .NET 10 SDK |
+| `NotionDocumentCreator/NotionDocumentCreator.WithAndroid.slnx` | Everything in `NotionDocumentCreator.slnx`, plus the Android head and `NotionDocumentCreator.Core.Android.csproj`, both disabled for now | The .NET 10 SDK; with the Android projects enabled, also the `android` workload and the Android SDK |
 
-Open `NotionDocumentCreator.slnx` if you only have the .NET 10 SDK; open
-`NotionDocumentCreator.WithAndroid.slnx` to also get the Android head. Besides the six
-Skia desktop heads there is an Android head built on CodeBrix.Android. There are no
-other native heads here: no WinUI 3, WPF or .NET MAUI project.
+**The Android projects are disabled for now.** The Android head and
+`NotionDocumentCreator.Core.Android.csproj` still build on SkiaSharp-based packages, while
+the source they share with the desktop projects has moved to CodeBrix.GraphicsCore. Their
+files stay in the repository and their entries in `NotionDocumentCreator.WithAndroid.slnx`
+are commented out, to be brought back when their packages move. What this document says
+about Android describes those projects as they are when enabled.
+
+Besides the desktop heads there is that Android head, built on CodeBrix.Android. There are
+no other native heads here: no WinUI 3, WPF or .NET MAUI project.
 
 | Head project | Platform |
 | --- | --- |
-| `src/NotionDocumentCreator.LinuxX11` | Linux, X11 |
-| `src/NotionDocumentCreator.LinuxWayland` | Linux, Wayland |
+| `src/NotionDocumentCreator.Linux` | Linux, in an X11 or a Wayland session |
 | `src/NotionDocumentCreator.LinuxFrameBuffer` | Linux, framebuffer (no desktop) |
 | `src/NotionDocumentCreator.MacOS` | macOS |
-| `src/NotionDocumentCreator.Win32Skia` | Windows, native Win32 window |
-| `src/NotionDocumentCreator.WinWpfSkia` | Windows, Skia hosted in a WPF window |
-| `src/NotionDocumentCreator.Android` | Android phones, tablets and Android laptops |
+| `src/NotionDocumentCreator.Windows` | Windows |
+| `src/NotionDocumentCreator.Android` | Android phones, tablets and Android laptops (disabled for now) |
 
-The six desktop heads target `net10.0` (WinWpfSkia `net10.0-windows`). The Android head
+The desktop heads target `net10.0`. The Android head
 targets `net11.0-android37.1`, builds on Linux, macOS and Windows, and runs on Android 13
 (API level 33) and later. It has no `Program.cs`; its entry points are `MainApplication`
 and `MainActivity`. `NotionDocumentCreator.Core` has an Android twin,
@@ -152,11 +153,9 @@ files, so a single change to Core reaches every head.
 ### Prerequisites
 
 - The .NET 10 SDK. `NotionDocumentCreator.slnx`, the desktop heads and the test
-  runs need nothing more. The WinWpfSkia head targets `net10.0-windows` and sets
-  `EnableWindowsTargeting`, so the whole solution still restores and builds on Linux
-  and macOS even though that head only runs on Windows.
-- For the Android head (built on its own or through
-  `NotionDocumentCreator.WithAndroid.slnx`), the `android` workload
+  runs need nothing more. Every desktop head builds on Linux, macOS and Windows; each
+  runs only on the platform it is named for.
+- For the Android head, once it is enabled again, the `android` workload
   (`dotnet workload install android`) and the Android SDK; to run it, an Android
   device or emulator reachable with `adb`.
 - **A Notion integration token that you supply at run time.** Nothing ships with
@@ -182,13 +181,14 @@ files, so a single change to Core reaches every head.
 From the `NotionDocumentCreator` folder:
 
 ```text
-dotnet run --project src/NotionDocumentCreator.LinuxX11/NotionDocumentCreator.LinuxX11.csproj
+dotnet run --project src/NotionDocumentCreator.Linux/NotionDocumentCreator.Linux.csproj
 ```
 
-Substitute any other desktop head project for the one named there. The WinWpfSkia
-head runs on Windows only.
+Substitute any other desktop head project for the one named there. The Linux head is one
+program for both kinds of session: it is a Wayland client in a Wayland session and an X11
+client in an X11 session.
 
-Build the Android head, and install it on a device or emulator. The install target
+Once the Android projects are enabled again, build the Android head, and install it on a device or emulator. The install target
 needs the device's runtime identifier on the command line - `android-arm64` for most
 phones and tablets, `android-x64` for an emulator or an x86-64 Android laptop - and it
 works per project, not on the solution. Add `-p:AdbTarget="-s <serial>"` when more than
@@ -212,15 +212,12 @@ application is closed.
 
 `NotionDocumentCreator/global.json` selects the Microsoft.Testing.Platform test
 runner for this folder, and the test project sets `UseMicrosoftTestingPlatformRunner`
-to match. That means a plain `dotnet test` can report that zero tests ran. The way
-that works is to build the test project and run its executable directly:
+to match. Name the project to run with `--project`; running the built executable
+directly works too:
 
 ```text
-dotnet build tests/libs/NotionDocumentCreator.CreateDocument.Tests/NotionDocumentCreator.CreateDocument.Tests.csproj
+dotnet test --project tests/libs/NotionDocumentCreator.CreateDocument.Tests/NotionDocumentCreator.CreateDocument.Tests.csproj -c Release
 ```
-
-then run the produced `NotionDocumentCreator.CreateDocument.Tests` executable from
-its `bin` output folder.
 
 Everything except the live integration tests runs offline, with no Notion account
 and no network: the renderer tests stand a tiny base64 PNG in for downloaded media,
@@ -235,7 +232,7 @@ prove the whole pipeline against a real workspace.
 ```text
 NotionDocumentCreator/
   NotionDocumentCreator.slnx            The desktop solution: UI, Core, desktop heads, Libraries/, Tests/
-  NotionDocumentCreator.WithAndroid.slnx  The same plus the Android head and Core.Android
+  NotionDocumentCreator.WithAndroid.slnx  The same plus the Android head and Core.Android, disabled for now
   global.json                           Selects the Microsoft.Testing.Platform test runner
   THIRD-PARTY-NOTICES.txt               Bundled fonts, run-time FFmpeg use, Notion content
   README.md                             This file
@@ -253,15 +250,13 @@ NotionDocumentCreator/
                                             that cannot await)
       ViewModels/                           MainViewModel with its IFileSaveBridge, and
                                             NotionPageNodeViewModel for one tree row
-    NotionDocumentCreator.LinuxX11/         Head: Program.cs plus one runtime package
-    NotionDocumentCreator.LinuxWayland/     Head: Program.cs plus one runtime package
+    NotionDocumentCreator.Linux/            Head: Program.cs plus one runtime package; X11 and Wayland
     NotionDocumentCreator.LinuxFrameBuffer/ Head: Program.cs also opts into the save picker
                                             and the software keyboard
     NotionDocumentCreator.MacOS/            Head: Program.cs plus one runtime package
-    NotionDocumentCreator.Win32Skia/        Head: Program.cs plus one runtime package
-    NotionDocumentCreator.WinWpfSkia/       Head: Program.cs also forces the software render surface
-    NotionDocumentCreator.Android/          Head: the Android application and activity, the manifest
-                                            (network access), one runtime package
+    NotionDocumentCreator.Windows/          Head: Program.cs plus one runtime package
+    NotionDocumentCreator.Android/          Head (disabled for now): the Android application and
+                                            activity, the manifest (network access), one runtime package
     libs/
       NotionDocumentCreator.CreateDocument/  The whole Notion-to-PDF pipeline; no UI reference at all
         Fonts/                               The embedded OFL fonts and their license texts
@@ -314,7 +309,7 @@ and activity classes; `App.xaml`, `MainPage.xaml` and both view models run uncha
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
 | CodeBrix.Platform | The entire UI: `Application`, `Window`, `Frame`, `Page`, the Fluent theme, `TreeView`, `ComboBox`, `PasswordBox`, `ProgressBar` and `FileSavePicker`, plus the Simple toolkit (`SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`, `IHostBuilderProvider`, `IXamlRootGetter`) and font configuration through `FeatureConfiguration.Font` | `src/NotionDocumentCreator.UI/`, `src/NotionDocumentCreator.Core/` |
-| CodeBrix.Platform runtime for each head | Supplies the host-builder extension that head's `Program.cs` calls (`UseLinuxX11()`, `UseLinuxWayland()`, `UseLinuxFrameBuffer(...)`, `UseMacOS()`, `UseWindowsWin32()`, `UseWindowsWpf()`) and, on WPF, `WpfHost` and `RenderSurfaceType` | the six `src/NotionDocumentCreator.<Head>/Program.cs` files and their csproj files |
+| CodeBrix.Platform runtime for each head | Supplies the host-builder extension that head's `Program.cs` calls (`UseLinux()`, `UseLinuxFrameBuffer(...)`, `UseMacOS()`, `UseWindows()`) | the desktop `src/NotionDocumentCreator.<Head>/Program.cs` files and their csproj files |
 | CodeBrix.Platform.FlexPanel add-in | The wrapping header bar and the wrapping bottom action bar, with the `FlexPanel.Grow` and `FlexPanel.Basis` attached properties setting where each group goes when the window narrows | `src/NotionDocumentCreator.UI/Views/MainPage.xaml` |
 | CodeBrix.Platform Roboto fonts | The application's default text font plus two script fallback faces, referenced by `ms-appx:///` URI so the UI does not depend on host fonts | `src/NotionDocumentCreator.UI/App.xaml`, `src/NotionDocumentCreator.UI/App.xaml.cs` |
 | CodeBrix.NotionApi | The Notion REST client: the client factory and options, the retry policy, the users, pages, databases, data-sources and blocks endpoints, the block and rich-text type model, and the typed API exception | `src/libs/NotionDocumentCreator.CreateDocument/Services/NotionDocumentService.cs`, `src/libs/NotionDocumentCreator.CreateDocument/Internal/NotionTreeReader.cs`, `src/libs/NotionDocumentCreator.CreateDocument/Internal/NotionPageReader.cs`, `src/libs/NotionDocumentCreator.CreateDocument/Internal/NotionConvert.cs`, `src/libs/NotionDocumentCreator.CreateDocument/Internal/MediaPreparer.cs`, `src/libs/NotionDocumentCreator.CreateDocument/Internal/BlockRenderer.cs`, `src/libs/NotionDocumentCreator.CreateDocument/Internal/RichTextWriter.cs` |
@@ -490,10 +485,10 @@ the box instead. A head that registers a picker but cannot host one throws
 way the output path is an ordinary bound `TextBox`, so the application is fully usable
 with no dialog anywhere. The other sharp edge is the path itself, and it is split
 deliberately. The page does the plumbing: `src/NotionDocumentCreator.Core/Helpers/FileDialogHelper.cs`
-decodes the percent-encoded path the Linux desktop-portal pickers return, so a file
+guards against a picker that hands back a `file://` URI or a percent-encoded path, so a file
 called `My Book.pdf` is not written to disk under a literal `My%20Book.pdf`, and it
-does so only when the text really carries escapes, leaving Win32 and WPF paths
-untouched. That is all the page does; what it returns is the chosen path and nothing
+decodes only when the text really carries escapes, leaving the plain paths the heads
+return untouched. That is all the page does; what it returns is the chosen path and nothing
 more. The policy is the view model's: `DoSelectOutputFile()` calls the same helper's
 `RemoveEmptyPlaceholder()` on the path it was handed, so the empty placeholder file
 the picker creates for a brand-new name is cleared away and the application's own
@@ -652,27 +647,25 @@ Blueprints: [Re-key theme brushes so controls dialogs and picker chrome follow y
 [Guard a view model constructor for the XAML designer](../BLUEPRINTS-MVVM.md#guard-a-view-model-constructor-for-the-xaml-designer),
 [Bootstrap the application in the App constructor](../BLUEPRINTS-AppStructureAndStartup.md#bootstrap-the-application-in-the-app-constructor).
 
-### Six heads that differ by a handful of lines
+### Heads that differ by a handful of lines
 
 Every head has the same `Program.Main`: initialize logging, create the host builder,
 name the application type, call the one extension method for that backend, build and
-run. Two of them add something, and both additions are instructive.
+run. One of them adds something, and the addition is instructive.
 `src/NotionDocumentCreator.LinuxFrameBuffer/Program.cs` opts into the save picker and the
 software keyboard, which are off by default on a head with no OS chrome; the comment
 there is blunt about why this application needs the keyboard badly, since the user has
 to type a long token. It also restricts the picker to one folder, and it works that
 folder out at run time from the current user's home directory rather than writing a
 path into the source, so the same head runs unchanged on whatever device it reaches.
-`src/NotionDocumentCreator.WinWpfSkia/Program.cs` reaches for the built host, checks it is
-the WPF host, and forces the software render surface before running. The remaining four
-are identical apart from the backend they name. That uniformity is the point: the head
-projects hold no application logic at all, so there is only ever one place to change
-behavior. The Android head goes one step further and has no `Program.cs` at all: an
-`Application` class that creates the shared `App`, and one activity that shows it.
+The other desktop heads are identical apart from the backend they name. That uniformity
+is the point: the head projects hold no application logic at all, so there is only ever
+one place to change behavior. The Android head goes one step further and has no
+`Program.cs` at all: an `Application` class that creates the shared `App`, and one
+activity that shows it.
 
 Blueprints: [Start each head from a Program Main and pick the platform backend](../BLUEPRINTS-AppStructureAndStartup.md#start-each-head-from-a-program-main-and-pick-the-platform-backend),
 [Enable a picker and the software keyboard on the Linux framebuffer head](../BLUEPRINTS-AppStructureAndStartup.md#enable-a-picker-and-the-software-keyboard-on-the-linux-framebuffer-head),
-[Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head),
 [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds),
 [Compute the framebuffer picker's folders from the environment](../BLUEPRINTS-AppStructureAndStartup.md#compute-the-framebuffer-pickers-folders-from-the-environment).
 

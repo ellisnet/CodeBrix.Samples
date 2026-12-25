@@ -1,10 +1,10 @@
-using CodeBrix.SkiaSvg;
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
+using CodeBrix.GraphicsCore.Svg;
 
 namespace KenneyAssetBrowser.Rendering;
 
 /// <summary>
-/// Rasterizes SVG vector art (via CodeBrix.SkiaSvg) into an <see cref="SKBitmap"/> for the
+/// Rasterizes SVG vector art (via CodeBrix.GraphicsCore.Svg) into an <see cref="SKBitmap"/> for the
 /// 2D asset viewer, and into PNG bytes for grid thumbnails.
 /// </summary>
 public static class SvgImageDecoder

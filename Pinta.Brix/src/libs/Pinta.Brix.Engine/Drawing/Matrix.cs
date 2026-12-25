@@ -2,9 +2,9 @@
 //
 // Pinta.Brix drawing-layer 2-D affine matrix, mirroring the member names of
 // the matrix type the upstream Pinta code used (layer transforms, selection
-// transforms). Implemented over plain doubles with SkiaSharp interop.
+// transforms). Implemented over plain doubles with Skia interop.
 
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 
 namespace Pinta.Brix.Engine.Drawing;
 

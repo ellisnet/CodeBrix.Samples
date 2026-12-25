@@ -1,5 +1,6 @@
+using CodeBrix.GraphicsCore.Skia;
 using CodeBrix.Platform.Simple;
-using CodeBrix.Platform.WinUI.Graphics3DGL;
+using CodeBrix.Platform.UI.Graphics3DGL;
 using KenneyAssetBrowser.AssetRead;
 using KenneyAssetBrowser.AssetRead.Models;
 using KenneyAssetBrowser.Helpers;
@@ -7,7 +8,6 @@ using KenneyAssetBrowser.Rendering;
 using KenneyAssetBrowser.Services;
 using KenneyAssetBrowser.Settings;
 using Microsoft.UI.Xaml;
-using SkiaSharp;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -625,7 +625,7 @@ public class MainViewModel : SimpleViewModel, IImageCanvasBridge, IAudioPlayerBr
         private set => SetProperty(ref field, value);
     } = string.Empty;
 
-    /// <summary>The 2D canvas painter the page's SkiaSharp canvas paints with.</summary>
+    /// <summary>The 2D canvas painter the page's image canvas paints with.</summary>
     public ImageCanvasPainter ImagePainter { get; } = new();
 
     /// <inheritdoc />

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 
 internal static class Coverage
 {

@@ -32,7 +32,6 @@ internal class Program
                     KeyHeight = SoftwareKeyHeight.PortraitHalfLandscapeHalf,
                 })
             )
-            .UseDirectSkiaCanvasMode()
             .Build();
 
         host.Run();

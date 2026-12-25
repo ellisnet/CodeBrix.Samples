@@ -1,8 +1,8 @@
 using System;
+using CodeBrix.GraphicsCore.WebGpu.Native;
 using CodeBrix.Platform.UI.WebGpu;
-using CodeBrix.WebGpu.Native;
-using GpuBuffer = CodeBrix.WebGpu.Native.Buffer;
-using Wgpu = CodeBrix.WebGpu.Native.WebGpu;
+using GpuBuffer = CodeBrix.GraphicsCore.WebGpu.Native.Buffer;
+using Wgpu = CodeBrix.GraphicsCore.WebGpu.Native.WebGpu;
 
 namespace PalmVisualizer.Rendering;
 

@@ -1,5 +1,5 @@
 using CodeBrix.Platform.Simple;
-using CodeBrix.Platform.WinUI.Graphics3DGL;
+using CodeBrix.Platform.UI.Graphics3DGL;
 using Microsoft.UI.Xaml;
 using PolyHavenBrowser.CreateDocument;
 using PolyHavenBrowser.Helpers;
@@ -652,7 +652,7 @@ public class MainViewModel : SimpleViewModel, ICatalogGridBridge, IModelViewBrid
                 Dark: ShotSceneBuilder.Build(model, stages.Dark)));
 
             //Stage 3: the product shots, on this head's off-screen GL context. GL work must
-            //  stay on the UI thread; MakeCurrent saves/restores the head's own context.
+            //  stay on the UI thread; MakeCurrent saves/restores the context that was current.
             //  With no GL available the sheet still composes, led by the catalog thumbnail.
             DocumentStatusText = "Rendering product shots…";
             byte[] heroShot = null;
@@ -731,7 +731,7 @@ public class MainViewModel : SimpleViewModel, ICatalogGridBridge, IModelViewBrid
         var file = await picker.PickSaveFileAsync();
         if (file == null) { return null; }
 
-        //Some heads percent-encode the path they return, which would save "One Sheet.pdf" as
+        //A head that returned a percent-encoded path would save "One Sheet.pdf" as
         //  "One%20Sheet.pdf"; decode it before anything touches the disk.
         var path = FileDialogHelper.ToFileSystemPath(file.Path);
 

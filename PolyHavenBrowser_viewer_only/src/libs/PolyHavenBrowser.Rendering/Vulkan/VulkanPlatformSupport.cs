@@ -9,11 +9,8 @@ public enum PlatformHead
     /// <summary>The head runtime could not be identified (e.g. a unit-test host).</summary>
     Unknown,
 
-    /// <summary>The Linux X11 head (CodeBrix.Platform.UI.Runtime.Skia.X11).</summary>
-    LinuxX11,
-
-    /// <summary>The native Linux Wayland head (CodeBrix.Platform.UI.Runtime.Skia.Wayland).</summary>
-    LinuxWayland,
+    /// <summary>The Linux desktop head, for X11 and Wayland sessions alike (CodeBrix.Platform.UI.Runtime.Skia.Linux).</summary>
+    Linux,
 
     /// <summary>The Linux frame-buffer head (CodeBrix.Platform.UI.Runtime.Skia.Linux.FrameBuffer).</summary>
     LinuxFrameBuffer,
@@ -21,27 +18,23 @@ public enum PlatformHead
     /// <summary>The macOS head (CodeBrix.Platform.UI.Runtime.Skia.MacOS).</summary>
     MacOS,
 
-    /// <summary>The Windows Win32 Skia head (CodeBrix.Platform.UI.Runtime.Skia.Win32).</summary>
-    Win32Skia,
-
-    /// <summary>The Windows WPF Skia head (CodeBrix.Platform.UI.Runtime.Skia.Wpf).</summary>
-    WinWpfSkia,
+    /// <summary>The Windows head (CodeBrix.Platform.UI.Runtime.Skia.Windows).</summary>
+    Windows,
 }
 
 /// <summary>
 /// Declares which platforms the app's Vulkan rendering backend
 /// (<c>VulkanSceneRenderer</c>) may be used on. This is a deliberate, hardcoded
 /// allow-list - not a runtime driver probe - so Vulkan is only ever attempted on platforms
-/// the app has okayed it for: the Linux X11 and Wayland heads and the two Windows heads.
+/// the app has okayed it for: the Linux desktop head and the Windows head.
 /// macOS (no system Vulkan loader) and the Linux frame-buffer head are excluded, and an
-/// unrecognized host is conservatively treated as unsupported.
+/// unrecognized host is conservatively treated as unsupported. The renderer itself is disabled
+/// for now, so the app does not consult this list; it stays the policy for when it returns.
 /// </summary>
 public static class VulkanPlatformSupport
 {
-    // Head runtime assembly names (exactly one is loaded per app), checked as prefixes so
-    // satellite assemblies such as CodeBrix.Platform.UI.Runtime.Skia.Win32.Support match
-    // their head too. Longer names are listed before their prefixes (FrameBuffer before
-    // X11/Wayland ordering doesn't matter, but Wpf/Win32 are distinct).
+    // Head runtime assembly names (exactly one is loaded per app) all start like this. What follows
+    // is compared as a whole: "Linux" is also the start of "Linux.FrameBuffer", which is another head.
     private const string HeadAssemblyPrefix = "CodeBrix.Platform.UI.Runtime.Skia.";
 
     private static readonly Lazy<PlatformHead> DetectedHead = new(DetectCurrentHead);
@@ -49,10 +42,8 @@ public static class VulkanPlatformSupport
     /// <summary>Whether Vulkan rendering is okayed for the given platform head.</summary>
     public static bool IsSupported(PlatformHead head) => head switch
     {
-        PlatformHead.LinuxX11 => true,
-        PlatformHead.LinuxWayland => true,
-        PlatformHead.Win32Skia => true,
-        PlatformHead.WinWpfSkia => true,
+        PlatformHead.Linux => true,
+        PlatformHead.Windows => true,
         _ => false,
     };
 
@@ -64,7 +55,7 @@ public static class VulkanPlatformSupport
 
     /// <summary>
     /// Classifies a CodeBrix.Platform head runtime assembly name (e.g.
-    /// <c>CodeBrix.Platform.UI.Runtime.Skia.X11</c>), returning
+    /// <c>CodeBrix.Platform.UI.Runtime.Skia.Linux</c>), returning
     /// <see cref="PlatformHead.Unknown"/> for anything that is not a head runtime.
     /// </summary>
     public static PlatformHead ClassifyAssemblyName(string? assemblyName)
@@ -74,18 +65,14 @@ public static class VulkanPlatformSupport
             return PlatformHead.Unknown;
         }
 
-        var head = assemblyName[HeadAssemblyPrefix.Length..];
-        if (head == "X11") { return PlatformHead.LinuxX11; }
-        if (head == "Wayland") { return PlatformHead.LinuxWayland; }
-        if (head == "Linux.FrameBuffer") { return PlatformHead.LinuxFrameBuffer; }
-        if (head == "MacOS") { return PlatformHead.MacOS; }
-        if (head == "Wpf") { return PlatformHead.WinWpfSkia; }
-        if (head == "Win32" || head.StartsWith("Win32.", StringComparison.Ordinal))
+        return assemblyName[HeadAssemblyPrefix.Length..] switch
         {
-            return PlatformHead.Win32Skia;
-        }
-
-        return PlatformHead.Unknown;
+            "Linux" => PlatformHead.Linux,
+            "Linux.FrameBuffer" => PlatformHead.LinuxFrameBuffer,
+            "MacOS" => PlatformHead.MacOS,
+            "Windows" => PlatformHead.Windows,
+            _ => PlatformHead.Unknown,
+        };
     }
 
     // Each head's Program.cs loads exactly one head runtime assembly (via

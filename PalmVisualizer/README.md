@@ -11,7 +11,9 @@ chooses the visual, and choosing another while the visual is showing switches it
   shaders through WebGPU. Wherever the user holds up an open palm the colors bend toward the
   hand, rings of color drift inward, the plasma brightens and nearby stars are pulled along,
   so the whole visual appears to chase the hand.
-- "Ethereal - OpenGL" is the same scene drawn with GPU-accelerated Skia and an SkSL shader.
+- "Ethereal - OpenGL" is the same scene drawn with GPU-accelerated Skia and an SkSL shader. The
+  name is historical: Skia now draws on the graphics device the window itself is drawn with,
+  and no longer through OpenGL.
 - "Ripple - WebGPU" is a shimmering, lightly iridescent pool of blue water over a pastel glass
   mosaic of an eight-petalled rosette: a wave equation runs in a compute shader, a light rain
   keeps the surface alive, and each open palm rocks the water under it and drags a wake behind
@@ -52,7 +54,7 @@ WebcamPainter, uses a related vision pipeline for a different purpose.
 
 - Let each visualizer session create its own view, put it into a panel the page hands over
   through a one-property interface, and take it out again on `Stop()`, so switching
-  visualizers releases the outgoing GPU context or device and leaving a mode costs only a
+  visualizers releases the outgoing WebGPU device and leaving a mode costs only a
   pause:
   [Let a rendering session put its own view into the page's panel](../BLUEPRINTS-GraphicsAndRendering.md#let-a-rendering-session-put-its-own-view-into-the-pages-panel).
 - Offer six visualizers - one of them through two graphics APIs - from a dropdown bound to a
@@ -73,9 +75,9 @@ WebcamPainter, uses a related vision pipeline for a different purpose.
 - Light the felt in the shader with the very formula the flower model uses to decide what is
   lit, and pin the two together with a unit test:
   [Share one formula between a C# simulation and a WGSL shader and pin it with a test](../BLUEPRINTS-GraphicsAndRendering.md#share-one-formula-between-a-c-simulation-and-a-wgsl-shader-and-pin-it-with-a-test).
-- Rasterize SkiaSharp frames on the GPU through the platform's `SkiaGpuContext`, read each one
-  back once and present it on an ordinary `SKXamlCanvas`:
-  [Rasterize Skia frames on the GPU with SkiaGpuContext and present them on an SKXamlCanvas](../BLUEPRINTS-GraphicsAndRendering.md#rasterize-skia-frames-on-the-gpu-with-skiagpucontext-and-present-them-on-an-skxamlcanvas).
+- Animate a Skia scene on the GPU with an `SKCanvasElement` subclass that a timer invalidates,
+  drawing straight into the window's frame with no surface of its own and no read-back:
+  [Animate Skia drawing on the GPU with an SKCanvasElement subclass](../BLUEPRINTS-GraphicsAndRendering.md#animate-skia-drawing-on-the-gpu-with-an-skcanvaselement-subclass).
 - Compute each frame once in an API-neutral scene that both renderers draw from, so the two
   versions stay the same picture:
   [Compute a frame once and let two graphics APIs draw it](../BLUEPRINTS-GraphicsAndRendering.md#compute-a-frame-once-and-let-two-graphics-apis-draw-it).
@@ -83,7 +85,7 @@ WebcamPainter, uses a related vision pipeline for a different purpose.
   and runs on whichever canvas it is handed:
   [Draw an animated SkSL shader onto a GPU or raster Skia canvas](../BLUEPRINTS-GraphicsAndRendering.md#draw-an-animated-sksl-shader-onto-a-gpu-or-raster-skia-canvas).
 - Run the identical Skia scene on Skia's raster backend, chosen by one environment variable or
-  forced by a head with no GPU context, and say so in the status line:
+  forced by a window that is drawn on the CPU, and say so in the status line:
   [Offer a CPU fallback for a GPU rendering path behind one switch](../BLUEPRINTS-GraphicsAndRendering.md#offer-a-cpu-fallback-for-a-gpu-rendering-path-behind-one-switch).
 - Turn irregular worker-rate values into smooth frame-rate animation with a thread-safe field
   that eases position and strength independently:
@@ -109,9 +111,9 @@ WebcamPainter, uses a related vision pipeline for a different purpose.
 - Let the page's frame renderer pull pixels through a one-call interface the camera library
   declares, so no capture service and no view model type appears in the render path:
   [Put the one call frame source in the camera library](../BLUEPRINTS-MediaAndVision.md#put-the-one-call-frame-source-in-the-camera-library).
-- Put live video inside a XAML layout with an `SKXamlCanvas` subclass and a renderer that
+- Put live video inside a XAML layout with an `SKCanvasElement` subclass and a renderer that
   aspect-fits, mirrors and reuses its buffers:
-  [Show live video on an SKXamlCanvas subclass](../BLUEPRINTS-ViewsAndControls.md#show-live-video-on-an-skxamlcanvas-subclass).
+  [Show live video on an SKCanvasElement subclass](../BLUEPRINTS-ViewsAndControls.md#show-live-video-on-an-skcanvaselement-subclass).
 - Wrap a device library's type in a small sealed class with an internal constructor so the
   view model and the XAML never name it:
   [Wrap a device library type so the view model never sees it](../BLUEPRINTS-MediaAndVision.md#wrap-a-device-library-type-so-the-view-model-never-sees-it).
@@ -175,9 +177,6 @@ WebcamPainter, uses a related vision pipeline for a different purpose.
 - Keep every head's `Program.Main` to the same handful of lines, differing only in the call
   that names the platform:
   [Start each head from a Program Main and pick the platform backend](../BLUEPRINTS-AppStructureAndStartup.md#start-each-head-from-a-program-main-and-pick-the-platform-backend).
-- Cast the built host on the WinWpfSkia head to force its software render surface, guarded so
-  the code survives a host type change:
-  [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
 - Do the four startup jobs in the App constructor in the order that matters, including
   `SetIsDesignMode(false)` before any view model is built:
   [Bootstrap the application in the App constructor](../BLUEPRINTS-AppStructureAndStartup.md#bootstrap-the-application-in-the-app-constructor).
@@ -197,7 +196,7 @@ WebcamPainter, uses a related vision pipeline for a different purpose.
 ## Building, running and testing
 
 There is one solution file, `PalmVisualizer/PalmVisualizer.slnx`, and it holds everything:
-the shared UI project, the Core project, all six heads, the three libraries under a
+the shared UI project, the Core project, all the heads, the three libraries under a
 `Libraries` solution folder, and the test projects under a `Tests` solution folder. Its
 header comment describes it as everything that builds with the plain .NET SDK on Linux, macOS
 and Windows, which holds here because every head is a Skia head. There is no WinUI 3, WPF or
@@ -206,25 +205,22 @@ operating systems.
 
 | Head project | Platform |
 | --- | --- |
-| `PalmVisualizer/src/PalmVisualizer.LinuxX11` | Linux X11 |
-| `PalmVisualizer/src/PalmVisualizer.LinuxWayland` | Linux Wayland |
+| `PalmVisualizer/src/PalmVisualizer.Linux` | Linux, in an X11 or a Wayland session |
 | `PalmVisualizer/src/PalmVisualizer.LinuxFrameBuffer` | Linux framebuffer |
 | `PalmVisualizer/src/PalmVisualizer.MacOS` | macOS |
-| `PalmVisualizer/src/PalmVisualizer.Win32Skia` | Windows (Win32) |
-| `PalmVisualizer/src/PalmVisualizer.WinWpfSkia` | Windows (WPF host) |
+| `PalmVisualizer/src/PalmVisualizer.Windows` | Windows |
 
-Every head targets `net10.0` except WinWpfSkia, which targets `net10.0-windows` and sets
-`EnableWindowsTargeting` so it restores and builds from Linux or macOS; it can only run on
-Windows.
+Every head targets plain `net10.0`, so each one restores and builds on any of the three
+operating systems, whichever one it runs on.
 
 Prerequisites:
 
-- The .NET 10 SDK. Nothing is installed by hand: the native OpenCV library, the Skia
-  runtime and the native WebGPU engine all arrive as NuGet packages (see each project's
+- The .NET 10 SDK. Nothing is installed by hand: the native OpenCV library and the
+  native Skia and WebGPU engine all arrive as NuGet packages (see each project's
   csproj and the packages they bring in).
 - A GPU is used when there is one but is not required: without a WebGPU device the five
-  WebGPU visualizers report why in the status line, and "Ethereal - OpenGL" falls back to
-  drawing on the CPU.
+  WebGPU visualizers report why in the status line, and "Ethereal - OpenGL" is drawn on the
+  CPU, as the window is.
 - A webcam. Without one the application still starts and reports "No cameras were found on
   this machine."; the "Visualize!" button stays disabled because it requires a delivered
   frame.
@@ -235,26 +231,18 @@ Prerequisites:
 Run one head from the `PalmVisualizer` folder:
 
 ```text
-dotnet run --project src/PalmVisualizer.LinuxX11/PalmVisualizer.LinuxX11.csproj
+dotnet run --project src/PalmVisualizer.Linux/PalmVisualizer.Linux.csproj
 ```
 
 Visualize Mode starts with "Ethereal - WebGPU". It, "Ripple - WebGPU", "Holy Inanna -
 WebGPU", "Crystals - WebGPU" and "Flowers - WebGPU" draw through whatever device the WebGPU
 engine chooses: Direct3D 12 or Vulkan on Windows, Vulkan on Linux, Metal on macOS.
 "Ethereal - OpenGL" draws the same scene with GPU-accelerated Skia through the platform's
-`SkiaGpuContext`, which is OpenGL or OpenGL ES on every head except macOS, where it is Metal.
-Set `PALMVISUALIZER_USE_CPU=1` before launching to make "Ethereal - OpenGL" draw the identical
-scene on Skia's CPU raster backend instead; a head that cannot provide a GPU context gets the
-same fallback without being asked, and the status line says so.
-
-WebGPU is the default because it is the faster path, most of all on the WPF head: its
-read-back of each frame overlaps the next frame's work, where the OpenGL path waits for its
-copy on the UI thread. The WPF head needs one more line for a continuously animating page.
-Its `Program.cs` forces the software render surface, so every frame also re-composites the
-whole window on the CPU, and in a large window a frame can outlast the frame interval; at the
-default scheduling tier that starves keyboard and mouse input. The head therefore also sets
-`wpfHost.DispatcherScheduling = WpfDispatcherScheduling.InputFair`, with a comment saying why,
-so input interleaves with the frames.
+`SKCanvasElement`, on the device the window itself is drawn with - Vulkan on Linux, Direct3D 12
+on Windows, Metal on macOS. Set `PALMVISUALIZER_USE_CPU=1` before launching to make it draw the
+identical scene on Skia's CPU raster backend instead. A window that is itself drawn on the CPU,
+as on the framebuffer head, draws the scene there without being asked, and the status line
+says so.
 
 `PalmVisualizer/global.json` contains nothing but the runner selection, which points every
 project below it at the Microsoft.Testing.Platform runner:
@@ -269,13 +257,11 @@ project below it at the Microsoft.Testing.Platform runner:
 ```
 
 All the test projects use xUnit v3 with SilverAssertions, build as `Exe`, and set
-`UseMicrosoftTestingPlatformRunner`, so each test assembly is a self-executing binary. That
-matters in practice: a plain `dotnet test` can report that it discovered zero tests. When it
-does, build the test project and run the produced executable directly:
+`UseMicrosoftTestingPlatformRunner`, so each test assembly is a self-executing binary. Name the
+project to run with `--project`; running the built executable directly works too:
 
 ```text
-dotnet build tests/libs/PalmVisualizer.Vision.Tests/PalmVisualizer.Vision.Tests.csproj -c Release
-./tests/libs/PalmVisualizer.Vision.Tests/bin/Release/net10.0/PalmVisualizer.Vision.Tests
+dotnet test --project tests/libs/PalmVisualizer.Vision.Tests/PalmVisualizer.Vision.Tests.csproj -c Release
 ```
 
 What each test project needs:
@@ -283,7 +269,7 @@ What each test project needs:
 | Test project | Covers | Needs |
 | --- | --- | --- |
 | `PalmVisualizer/tests/libs/PalmVisualizer.Camera.Tests` | The capture service lifecycle: enumeration returns a possibly empty list with usable display names, a fresh service reports no session and no frame, `Start()` rejects a null camera, `Stop()` without `Start()` is harmless | OS device enumeration only; passes on a machine with no camera |
-| `PalmVisualizer/tests/libs/PalmVisualizer.Rendering.Tests` | Attractor easing semantics; palm motion (no palms means no activity, an open palm raises it and a moving one raises it further, it falls slowly after the palms close, the first frame has no delta and a stall is clamped); the Ethereal scene (stars inside the surface, an undisturbed frame that is a pure function of time, star sizes that follow the display scale, palms delivered in shader space, stars pulled toward and brightened by a palm); the SkSL shader (it compiles, accepts every uniform the renderer sets, paints colors on a raster surface, and a whole frame leaves no pixel black); Ripple's rain (light when calm, more and deeper drops with lively palms, every drop inside the pool, no saved-up downpour after a stall); the Holy Inanna star's motion (its own path without palms, never drawn far from it, drawn gently toward a palm, closer with activity and spinning on) and its view-to-star rotation; the crystal garden (young crystals from the start, sprouting and growing without ever overfilling, old crystals fading to make room, a palm exciting nearby crystals so they grow faster, crystals sprouting where the palms are, the instance layout the shader reads, every crystal growing upward within forty degrees of vertical, calm crystals staying close to their palette colours); the flower meadow (calm flowers sprouting one at a time, each new one withering the oldest once four have bloomed, calm flowers spread evenly over the view, every flower a vivid rainbow colour but never green, two palms in the two halves lighting the whole view, one palm alone lighting about a quarter of it, the light reaching further as a second palm comes into view, one palm leaving the far side dark, a lush meadow under two palms where nothing withers, the far side withering under one palm, the meadow returning to four when the palms go, the instances written back to front, petals ranging from narrow to broad); the WGSL sources of all five WebGPU renderers pinned to the uniform layouts, bindings and entry points the C# side uses, including exactly eight even petals and the felt's palm light matching the meadow's; and the session factory and the dropdown's options, Ethereal - WebGPU first | Native Skia, pulled in by referencing the Linux, macOS and Windows Skia native-asset packages. No GPU and no WebGPU device: the WGSL is checked as text, because it compiles only on a device |
+| `PalmVisualizer/tests/libs/PalmVisualizer.Rendering.Tests` | Attractor easing semantics; palm motion (no palms means no activity, an open palm raises it and a moving one raises it further, it falls slowly after the palms close, the first frame has no delta and a stall is clamped); the Ethereal scene (stars inside the surface, an undisturbed frame that is a pure function of time, star sizes that follow the display scale, palms delivered in shader space, stars pulled toward and brightened by a palm); the SkSL shader (it compiles, accepts every uniform the renderer sets, paints colors on a raster surface, and a whole frame leaves no pixel black); Ripple's rain (light when calm, more and deeper drops with lively palms, every drop inside the pool, no saved-up downpour after a stall); the Holy Inanna star's motion (its own path without palms, never drawn far from it, drawn gently toward a palm, closer with activity and spinning on) and its view-to-star rotation; the crystal garden (young crystals from the start, sprouting and growing without ever overfilling, old crystals fading to make room, a palm exciting nearby crystals so they grow faster, crystals sprouting where the palms are, the instance layout the shader reads, every crystal growing upward within forty degrees of vertical, calm crystals staying close to their palette colours); the flower meadow (calm flowers sprouting one at a time, each new one withering the oldest once four have bloomed, calm flowers spread evenly over the view, every flower a vivid rainbow colour but never green, two palms in the two halves lighting the whole view, one palm alone lighting about a quarter of it, the light reaching further as a second palm comes into view, one palm leaving the far side dark, a lush meadow under two palms where nothing withers, the far side withering under one palm, the meadow returning to four when the palms go, the instances written back to front, petals ranging from narrow to broad); the WGSL sources of all five WebGPU renderers pinned to the uniform layouts, bindings and entry points the C# side uses, including exactly eight even petals and the felt's palm light matching the meadow's; and the session factory and the dropdown's options, Ethereal - WebGPU first | Native Skia, pulled in by referencing the CodeBrix.GraphicsCore platform packages with per-OS `Condition` attributes. No GPU and no WebGPU device: the WGSL is checked as text, because it compiles only on a device |
 | `PalmVisualizer/tests/libs/PalmVisualizer.Vision.Tests` | The detector's pure math, the geometric open-palm classifier, embedded-model loading, tracker start/stop idempotence, and end-to-end inference against a bundled photograph | Native OpenCV, referenced with per-OS `Condition` attributes, plus the bundled test photo copied to the output directory |
 | `PalmVisualizer/tests/PalmVisualizer.PlayTests` | The real page and view model: camera discovery and its failures, auto-selection and switching, the first-frame gate on Visualize, mode switching, tracker and session lifecycle, the visualizer dropdown (all six options, Ethereal - WebGPU by default, a choice made while visualizing replacing the session at once, each new visualizer getting a session of its own kind that receives the mirrored palms, a choice made in Camera Mode used by the next Visualize, problems reported only by the current session), mirrored palms, the mirrored preview pixels, theme and orientation | Nothing native beyond the PlayTest head; fakes replace the camera, the tracker and the visualizer session factory, so no camera is opened and no visualizer view, GPU context or WebGPU device is ever created |
 
@@ -293,7 +279,7 @@ The Vision tests run real inference on the CPU. No GPU and no network are needed
 
 ```text
 PalmVisualizer/
-  PalmVisualizer.slnx                  The one solution: UI, Core, six heads, three libraries, the test projects
+  PalmVisualizer.slnx                  The one solution: UI, Core, the heads, three libraries, the test projects
   global.json                          Selects the Microsoft.Testing.Platform test runner
   THIRD-PARTY-NOTICES.txt              Covers the bundled hand-tracking models
   models/                              The committed MediaPipe hand models, embedded into the Vision library at build time
@@ -303,12 +289,10 @@ PalmVisualizer/
       Helpers/HostHelper.cs            The host-builder provider SimpleServiceResolver builds its container from
       RegisterServices.cs              AddPalmVisualizer(): binds the three service interfaces to their implementations
       ViewModels/MainViewModel.cs      All application logic; also declares ICanvasBridge and IManageVisualizerCanvas
-    PalmVisualizer.LinuxX11/           Head: X11. Program.cs plus its packages
-    PalmVisualizer.LinuxWayland/       Head: Wayland
+    PalmVisualizer.Linux/              Head: Linux, X11 and Wayland. Program.cs plus its packages
     PalmVisualizer.LinuxFrameBuffer/   Head: Linux framebuffer
     PalmVisualizer.MacOS/              Head: macOS
-    PalmVisualizer.Win32Skia/          Head: Windows Win32
-    PalmVisualizer.WinWpfSkia/         Head: Windows WPF host; net10.0-windows + EnableWindowsTargeting
+    PalmVisualizer.Windows/            Head: Windows; sets a RootNamespace of its own
     libs/
       PalmVisualizer.Camera/           Webcam capture service and its interfaces, the CameraDevice wrapper, the canvas and its frame renderer
       PalmVisualizer.Vision/           Palm-tracking pipeline: worker thread, embedded models, OpenCV DNN inference
@@ -344,22 +328,21 @@ the shared UI.
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
 | CodeBrix.Platform | The application framework: `Application`, `Window`, `Frame`, `Page`, XAML binding, the default-font feature configuration, and the "Simple" toolkit (`SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`, `IHostBuilderProvider`, `IXamlRootGetter`, `[AffectsCommands]`, `InvokeOnMainThread`) | `PalmVisualizer/src/PalmVisualizer.Core/PalmVisualizer.Core.csproj`, `PalmVisualizer/src/PalmVisualizer.UI/App.xaml.cs`, `PalmVisualizer/src/PalmVisualizer.Core/ViewModels/MainViewModel.cs` |
-| CodeBrix.Platform runtime for each head | Exactly one runtime package per head supplies that head's windowing and Skia surface; `CodeBrixPlatformHostBuilder` selects it in `Program.Main` | The six head csproj files and their `Program.cs` |
+| CodeBrix.Platform runtime for each head | Exactly one runtime package per head supplies that head's windowing and Skia surface; `CodeBrixPlatformHostBuilder` selects it in `Program.Main` | The head csproj files and their `Program.cs` |
 | CodeBrix.Platform.Fonts.Roboto | Supplies the Roboto family the whole application uses as its default text font | `PalmVisualizer/src/PalmVisualizer.Core/PalmVisualizer.Core.csproj`, `PalmVisualizer/src/PalmVisualizer.UI/App.xaml`, `PalmVisualizer/src/PalmVisualizer.UI/App.xaml.cs` |
-| CodeBrix.Platform.SkiaSharp.Views | Supplies `SKXamlCanvas`, which `CameraCanvas` subclasses so the live preview can be named in XAML, and which `SkiaGpuCanvas` subclasses to present the frames of "Ethereal - OpenGL" | `PalmVisualizer/src/libs/PalmVisualizer.Camera/CameraCanvas.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Camera/PalmVisualizer.Camera.csproj`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/SkiaGpuCanvas.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/PalmVisualizer.Rendering.csproj` |
-| CodeBrix.Platform.WebGpu | `WebGpuRenderView`, the element the five WebGPU visualizers draw in (it owns the device, its frame driver and its presentation), the `IWebGpuRenderer` contract with `WebGpuFrame` and `IWebGpuDeviceSource`, and, through its dependencies, the raw `CodeBrix.WebGpu.Native` binding - render and compute pipelines, storage and uniform buffers, bind groups - and the native WebGPU engine | `PalmVisualizer/src/libs/PalmVisualizer.Rendering/WebGpuVisualizerSession.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/EtherealWebGpuRenderer.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/RippleWebGpuRenderer.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/HolyInannaWebGpuRenderer.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/CrystalsWebGpuRenderer.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/FlowersWebGpuRenderer.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/WgslPass.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/WgslGpu.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/PalmVisualizer.Rendering.csproj` |
-| CodeBrix.Platform.Graphics3DGL | `SkiaGpuContext`, the backend-neutral GPU context (OpenGL or OpenGL ES, Metal on macOS) whose `GrContext` backs the off-screen surface "Ethereal - OpenGL" draws into, inside a `BeginFrame()` scope | `PalmVisualizer/src/libs/PalmVisualizer.Rendering/SkiaGpuCanvas.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/PalmVisualizer.Rendering.csproj` |
+| CodeBrix.Platform (the `CodeBrix.Platform.UI.Graphics` namespace) | `SKCanvasElement`, which `CameraCanvas` subclasses so the live preview can be named in XAML, and which `SkiaGpuCanvas` subclasses to draw the frames of "Ethereal - OpenGL" straight into the window's frame | `PalmVisualizer/src/libs/PalmVisualizer.Camera/CameraCanvas.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Camera/PalmVisualizer.Camera.csproj`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/SkiaGpuCanvas.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/PalmVisualizer.Rendering.csproj` |
+| CodeBrix.GraphicsCore | Skia (`CodeBrix.GraphicsCore.Skia`): `SKCanvas`, `SKBitmap`, `SKPaint`, `SKSurface` for raster drawing, and the runtime-effect types that compile and feed the SkSL shader; and the raw WebGPU binding (`CodeBrix.GraphicsCore.WebGpu.Native`) the WebGPU renderers call. It arrives with CodeBrix.Platform, its native libraries with each head; the Rendering test project references its platform packages itself, so the shader tests can run | `PalmVisualizer/src/libs/PalmVisualizer.Camera/CameraCanvas.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/EtherealSkiaRenderer.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/SkiaGpuCanvas.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/WgslPass.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/WgslGpu.cs`, `PalmVisualizer/tests/libs/PalmVisualizer.Rendering.Tests/PalmVisualizer.Rendering.Tests.csproj` |
+| CodeBrix.Platform.WebGpu | `WebGpuRenderView`, the element the five WebGPU visualizers draw in (it owns the device, its frame driver and its presentation), the `IWebGpuRenderer` contract with `WebGpuFrame` and `IWebGpuDeviceSource`, and, through its dependencies, the raw `CodeBrix.GraphicsCore.WebGpu.Native` binding - render and compute pipelines, storage and uniform buffers, bind groups - and the native WebGPU engine | `PalmVisualizer/src/libs/PalmVisualizer.Rendering/WebGpuVisualizerSession.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/EtherealWebGpuRenderer.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/RippleWebGpuRenderer.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/HolyInannaWebGpuRenderer.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/CrystalsWebGpuRenderer.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/FlowersWebGpuRenderer.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/WgslPass.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/WgslGpu.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/PalmVisualizer.Rendering.csproj` |
 | CodeBrix.Platform (the `CodeBrix.Platform.UI.Toolkit` converters namespace) | `BoolToVisibilityConverter`, declared twice (the second time with `Invert="True"`) to swap the two mode views and the two button groups from one bool | `PalmVisualizer/src/PalmVisualizer.UI/Views/MainPage.xaml` |
 | CodeBrix.Webcam | Camera enumeration and the live capture session that delivers BGRA frames and caches the latest one | `PalmVisualizer/src/libs/PalmVisualizer.Camera/WebcamCaptureService.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Camera/CameraDevice.cs` |
 | CodeBrix.VideoProcessing.OpenCV5 | The managed binding: `Mat`, the color-conversion, resize and warp calls, and the DNN module that runs both models | `PalmVisualizer/src/libs/PalmVisualizer.Vision/PalmTracker.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Vision/Internal/PalmDetector.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Vision/Internal/HandLandmarker.cs` |
-| CodeBrix.VideoProcessing.OpenCV5 per-runtime native packages | The native OpenCV library, referenced once per runtime identifier by each head and conditionally by the Vision test project | The six head csproj files, `PalmVisualizer/tests/libs/PalmVisualizer.Vision.Tests/PalmVisualizer.Vision.Tests.csproj` |
+| CodeBrix.VideoProcessing.OpenCV5 per-runtime native packages | The native OpenCV library, referenced once per runtime identifier by each head and conditionally by the Vision test project | The head csproj files, `PalmVisualizer/tests/libs/PalmVisualizer.Vision.Tests/PalmVisualizer.Vision.Tests.csproj` |
 | SilverAssertions | The assertion style in all the test projects | The test csproj files and every test file |
 
 Third-party libraries:
 
 | Library | What it does in this application | Where |
 | --- | --- | --- |
-| SkiaSharp | `SKSurface` (raster, and GPU-backed from a `GRContext`), `SKCanvas`, `SKBitmap`, `SKPaint`, and the runtime-effect types that compile and feed the SkSL shader; its native-asset packages are referenced by the Rendering test project so the shader tests can run | `PalmVisualizer/src/libs/PalmVisualizer.Camera/CameraCanvas.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/EtherealSkiaRenderer.cs`, `PalmVisualizer/src/libs/PalmVisualizer.Rendering/SkiaGpuCanvas.cs`, `PalmVisualizer/tests/libs/PalmVisualizer.Rendering.Tests/PalmVisualizer.Rendering.Tests.csproj` |
 | Microsoft.Extensions.Hosting | `Host.CreateDefaultBuilder()`, wrapped by `HostHelper` and handed to `SimpleServiceResolver`, and the `IServiceCollection` the application's services are registered into | `PalmVisualizer/src/PalmVisualizer.Core/Helpers/HostHelper.cs`, `PalmVisualizer/src/PalmVisualizer.Core/RegisterServices.cs` |
 | Microsoft.Extensions.Logging.Console | The Debug-only console logger factory installed in `App.InitializeLogging()` | `PalmVisualizer/src/PalmVisualizer.UI/App.xaml.cs` |
 | xUnit v3 and Microsoft.Testing.Platform | The test framework and the runner for all the test projects | The test csproj files, `PalmVisualizer/global.json` |
@@ -437,17 +420,18 @@ so no item template is needed and the view model never handles a capture-library
 and
 [Serialize a device's control calls inside the service that owns it](../BLUEPRINTS-MediaAndVision.md#serialize-a-devices-control-calls-inside-the-service-that-owns-it).
 
-Displaying the video is deliberately split. `CameraCanvas` is a one-line `SKXamlCanvas`
+Displaying the video is deliberately split. `CameraCanvas` is a tiny `SKCanvasElement`
 subclass that exists purely so the shared UI project's XAML can name the type from the
-library's namespace, and all the drawing lives in a separate `WebcamFrameRenderer` that takes
-a surface, an image info and an `IWebcamFrameSource`. That one-call interface is the whole
+library's namespace; it hands each paint to the `Paint` delegate the page assigns, and all the
+drawing lives in a separate `WebcamFrameRenderer` that takes a canvas, the size of its area and
+an `IWebcamFrameSource`. That one-call interface is the whole
 dependency the painting code has: the view model implements it explicitly and forwards to the
 service it resolved, so the page pulls frames without naming a capture service at all. The
-renderer clears to black first, so "no frame yet" is a black panel rather than garbage; caches
+renderer fills its area with black first, so "no frame yet" is a black panel rather than garbage; caches
 its pixel buffer and its `SKBitmap` and only recreates the bitmap when the frame size changes; and mirrors by a canvas transform
 between a save and a restore rather than by flipping pixels. Its doc comment states the
 ownership rule: one renderer per canvas, touched only on the UI thread. See
-[Show live video on an SKXamlCanvas subclass](../BLUEPRINTS-ViewsAndControls.md#show-live-video-on-an-skxamlcanvas-subclass)
+[Show live video on an SKCanvasElement subclass](../BLUEPRINTS-ViewsAndControls.md#show-live-video-on-an-skcanvaselement-subclass)
 and
 [Put the one call frame source in the camera library](../BLUEPRINTS-MediaAndVision.md#put-the-one-call-frame-source-in-the-camera-library).
 
@@ -586,8 +570,8 @@ registered `IVisualizerSessionFactory` for a session of the kind the dropdown na
 to its `Problem` event and starts it; `Start()` creates the view - a `WebGpuRenderView` for
 the five WebGPU visualizers, a `SkiaGpuCanvas` for "Ethereal - OpenGL" - and adds it to the
 panel.
-`Stop()` takes it out again, and leaving the visual tree is what releases the view's WebGPU
-device or GPU context, so the page names no renderer type and never has to tear anything down
+`Stop()` takes it out again, and leaving the visual tree is what stops the view's frames and
+releases a WebGPU view's device, so the page names no renderer type and never has to tear anything down
 itself. Leaving Visualize Mode is a `Pause()` and coming back is a `Resume()`, both guarded so
 double calls are harmless. Order matters in the command: setting `IsCameraMode = false`
 makes the panel visible before the session is created or resumed, so a new view is added to a
@@ -599,12 +583,12 @@ and the default. A session draws one visualizer for its whole life, so the sette
 rather than reconfigures: it stops the current session, and in Visualize Mode it starts a
 session for the new choice at once; in Camera Mode that is all, and the next "Visualize!"
 starts the new choice. A session raises `Problem` when it cannot render the way it was
-chosen to - no WebGPU device, or no GPU context so the frames are being drawn on the CPU - and
+chosen to - no WebGPU device, or a window drawn on the CPU so the Skia frames are too - and
 the view model writes the message to the status line only when the sender is still the
 current session and Visualize Mode is showing, so a replaced session cannot overwrite the
 status of the one that took its place. Because the view is created inside the session, the
-PlayTests' fake sessions never create one at all - a `WebGpuRenderView` under the PlayTest
-head, which has no WebGPU provider, would fail the test. Read the "Visualizer sessions" region of
+PlayTests' fake sessions never create one at all - a `WebGpuRenderView` under a PlayTest
+head with no WebGPU provider registered would fail the test. Read the "Visualizer sessions" region of
 `PalmVisualizer/src/PalmVisualizer.Core/ViewModels/MainViewModel.cs` beside the
 `IVisualizerSession` interface in the Rendering library,
 `PalmVisualizer/src/libs/PalmVisualizer.Rendering/VisualizerSessionFactory.cs` and the end of
@@ -650,7 +634,7 @@ device; each frame advances the scene, fills two reused uniform blocks laid out 
 WGSL structs, and records a single render pass: one full-screen triangle through the plasma
 shader, then every star as an instanced, antialiased quad blended over it in premultiplied
 color. `WgslPass` is the small helper behind each of those draws, written against nothing but
-the raw `CodeBrix.WebGpu.Native` binding - a shader module with `vs` and `fs` entry points, a
+the raw `CodeBrix.GraphicsCore.WebGpu.Native` binding - a shader module with `vs` and `fs` entry points, a
 pipeline whose layout is derived from the shader, one uniform buffer at group 0, binding 0 -
 and it releases what it created, never the device or the queue. The plasma WGSL is a
 line-for-line port of the SkSL in `EtherealSkiaRenderer`, and both classes say so: a change to
@@ -664,27 +648,28 @@ shaders declare instead - the array lengths, the entry-point names and the bindi
 `PalmVisualizer/tests/libs/PalmVisualizer.Rendering.Tests/EtherealWebGpuRendererTests.cs`. See
 [Draw a scene with WebGpuRenderView and raw WGSL](../BLUEPRINTS-GraphicsAndRendering.md#draw-a-scene-with-webgpurenderview-and-raw-wgsl).
 
-### Ethereal - OpenGL: GPU Skia frames on an SKXamlCanvas
+### Ethereal - OpenGL: Skia frames on an SKCanvasElement
 
-`SkiaGpuCanvas` is an `SKXamlCanvas` subclass that animates itself. A `DispatcherTimer` on the
-UI thread drives it at `TargetFrameRate`, so a frame that overruns the interval delays the
-next tick rather than building a backlog. Each tick draws the frame at the canvas's physical
-pixel size into an off-screen GPU surface created from the platform's backend-neutral
-`SkiaGpuContext` (Graphics3DGL: OpenGL or OpenGL ES, Metal on macOS), flushes it, reads it back
-into one reusable bitmap, and invalidates; the paint handler then presents that bitmap 1:1.
-Every GPU call sits inside one `BeginFrame()` scope, which is what makes the context current.
-The context is created lazily, once the canvas has a live `XamlRoot`, and released on
-`Unloaded` while the window still exists, as GL teardown requires. When the head cannot give it
-a context, or `UseGpu` is off, the same frames are drawn into a raster surface over the same
-bitmap and `GpuUnavailable` says why. `EtherealOpenGLSession` sets `UseGpu` from
-`PALMVISUALIZER_USE_CPU`, with the negative test as the default so an unset or garbage value
-keeps the GPU path, turns `GpuUnavailable` into the session's `Problem`, and handles
-`RenderFrame` with two lines: advance the scene, draw it with `EtherealSkiaRenderer`. The
-read-back is synchronous, which is the cost this path pays and the reason WebGPU is the
-default. Read `PalmVisualizer/src/libs/PalmVisualizer.Rendering/SkiaGpuCanvas.cs`, then
+`SkiaGpuCanvas` is an `SKCanvasElement` subclass that animates itself. A `DispatcherTimer` on the
+UI thread invalidates it at `TargetFrameRate`, so a frame that overruns the interval delays the
+next tick rather than building a backlog. The platform then calls `RenderOverride` with the
+canvas of the frame the window is being composed from, so the scene is drawn straight into that
+frame - on the GPU whenever the window is drawn on the GPU - with no off-screen surface, no
+read-back and no context to create or tear down. The canvas works in layout units, so the class
+scales it back to physical pixels before it raises `RenderFrame`, which is what lets the scene
+and its shader keep thinking in pixels at every display scale. `GraphiteRecorder` is null while
+the window is drawn on the CPU; that is how the class knows, on the first frame, that there is no
+GPU, and `GpuUnavailable` says so - queued on the dispatcher rather than raised from inside the
+paint, because a handler may change the page. With `UseGpu` off the frame is drawn into a raster
+surface over one reusable bitmap instead, and the window only shows the result.
+`EtherealOpenGLSession` sets `UseGpu` from `PALMVISUALIZER_USE_CPU`, with the negative test as
+the default so an unset or garbage value keeps the GPU path, turns `GpuUnavailable` into the
+session's `Problem`, and handles `RenderFrame` with two lines: advance the scene, draw it with
+`EtherealSkiaRenderer`. The names still say OpenGL because the dropdown entry always has; nothing
+here uses it any more. Read
+`PalmVisualizer/src/libs/PalmVisualizer.Rendering/SkiaGpuCanvas.cs`, then
 `PalmVisualizer/src/libs/PalmVisualizer.Rendering/EtherealOpenGLSession.cs`. See
-[Rasterize Skia frames on the GPU with SkiaGpuContext and present them on an SKXamlCanvas](../BLUEPRINTS-GraphicsAndRendering.md#rasterize-skia-frames-on-the-gpu-with-skiagpucontext-and-present-them-on-an-skxamlcanvas)
-and
+[Animate Skia drawing on the GPU with an SKCanvasElement subclass](../BLUEPRINTS-GraphicsAndRendering.md#animate-skia-drawing-on-the-gpu-with-an-skcanvaselement-subclass) and
 [Offer a CPU fallback for a GPU rendering path behind one switch](../BLUEPRINTS-GraphicsAndRendering.md#offer-a-cpu-fallback-for-a-gpu-rendering-path-behind-one-switch).
 
 ### Ethereal: one scene, two renderers, and the shader they share
@@ -705,7 +690,7 @@ nothing per frame.
 through an `internal static` factory the tests call directly, and draws from the scene it is
 handed. It never talks to the view model. Its draw method allocates nothing: the uniform arrays
 and both paints are fields created once, and only the shader produced per frame is disposable,
-inside a `using`. Drawn onto `SkiaGpuCanvas`'s GPU surface the shader executes on the GPU;
+inside a `using`. Drawn onto the canvas of a window on the GPU the shader executes on the GPU;
 drawn onto a raster surface Skia evaluates the same shader on the CPU. The design rule worth
 stealing is in the shader itself, in both languages: every palm term is multiplied by that
 palm's strength, so a zeroed parameter set reduces exactly to the undisturbed plasma, which is
@@ -931,7 +916,7 @@ tracker is unsubscribed before being disposed, and its own `Dispose()` joins its
 thread; `StopVisualizer()` reads the visualizer session into a local and nulls the field
 *before* it unsubscribes from the session's `Problem` event and stops it, so a concurrent
 worker-thread handler sees null and returns instead of touching a stopping session, and the
-stop takes the session's view out of the page, which releases its GPU context or device; the
+stop takes the session's view out of the page, which releases its WebGPU device; the
 capture service is unsubscribed and disposed; and the base call comes last. The
 unsubscription is symmetric in both directions, because the tracker and the capture service
 each clear their own event before stopping in their own `Dispose()`. `StopVisualizer()` is
@@ -943,14 +928,14 @@ apart. See
 
 Three project-file rules do most of the structural work here. First, every head carries
 exactly one platform runtime package and nothing else the other heads also need; the comment
-`EXACTLY ONE platform head package` appears in all six head projects, and everything shared
+`EXACTLY ONE platform head package` appears in every head project, and everything shared
 comes from `PalmVisualizer.Core`. Second, the library that calls into native OpenCV references
 only the managed binding, so it stays runtime-independent, and each head declares the native
 packages for the runtime identifiers it can run on, unconditionally and both architectures at
-once, so a head builds and publishes for either without editing the project; only the Vision
+once, so a head builds and publishes for either without editing the project; the Vision
 test project uses OS conditions, because a test run needs only the current machine's binary.
-The Rendering test project does the same thing for Skia, referencing the Linux, macOS and
-Windows native-asset packages because its shader tests evaluate real SkSL on a raster surface.
+The Rendering test project does the same thing for Skia, referencing the CodeBrix.GraphicsCore
+platform packages because its shader tests evaluate real SkSL on a raster surface.
 Third, the two models are linked into the Vision library as embedded resources from the
 application-root `models/` folder with an explicit logical name, so the files live once where
 the notices file can point at them, and the C# constants that name them are the contract
@@ -959,10 +944,9 @@ rather than a path. One more rule is worth noticing in
 explicit `RootNamespace` distinct from the application's, with a comment explaining that a
 library which also sees CodeBrix.Platform would otherwise generate a duplicate of the same
 generated resources type as the Core project, and the head that references both would fail to
-compile. The same project file owns every GPU reference - Graphics3DGL for "Ethereal - OpenGL",
-WebGpu for the five WebGPU visualizers and SkiaSharp.Views for the canvas the OpenGL frames are
-presented on - with a comment saying the Core project depends on the library rather than on
-those packages, and it sets `AllowUnsafeBlocks` because the WebGPU renderers record their
+compile. The same project file owns the GPU references - CodeBrix.Platform itself for the
+`SKCanvasElement` of "Ethereal - OpenGL" and the WebGpu add-in for the five WebGPU visualizers -
+with a comment saying the Core project depends on the library rather than on the add-in, and it sets `AllowUnsafeBlocks` because the WebGPU renderers record their
 commands through descriptor-struct pointers. See
 [Carry every package in one Core library and give each head exactly one runtime package](../BLUEPRINTS-ProjectLayoutAndPackaging.md#carry-every-package-in-one-core-library-and-give-each-head-exactly-one-runtime-package),
 [Fan native packages out across the heads](../BLUEPRINTS-ProjectLayoutAndPackaging.md#fan-native-packages-out-across-the-heads),

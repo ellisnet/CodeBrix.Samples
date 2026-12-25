@@ -2,14 +2,14 @@ namespace PolyHavenBrowser.Rendering;
 
 /// <summary>
 /// The WGSL source for the two WebGPU renderers. WebGPU compiles WGSL from source when the shader
-/// module is created, so - like the Metal backend and unlike the Vulkan one - there is no
+/// module is created, so there is no
 /// pre-compiled shader artifact and building or running the app needs no shader toolchain.
 /// </summary>
 internal static class WebGpuShaders
 {
     /// <summary>
     /// The model shader for <see cref="WebGpuSceneRenderer"/>. The shading mirrors
-    /// <see cref="GlModelSceneRenderer"/>, <c>VulkanShaders</c> and <see cref="MetalShaders"/>:
+    /// <c>GlModelSceneRenderer</c>, <c>VulkanShaders</c> and <c>MetalShaders</c> (disabled for now):
     /// 0.25 ambient + 0.75 diffuse (N·L, double-sided via <c>abs</c> when flagged) modulated by the
     /// material base color and an optional base-color texture. The per-draw values arrive in one
     /// 112-byte uniform block (group 0); the base-color texture and its sampler are group 1. WGSL

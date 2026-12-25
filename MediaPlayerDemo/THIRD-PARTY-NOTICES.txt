@@ -9,7 +9,7 @@ Third-party CODE dependencies are consumed as NuGet packages. Each package
 carries its own license and third-party notices in its own repository/package
 (the CodeBrix.* packages ship their own THIRD-PARTY-NOTICES.txt), so those are
 not reproduced here. That includes the LibVLC native library package the
-Windows heads reference for the CodeBrix.Platform.MediaPlayer add-in.
+Windows head references for the CodeBrix.Platform.MediaPlayer add-in.
 
 ------------------------------------------------------------------------
 Android head  (src/MediaPlayerDemo.Android)

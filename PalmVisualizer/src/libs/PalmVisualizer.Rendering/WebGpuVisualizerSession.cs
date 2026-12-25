@@ -1,6 +1,6 @@
 using System;
+using CodeBrix.GraphicsCore.WebGpu.Native;
 using CodeBrix.Platform.UI.WebGpu;
-using CodeBrix.WebGpu.Native;
 using Microsoft.UI.Xaml;
 
 namespace PalmVisualizer.Rendering;

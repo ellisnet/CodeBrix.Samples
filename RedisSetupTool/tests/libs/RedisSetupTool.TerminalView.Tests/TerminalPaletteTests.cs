@@ -1,5 +1,5 @@
+using CodeBrix.GraphicsCore.Skia;
 using SilverAssertions;
-using SkiaSharp;
 using Xunit;
 
 namespace RedisSetupTool.TerminalView.Tests;

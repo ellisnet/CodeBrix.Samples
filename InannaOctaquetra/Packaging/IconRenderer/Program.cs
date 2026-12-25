@@ -7,8 +7,8 @@
 //   ... -- velvet src/libs/InannaOctaquetra.Reading/Art/velvet.jpg 2400 1500 [seed]
 //   ... -- velvet src/libs/InannaOctaquetra.Reading/Art/velvet-print.jpg 1800 1300 [seed]
 //   ... -- ribbon (see Packaging/Artwork/Tablet/SOURCES.md for the inscribed band)
+using CodeBrix.GraphicsCore.Skia;
 using InannaOctaquetra.Reading.Data;
-using SkiaSharp;
 
 if (args.Length >= 5 && args[0] == "ribbon") { RibbonInscription.Render(args[1], args[2], args[3], int.Parse(args[4]), Ribbon.FitCentreLine()); return; }
 if (args.Length >= 2 && args[0] == "fit") { Ribbon.FitCentreLine(args[1]); return; }
@@ -36,8 +36,9 @@ var canvas = surface.Canvas;
 canvas.Clear(SKColors.Transparent);
 
 var tileRect = SKRect.Create(inset, inset, tile, tile);
-using var tilePath = new SKPath();
-tilePath.AddRoundRect(tileRect, corner, corner);
+using var tilePathBuilder = new SKPathBuilder();
+tilePathBuilder.AddRoundRect(tileRect, corner, corner);
+using var tilePath = tilePathBuilder.Detach();
 var cx = size / 2f; var cy = size / 2f;
 
 canvas.Save();
@@ -48,7 +49,7 @@ var velvetFile = Path.Combine(Path.GetTempPath(), "octaquetra-icon-velvet.png");
 Velvet.Render(velvetFile, 1024, 1024, 31, jpeg: false);
 using (var velvet = SKBitmap.Decode(velvetFile))
 {
-    canvas.DrawBitmap(velvet, SKRect.Create(0, 0, size, size));
+    canvas.DrawBitmap(velvet, SKRect.Create(0, 0, size, size), SKSamplingOptions.Default);
 }
 using (var shade = new SKPaint { IsAntialias = true })
 {
@@ -79,13 +80,14 @@ void Sparkle(float x, float y, float r, SKColor colour)
         new[] { colour.WithAlpha(120), colour.WithAlpha(0) }, new[] { 0f, 1f }, SKShaderTileMode.Clamp);
     canvas.DrawCircle(x, y, r * 1.3f, halo);
     var k = r / 11f;
-    using var star = new SKPath();
-    star.MoveTo(x, y - 11 * k);
-    star.CubicTo(x + 1.1f * k, y - 2.4f * k, x + 2.4f * k, y - 1.1f * k, x + 11 * k, y);
-    star.CubicTo(x + 2.4f * k, y + 1.1f * k, x + 1.1f * k, y + 2.4f * k, x, y + 11 * k);
-    star.CubicTo(x - 1.1f * k, y + 2.4f * k, x - 2.4f * k, y + 1.1f * k, x - 11 * k, y);
-    star.CubicTo(x - 2.4f * k, y - 1.1f * k, x - 1.1f * k, y - 2.4f * k, x, y - 11 * k);
-    star.Close();
+    using var starBuilder = new SKPathBuilder();
+    starBuilder.MoveTo(x, y - 11 * k);
+    starBuilder.CubicTo(x + 1.1f * k, y - 2.4f * k, x + 2.4f * k, y - 1.1f * k, x + 11 * k, y);
+    starBuilder.CubicTo(x + 2.4f * k, y + 1.1f * k, x + 1.1f * k, y + 2.4f * k, x, y + 11 * k);
+    starBuilder.CubicTo(x - 1.1f * k, y + 2.4f * k, x - 2.4f * k, y + 1.1f * k, x - 11 * k, y);
+    starBuilder.CubicTo(x - 2.4f * k, y - 1.1f * k, x - 1.1f * k, y - 2.4f * k, x, y - 11 * k);
+    starBuilder.Close();
+    using var star = starBuilder.Detach();
     using var fill = new SKPaint { IsAntialias = true, Color = colour };
     canvas.DrawPath(star, fill);
 }

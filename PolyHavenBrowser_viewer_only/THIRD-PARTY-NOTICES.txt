@@ -13,6 +13,9 @@ not reproduced here.
 ------------------------------------------------------------------------
 Android head  (src/PolyHavenBrowser.Android)
 ------------------------------------------------------------------------
+The Android head is disabled for now (its entry in the solution is commented
+out); this section describes it as it is when enabled.
+
 The Android head contains no third-party files of its own. Its build brings
 in, as NuGet packages, the following third-party code that ends up inside the
 Android application package:

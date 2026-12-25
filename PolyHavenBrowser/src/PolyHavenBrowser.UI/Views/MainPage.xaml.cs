@@ -1,6 +1,6 @@
 using CodeBrix.Platform.Simple;
 using CodeBrix.Platform.UI.FlexPanel;
-using CodeBrix.Platform.WinUI.Graphics3DGL;
+using CodeBrix.Platform.UI.Graphics3DGL;
 using Microsoft.UI.Xaml.Controls;
 using PolyHavenBrowser.ViewModels;
 using System.Threading.Tasks;

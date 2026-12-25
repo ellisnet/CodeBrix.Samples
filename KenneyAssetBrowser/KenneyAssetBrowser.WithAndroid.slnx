@@ -5,20 +5,30 @@
        Open KenneyAssetBrowser.slnx instead if you only have the plain .NET SDK. -->
   <Project Path="src/KenneyAssetBrowser.UI/KenneyAssetBrowser.UI.shproj" />
   <Project Path="src/KenneyAssetBrowser.Core/KenneyAssetBrowser.Core.csproj" />
-  <Project Path="src/KenneyAssetBrowser.Core/KenneyAssetBrowser.Core.Android.csproj" />
-  <Project Path="src/KenneyAssetBrowser.LinuxX11/KenneyAssetBrowser.LinuxX11.csproj" />
-  <Project Path="src/KenneyAssetBrowser.LinuxWayland/KenneyAssetBrowser.LinuxWayland.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/KenneyAssetBrowser.Core/KenneyAssetBrowser.Core.Android.csproj" /> -->
+  <Project Path="src/KenneyAssetBrowser.Linux/KenneyAssetBrowser.Linux.csproj" />
   <Project Path="src/KenneyAssetBrowser.LinuxFrameBuffer/KenneyAssetBrowser.LinuxFrameBuffer.csproj" />
   <Project Path="src/KenneyAssetBrowser.MacOS/KenneyAssetBrowser.MacOS.csproj" />
-  <Project Path="src/KenneyAssetBrowser.Win32Skia/KenneyAssetBrowser.Win32Skia.csproj" />
-  <Project Path="src/KenneyAssetBrowser.WinWpfSkia/KenneyAssetBrowser.WinWpfSkia.csproj" />
-  <Project Path="src/KenneyAssetBrowser.Android/KenneyAssetBrowser.Android.csproj" />
+  <Project Path="src/KenneyAssetBrowser.Windows/KenneyAssetBrowser.Windows.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/KenneyAssetBrowser.Android/KenneyAssetBrowser.Android.csproj" /> -->
   <Folder Name="/Libraries/">
     <Project Path="src/libs/KenneyAssetBrowser.Settings/KenneyAssetBrowser.Settings.csproj" />
-    <Project Path="src/libs/KenneyAssetBrowser.Settings/KenneyAssetBrowser.Settings.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="src/libs/KenneyAssetBrowser.Settings/KenneyAssetBrowser.Settings.Android.csproj" /> -->
     <Project Path="src/libs/KenneyAssetBrowser.AssetRead/KenneyAssetBrowser.AssetRead.csproj" />
     <Project Path="src/libs/KenneyAssetBrowser.Rendering/KenneyAssetBrowser.Rendering.csproj" />
-    <Project Path="src/libs/KenneyAssetBrowser.Rendering/KenneyAssetBrowser.Rendering.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="src/libs/KenneyAssetBrowser.Rendering/KenneyAssetBrowser.Rendering.Android.csproj" /> -->
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/KenneyAssetBrowser.PlayTests/KenneyAssetBrowser.PlayTests.csproj" />

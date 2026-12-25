@@ -64,7 +64,7 @@ conventions the code blocks follow.
 ### Carry every package in one Core library and give each head exactly one runtime package
 
 **When you want this.** Any multi-head application. You want to add a head, or a
-package, without editing six project files.
+package, without editing every head's project file.
 
 **The MVVM shape.** Not a view-model concern. A plain class library named
 `<App>.Core` holds the view models and every package the application uses -
@@ -104,7 +104,7 @@ true.
 ```
 
 ```xml
-<!-- Adapted from CodeBrix.Samples/PalmVisualizer/src/PalmVisualizer.LinuxX11/PalmVisualizer.LinuxX11.csproj
+<!-- Adapted from CodeBrix.Samples/PalmVisualizer/src/PalmVisualizer.Linux/PalmVisualizer.Linux.csproj
      (package ids and versions elided - see the project's csproj) -->
 <PropertyGroup>
   <TargetFramework>net10.0</TargetFramework>
@@ -125,31 +125,34 @@ true.
 
 <!-- EXACTLY ONE platform head package; all other packages come from PalmVisualizer.Core -->
 <ItemGroup>
-  <PackageReference Include="(the X11 platform runtime package)" />
+  <PackageReference Include="(the Linux platform runtime package)" />
 </ItemGroup>
 ```
 
 | Head | Runtime package family |
 | --- | --- |
-| LinuxX11 | CodeBrix.Platform Skia X11 runtime |
-| LinuxWayland | CodeBrix.Platform Skia Wayland runtime |
+| Linux (X11 and Wayland sessions alike) | CodeBrix.Platform Skia Linux runtime |
 | LinuxFrameBuffer | CodeBrix.Platform Skia framebuffer runtime |
 | MacOS | CodeBrix.Platform Skia macOS runtime |
-| Win32Skia | CodeBrix.Platform Skia Win32 runtime |
-| WinWpfSkia | CodeBrix.Platform Skia WPF runtime |
+| Windows | CodeBrix.Platform Skia Windows runtime |
+
+BrixInvaders, CodeBrixVideoTool, GameEngineMusicDemo, GoddessTempleDiscovery and
+SimpleCbxVideoPlayer are built on an earlier line-up of heads - LinuxX11,
+LinuxWayland and Win32Skia projects, and WinWpfSkia in GameEngineMusicDemo and
+SimpleCbxVideoPlayer - each with the runtime package of that one windowing system.
+The rule is the same there.
 
 **Where to look.**
 `CodeBrixVideoTool/src/CodeBrixVideoTool.Core/CodeBrixVideoTool.Core.csproj`
-`PalmVisualizer/src/` (all six head project files)
-`MediaPlayerDemo/src/` and `PdfSideBySide/src/` (the same six-head shape)
+`PalmVisualizer/src/` (all the head project files)
+`MediaPlayerDemo/src/` and `PdfSideBySide/src/` (the same multi-head shape)
 
 **Also shown by.**
 `JustBetweenUs`, `KenneyAssetBrowser`, `NotionDocumentCreator`, `WebcamPainter`,
 `WikipediaPublisher`, `PolyHavenBrowser` - every application in the repository,
 each with the rule written into every head as a comment.
-`InannaOctaquetra/src/InannaOctaquetra.Core/InannaOctaquetra.Core.csproj` and the four head
-projects
-(four heads rather than six, and every head repeating the "EXACTLY ONE platform
+`InannaOctaquetra/src/InannaOctaquetra.Core/InannaOctaquetra.Core.csproj` and the desktop head
+projects (every head repeating the "EXACTLY ONE platform
 head package" comment along with the `Nullable` and `ImplicitUsings` settings the
 shared UI files compiled into it require)
 `BrixInvaders/src/BrixInvaders.Core/BrixInvaders.Core.csproj` and the four head
@@ -186,7 +189,7 @@ same folder, a twin, `<App>.Core.Android.csproj`, targets `net11.0-android37.1`
 only, compiles the same source files under the same `AssemblyName` and
 `RootNamespace`, and carries the CodeBrix.Android twins of those packages.
 Everything else (the font package, the generic host, UI-free CodeBrix
-libraries, SkiaSharp) is listed in both. Because the two projects share a
+libraries) is listed in both. Because the two projects share a
 folder, the twin sets its own `obj.android/` and `bin.android/` folders before
 the SDK props are imported, each project excludes the other's folders from its
 items, and the twin therefore imports `Sdk.props` and `Sdk.targets` explicitly
@@ -201,6 +204,13 @@ twin when it references a CodeBrix.Platform package or add-in itself,
 references a project that does, or needs a different package on Android; the
 Android twins reference each other's twins, and a pure library has no twin and
 is referenced unchanged by both.
+
+CodeBrixVideoTool and SimpleCbxVideoPlayer have their Android projects enabled. In
+every other application that has them they are disabled for now: they still build
+on SkiaSharp-based packages, while the source they share with the desktop projects
+has moved to CodeBrix.GraphicsCore. Their files are in the repository and their
+entries in the solution files are commented out; what this recipe says about them
+describes them as they are when enabled.
 
 **Code.**
 
@@ -362,9 +372,9 @@ every library either references an add-in or references one that does)
 registers the simulated instrument in its constructor, the one thing the
 desktop heads do in `Program.cs` that the Android head does differently)
 `PolyHavenBrowser_viewer_only/src/libs/PolyHavenBrowser.Rendering/PolyHavenBrowser.Rendering.Android.csproj`
-(two third-party packages listed only in the plain project and their files kept
-out of the twin with a `Compile Remove`; the three call sites that reach them
-fenced with the symbol)
+(files that need a third-party package without an Android build kept out of the
+twin with a `Compile Remove`, and the package listed only in the plain project;
+the call sites that reach the image decoder among them fenced with the symbol)
 `SimpleCbxVideoPlayer/src/libs/SimpleCbxVideoPlayer.SkiaVideo/` (a library with
 no platform reference that has a twin because its audio output package differs:
 the desktop CodeBrix.Audio natives in the plain project, CodeBrix.Audio.Android
@@ -445,7 +455,7 @@ the pages compile into the head itself and can see the head's own types.
 ```
 
 ```xml
-<!-- From CodeBrix.Samples/PdfSideBySide/src/PdfSideBySide.LinuxX11/PdfSideBySide.LinuxX11.csproj -->
+<!-- From CodeBrix.Samples/PdfSideBySide/src/PdfSideBySide.Linux/PdfSideBySide.Linux.csproj -->
   <!-- Tell MSBuild to treat .xaml files as CodeBrix.Platform XAML pages -->
   <ItemGroup>
     <Page Include="**\*.xaml" Exclude="bin\**\*.xaml;obj\**\*.xaml" />
@@ -504,7 +514,7 @@ with an assembly-qualified namespace.
 <!-- From CodeBrix.Samples/MediaPlayerDemo/src/MediaPlayerDemo.Core/MediaPlayerDemo.Core.csproj -->
 <PropertyGroup>
   <TargetFramework>net10.0</TargetFramework>
-
+  <!-- ... -->
   <!-- Match the namespace used by the app code -->
   <RootNamespace>MediaPlayerDemo</RootNamespace>
 </PropertyGroup>
@@ -516,6 +526,7 @@ with an assembly-qualified namespace.
     x:Class="MediaPlayerDemo.Views.MainPage"
     xmlns="clr-namespace:Microsoft.UI.Xaml.Controls;assembly=CodeBrix.Platform.UI"
     xmlns:d="clr-namespace:Microsoft.UI.Xaml.Data;assembly=CodeBrix.Platform.UI"
+    xmlns:a="clr-namespace:Microsoft.UI.Xaml.Automation;assembly=CodeBrix.Platform.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:MediaPlayerDemo.ViewModels;assembly=MediaPlayerDemo.Core"
     FontFamily="{StaticResource OpenSansFont}"
@@ -531,8 +542,20 @@ letting the linked files declare theirs:
 <RootNamespace>$(MSBuildProjectName.Replace(" ", "_").Replace(".Wpf", ""))</RootNamespace>
 ```
 
+The Windows head is the one head that must not keep its default root namespace,
+and must not take Core's either, so it states a third one and says why:
+
+```xml
+<!-- From CodeBrix.Samples/MediaPlayerDemo/src/MediaPlayerDemo.Windows/MediaPlayerDemo.Windows.csproj -->
+<!-- Not the default, the project's name: the code generated for the XAML would create a namespace MediaPlayerDemo.Windows,
+     and "Windows.UI" in the application's own code would then mean that one. Not the .Core project's either: both
+     projects would then generate a class MediaPlayerDemo.GlobalStaticResources (warning CS0436). -->
+<RootNamespace>MediaPlayerDemo.WindowsHead</RootNamespace>
+```
+
 **Where to look.**
-`MediaPlayerDemo/src/MediaPlayerDemo.Core/MediaPlayerDemo.Core.csproj`
+`MediaPlayerDemo/src/MediaPlayerDemo.Core/MediaPlayerDemo.Core.csproj` and
+`MediaPlayerDemo/src/MediaPlayerDemo.Windows/MediaPlayerDemo.Windows.csproj`
 `WebcamPainter/src/WebcamPainter.Core/WebcamPainter.Core.csproj`
 `JustBetweenUs/JustBetweenUs.Wpf/JustBetweenUs.Wpf.csproj` and
 `JustBetweenUs/JustBetweenUs.WinUI/JustBetweenUs.WinUI.csproj`
@@ -588,6 +611,7 @@ also sees CodeBrix.Platform must claim a different one.
 <!-- From CodeBrix.Samples/Pinta.Brix/src/libs/Pinta.Brix.Controls/Pinta.Brix.Controls.csproj -->
 <PropertyGroup>
   <TargetFramework>net10.0</TargetFramework>
+  <!-- ... -->
   <Nullable>enable</Nullable>
   <!-- Library referencing CodeBrix.Platform keeps its OWN RootNamespace
        (heads fail CS0433 on GlobalStaticResources otherwise) -->
@@ -663,28 +687,28 @@ referenced by the head projects.
 
 | Head | Native packages referenced |
 | --- | --- |
-| LinuxX11, LinuxWayland, LinuxFrameBuffer | Linux x64 and Linux arm64 |
+| Linux, LinuxFrameBuffer | Linux x64 and Linux arm64 |
 | MacOS | macOS arm64 and macOS x64 |
-| Win32Skia, WinWpfSkia | Windows x64 and Windows arm64 |
+| Windows | Windows x64 and Windows arm64 |
 
 An add-in with a platform-specific native backend is the same rule with a shorter
 list - the add-in on Core, the native only where it is needed:
 
 ```xml
-<!-- Adapted from CodeBrix.Samples/MediaPlayerDemo/src/MediaPlayerDemo.Win32Skia/MediaPlayerDemo.Win32Skia.csproj -->
+<!-- Adapted from CodeBrix.Samples/MediaPlayerDemo/src/MediaPlayerDemo.Windows/MediaPlayerDemo.Windows.csproj -->
 <ItemGroup>
   <!-- EXACTLY ONE platform head package; all other packages come from MediaPlayerDemo.Core -->
-  <PackageReference Include="(the CodeBrix.Platform Skia Win32 runtime package)" Version="..." />
-  <!--The following package is required on Window heads for the CodeBrix.Platform.MediaPlayer add-in-->
+  <PackageReference Include="(the CodeBrix.Platform Skia Windows runtime package)" Version="..." />
+  <!--The following package is required on the Windows head for the CodeBrix.Platform.MediaPlayer add-in-->
   <PackageReference Include="(the VideoLAN libVLC for Windows package)" Version="..." />
 </ItemGroup>
 ```
 
 **Where to look.**
-`PalmVisualizer/src/` (the six head project files) and
+`PalmVisualizer/src/` (the head project files) and
 `PalmVisualizer/src/libs/PalmVisualizer.Vision/PalmVisualizer.Vision.csproj`
-`WebcamPainter/src/` (the six head project files)
-`MediaPlayerDemo/src/MediaPlayerDemo.Win32Skia/` and `MediaPlayerDemo.WinWpfSkia/`
+`WebcamPainter/src/` (the head project files)
+`MediaPlayerDemo/src/MediaPlayerDemo.Windows/`
 
 **Sharp edges.**
 - Put the native packages in the head, never in the library: a library that names a
@@ -760,6 +784,7 @@ from outside the project directory:
                     Link="Models\hand_detector.tflite">
     <LogicalName>PalmVisualizer.Vision.Models.hand_detector.tflite</LogicalName>
   </EmbeddedResource>
+  <!-- ... the second model, in the same form ... -->
 </ItemGroup>
 ```
 
@@ -808,27 +833,14 @@ internal static byte[] LoadEmbeddedModel(string resourceName)
 **When you want this.** One head needs Windows desktop APIs and the rest do not,
 and you want the whole solution to restore and build on Linux and macOS.
 
-**The MVVM shape.** Packaging only. The WPF-hosted Skia head targets the Windows
+**The MVVM shape.** Packaging only. A head built on WPF targets the Windows
 framework moniker and turns on Windows targeting so a non-Windows machine can still
-evaluate and restore it. It must not turn on the WPF build support.
+evaluate, restore and compile it. The CodeBrix.Platform `.Windows` head is not such
+a head: it targets plain `net10.0`, like every other head, and needs none of this.
 
-**Code.**
-
-```xml
-<!-- From CodeBrix.Samples/PainDiagram/CodeBrixPlatform/PainDiagram.WinWpfSkia/PainDiagram.WinWpfSkia.csproj -->
-<PropertyGroup>
-  <!--
-    The WPF-hosted head must target net10.0-windows (the runtime package flows a
-    Microsoft.WindowsDesktop.App.WPF FrameworkReference). Do NOT set <UseWPF> here -
-    ...
-    Page items. EnableWindowsTargeting lets this head compile inside the cross-platform
-    solution on Linux and macOS build hosts.
-  -->
-  <TargetFramework>net10.0-windows</TargetFramework>
-  <OutputType>Exe</OutputType>
-  <EnableWindowsTargeting>true</EnableWindowsTargeting>
-</PropertyGroup>
-```
+**Code.** A native WPF head, which also turns on the WPF build support (PainDiagram's
+is disabled for now: the project is in the repository, and its solution entry is
+commented out):
 
 ```xml
 <!-- From CodeBrix.Samples/PainDiagram/PainDiagram.Wpf/PainDiagram.Wpf.csproj -->
@@ -844,22 +856,38 @@ evaluate and restore it. It must not turn on the WPF build support.
 </PropertyGroup>
 ```
 
-**Where to look.**
-`PainDiagram/CodeBrixPlatform/PainDiagram.WinWpfSkia/PainDiagram.WinWpfSkia.csproj`
-and `PainDiagram/PainDiagram.Wpf/PainDiagram.Wpf.csproj`
-`WikipediaPublisher/CodeBrixPlatform/WikipediaPublisher.WinWpfSkia/WikipediaPublisher.WinWpfSkia.csproj`
-`MediaPlayerDemo/src/MediaPlayerDemo.WinWpfSkia/MediaPlayerDemo.WinWpfSkia.csproj`
+GameEngineMusicDemo and SimpleCbxVideoPlayer, two of the applications on the earlier
+line-up of heads, have a CodeBrix.Platform head that is hosted in WPF. It needs the
+same property and must not turn on the WPF build support:
 
-**Also shown by.**
-`NotionDocumentCreator`, `PdfSideBySide`, `WebcamPainter`, `PalmVisualizer`,
-`KenneyAssetBrowser` (whose native WPF head sets the same property).
+```xml
+<!-- From CodeBrix.Samples/GameEngineMusicDemo/src/GameEngineMusicDemo.WinWpfSkia/GameEngineMusicDemo.WinWpfSkia.csproj -->
+<PropertyGroup>
+  <!--
+    The WPF-hosted head must target net10.0-windows (the runtime package flows a
+    Microsoft.WindowsDesktop.App.WPF FrameworkReference). Do NOT set <UseWPF> here -
+    that would make the WPF build targets grab the CodeBrix.Platform XAML
+    Page items. EnableWindowsTargeting lets this head compile inside the cross-platform
+    solution on Linux and macOS build hosts.
+  -->
+  <TargetFramework>net10.0-windows</TargetFramework>
+  <OutputType>Exe</OutputType>
+  <EnableWindowsTargeting>true</EnableWindowsTargeting>
+</PropertyGroup>
+```
+
+**Where to look.**
+`PainDiagram/PainDiagram.Wpf/PainDiagram.Wpf.csproj`
+`GameEngineMusicDemo/src/GameEngineMusicDemo.WinWpfSkia/GameEngineMusicDemo.WinWpfSkia.csproj`
+`SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.WinWpfSkia/SimpleCbxVideoPlayer.WinWpfSkia.csproj`
 
 **Sharp edges.**
 - The WPF-support switch is the one to remember: the Skia head hosted in WPF
   targets the Windows moniker but must leave it off, or the WPF build targets claim
   the platform's XAML page items. A genuinely native WPF head does set it.
-- The other Windows head does not need the Windows moniker at all; it targets plain
-  `net10.0` and needs no Windows targeting property.
+- A CodeBrix.Platform Windows head that is not hosted in WPF does not need the
+  Windows moniker at all; it targets plain `net10.0` and needs no Windows targeting
+  property.
 - It compiles, it does not run. Heads that are Windows-only in a stronger sense -
   a native WinUI 3 head, a native WPF head - are usually kept out of the
   cross-platform solution entirely rather than given this property.
@@ -874,7 +902,9 @@ projects build as Any CPU.
 **The MVVM shape.** Head configuration plus solution mapping. The head declares
 the architectures it supports, its runtime identifiers, its publish profile pattern
 and its packaging tooling; the solution declares the same platform list and maps
-each one onto the head.
+each one onto the head. The WinUI heads in this repository are disabled for now, so
+their entries in the solution files are commented out; the platform list has stayed,
+and the entry below is the one to restore with the head.
 
 **Code.**
 
@@ -889,12 +919,12 @@ each one onto the head.
   <Platform Name="ARM64" />
 </Configurations>
 <!-- ... -->
-<Project Path="PainDiagram.WinUI/PainDiagram.WinUI.csproj">
+<!-- <Project Path="PainDiagram.WinUI/PainDiagram.WinUI.csproj">
   <Platform Solution="*|x86" Project="x86" />
   <Platform Solution="*|x64" Project="x64" />
   <Platform Solution="*|ARM64" Project="ARM64" />
   <Deploy Solution="Debug|x64" />
-</Project>
+</Project> -->
 ```
 
 ```xml
@@ -906,6 +936,7 @@ each one onto the head.
 <ApplicationManifest>app.manifest</ApplicationManifest>
 <Platforms>x86;x64;ARM64</Platforms>
 <RuntimeIdentifiers Condition="$([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)')) &gt;= 8">win-x86;win-x64;win-arm64</RuntimeIdentifiers>
+<!-- ... -->
 <PublishProfile>win-$(Platform).pubxml</PublishProfile>
 <UseWinUI>true</UseWinUI>
 <EnableMsixTooling>true</EnableMsixTooling>
@@ -938,16 +969,18 @@ a solution that opens cleanly and builds everything it contains.
 
 **The MVVM shape.** Not a code pattern; a repository shape. One solution per
 operating system - or one cross-platform solution plus a Windows superset - all
-sharing the same project files.
+sharing the same project files. The Android, WinUI, WPF and Mobile projects named
+below are disabled for now: the solutions list them, commented out, so until they
+are enabled again all of an application's solutions build the same projects.
 
 **Code.**
 
 ```text
-JustBetweenUs.slnx              all six Skia heads + Encryption + tests
+JustBetweenUs.slnx              Skia desktop heads + Encryption + tests
 JustBetweenUs.WithAndroid.slnx  JustBetweenUs.slnx + Android + Core.Android
-JustBetweenUs.Windows.slnx      all six Skia heads + Android + WinUI + WPF + Mobile + Encryption + tests
-JustBetweenUs.Linux.slnx        Skia heads except WinWpfSkia + Android + Encryption + tests
-JustBetweenUs.MacOS.slnx        Skia heads except WinWpfSkia + Android + Mobile + Encryption + tests
+JustBetweenUs.Windows.slnx      Skia desktop heads + Android + WinUI + WPF + Mobile + Encryption + tests
+JustBetweenUs.Linux.slnx        Skia desktop heads + Android + Encryption + tests
+JustBetweenUs.MacOS.slnx        Skia desktop heads + Android + Mobile + Encryption + tests
 ```
 
 **Where to look.**
@@ -962,9 +995,10 @@ JustBetweenUs.MacOS.slnx        Skia heads except WinWpfSkia + Android + Mobile 
 - Beside the plain cross-platform solution (and its `.WithAndroid` partner),
   one Windows-only superset is the usual shape, all at the application root
   with a comment at the top saying which is which.
-- Exclude a head only when it genuinely cannot restore. A Win32 Skia head targets
+- Exclude a head only when it genuinely cannot restore. The `.Windows` head targets
   plain `net10.0` and so restores and builds anywhere even though it only runs on
-  Windows; the WPF-hosted head targets the Windows moniker and cannot.
+  Windows; a native WinUI 3 or WPF head needs build tooling that only a Windows
+  machine has.
 - A mobile head belongs only in the solutions whose workloads can build it.
 - Where a solution declares several platform names, every project except the WinUI
   head maps all of them to Any CPU.
@@ -984,10 +1018,16 @@ want the Android head; it needs the android workload
 (`dotnet workload install android`) and the Android SDK. A comment at the top
 of each solution says which is which.
 
+Outside CodeBrixVideoTool and SimpleCbxVideoPlayer the Android entries are commented
+out for now, each under a note that says why, and the solution then builds what the
+plain one builds. The shape does not change: the entries stay in the file, in their
+places.
+
 **Code.**
 
 ```xml
-<!-- Adapted from CodeBrix.Samples/GitHubIssueFinder/GitHubIssueFinder.WithAndroid.slnx -->
+<!-- Adapted from CodeBrix.Samples/GitHubIssueFinder/GitHubIssueFinder.WithAndroid.slnx
+     (the entries of the .Android projects are shown enabled; in the file they are commented out) -->
 <Solution>
   <!-- GitHubIssueFinder.WithAndroid.slnx
        The Android solution: everything in GitHubIssueFinder.slnx PLUS the Android head and the
@@ -996,7 +1036,7 @@ of each solution says which is which.
   <Project Path="src/GitHubIssueFinder.UI/GitHubIssueFinder.UI.shproj" />
   <Project Path="src/GitHubIssueFinder.Core/GitHubIssueFinder.Core.csproj" />
   <Project Path="src/GitHubIssueFinder.Core/GitHubIssueFinder.Core.Android.csproj" />
-  <!-- ... the four desktop heads, as in GitHubIssueFinder.slnx ... -->
+  <!-- ... the desktop heads, as in GitHubIssueFinder.slnx ... -->
   <Project Path="src/GitHubIssueFinder.Android/GitHubIssueFinder.Android.csproj" />
   <Folder Name="/Libraries/">
     <Project Path="src/libs/GitHubIssueFinder.GitHub/GitHubIssueFinder.GitHub.csproj" />
@@ -1010,14 +1050,15 @@ of each solution says which is which.
 **Where to look.**
 `GitHubIssueFinder/GitHubIssueFinder.slnx` and
 `GitHubIssueFinder/GitHubIssueFinder.WithAndroid.slnx`
+`CodeBrixVideoTool/CodeBrixVideoTool.WithAndroid.slnx` (the entries enabled)
 `Pinta.Brix/Pinta.Brix.WithAndroid.slnx` (Core and six library twins)
 
 **Also shown by.**
 Every application with an Android head.
 `JustBetweenUs`, `PainDiagram`, `WikipediaPublisher` (whose platform-specific
 solutions - `.Windows.slnx`, and for JustBetweenUs also `.Linux.slnx` and
-`.MacOS.slnx` - also carry the Android head and the twins, so they need the
-android workload too)
+`.MacOS.slnx` - also carry the Android head and the twins, so with those enabled
+they need the android workload too)
 
 **Sharp edges.**
 - List every `.Android` twin in the `.WithAndroid` solution, not only the Core
@@ -1061,6 +1102,7 @@ src/PalmVisualizer.<Head>/        one per head; imports the .projitems, referenc
   <Project Path="tests/libs/PalmVisualizer.Camera.Tests/PalmVisualizer.Camera.Tests.csproj" />
   <Project Path="tests/libs/PalmVisualizer.Rendering.Tests/PalmVisualizer.Rendering.Tests.csproj" />
   <Project Path="tests/libs/PalmVisualizer.Vision.Tests/PalmVisualizer.Vision.Tests.csproj" />
+  <Project Path="tests/PalmVisualizer.PlayTests/PalmVisualizer.PlayTests.csproj" />
 </Folder>
 ```
 
@@ -1082,7 +1124,7 @@ using System.Runtime.CompilerServices;
 `PolyHavenBrowser_viewer_only`, `NotionDocumentCreator`, `KenneyAssetBrowser`,
 `CodeBrixVideoTool`, `Pinta.Brix`.
 `InannaOctaquetra/`
-(`src/` with the shared UI project, the Core library and four heads, `src/libs/`
+(`src/` with the shared UI project, the Core library and the heads, `src/libs/`
 with the domain library, `tests/libs/` mirroring it exactly, and one `.slnx`
 filing them under `Libraries` and `Tests` solution folders)
 `BrixInvaders/BrixInvaders.slnx` (four libraries and four mirrored test
@@ -1137,17 +1179,14 @@ through the element library.
 **Where to look.**
 `PolyHavenBrowser/src/PolyHavenBrowser.Core/PolyHavenBrowser.Core.csproj`
 `PolyHavenBrowser/src/libs/PolyHavenBrowser.Rendering/PolyHavenBrowser.Rendering.csproj`
-`PolyHavenBrowser_viewer_only/src/` (the same two comments, one of them naming the
-off-screen context)
 `KenneyAssetBrowser/src/libs/KenneyAssetBrowser.Rendering/KenneyAssetBrowser.Rendering.csproj`
 
 **Sharp edges.**
 - The rule is about the package reference, not the using directive: the code does
   name the binding's namespace, because that is where the graphics type lives. No
   project declares a package reference to it.
-- The pay-off is that the off-screen context resolves the head's own native
-  graphics wrapper, so the application carries no platform loader of its own and
-  works on every head.
+- The pay-off is that the canvas element gets its context from the head it runs on,
+  so the application carries no platform loader of its own and works on every head.
 - The element subclass needs both packages named: the base platform for the element
   and property surface it derives from, and the element library for the canvas
   itself.
@@ -1856,9 +1895,6 @@ can, and still say what is wrong on a machine that does not have it.
 <ItemGroup>
   <!-- ... CodeBrix.Platform, the Open Sans font package, the generic host and console logging ... -->
 
-  <!-- SKXamlCanvas - the SkiaSharp video surface hosted in CodeBrix.Platform XAML -->
-  <!-- ... the CodeBrix.Platform SkiaSharp Views package ... -->
-
   <!-- Webcam capture: device enumeration, live BGRA frames, in-memory photos -->
   <!-- ... the CodeBrix.Webcam package. This is the whole declaration: no native payload
        package here or on any head, because on Linux and macOS the capture session opens
@@ -1944,10 +1980,12 @@ where the stacks genuinely differ and nowhere else.
 ```xml
 <!-- From CodeBrix.Samples/PainDiagram/CodeBrixPlatform/PainDiagram.Core/PainDiagram.Core.csproj -->
 <PropertyGroup>
-  <!-- CodeBrix.Platform needs this define for its internal conditional compilation;
-       HAS_CODEBRIXPLATFORM selects the SKXamlCanvas base for the shared DrawingCanvas -->
-  <DefineConstants>$(DefineConstants);HAS_CODEBRIX;HAS_CODEBRIX_WINUI;HAS_CODEBRIXPLATFORM</DefineConstants>
+  <!-- ... -->
+  <!-- HAS_CODEBRIXPLATFORM selects the SKCanvasElement base for the shared DrawingCanvas
+       (defined in both PainDiagram.Core.csproj and PainDiagram.Core.Android.csproj) -->
+  <DefineConstants>$(DefineConstants);HAS_CODEBRIXPLATFORM</DefineConstants>
 </PropertyGroup>
+<!-- ... -->
 
 <ItemGroup>
   <Compile Include="..\..\Shared\Drawing\DrawingCanvas.cs" Link="Drawing\DrawingCanvas.cs" />
@@ -1958,14 +1996,17 @@ where the stacks genuinely differ and nowhere else.
 </ItemGroup>
 ```
 
-The native WinUI head links four of those five files and defines a different
-symbol, because its own save path does not go through the file-dialog helper:
+The native WinUI head links four of those five files, because its own save path does
+not go through the file-dialog helper, and defines a different symbol. (That head and
+the native WPF one are disabled for now; this describes them as they are when
+enabled.)
 
 ```xml
 <!-- From CodeBrix.Samples/PainDiagram/PainDiagram.WinUI/PainDiagram.WinUI.csproj -->
     <!-- HAS_WINUI selects the SKXamlCanvas base for the shared DrawingCanvas -->
     <DefineConstants>$(DefineConstants);HAS_WINUI</DefineConstants>
   </PropertyGroup>
+  <!-- ... -->
   <ItemGroup>
     <Compile Include="..\Shared\Drawing\DrawingCanvas.cs" Link="Drawing\DrawingCanvas.cs" />
     <Compile Include="..\Shared\Drawing\DrawingCanvasBinder.cs" Link="Drawing\DrawingCanvasBinder.cs" />
@@ -1974,9 +2015,10 @@ symbol, because its own save path does not go through the file-dialog helper:
   </ItemGroup>
 ```
 
-A linked file branches on the symbol only where the stacks disagree - here the
-event names, because the two canvas base classes raise different ones - and the
-branches are kept next to each other in one method so a change to one is made in
+A linked file branches on the symbol only where the stacks disagree - here the way
+the canvas is painted, because an `SKCanvasElement` renders itself where the native
+canvases raise a paint event, and the pointer events, because WPF has mouse events
+instead - and the branches are kept next to each other in one method so a change to one is made in
 sight of the other:
 
 ```csharp
@@ -1985,7 +2027,12 @@ public static void BindToSession(this DrawingCanvas canvas, Func<DrawingSession>
 {
     if (canvas == null || sessionGetter == null) { return; }
 
+#if HAS_CODEBRIXPLATFORM
+    //An SKCanvasElement has no paint event: it renders the session itself
+    canvas.SessionGetter = sessionGetter;
+#else
     canvas.PaintSurface += (_, e) => sessionGetter()?.Render(e.Surface, e.Info);
+#endif
 
 #if (HAS_CODEBRIXPLATFORM || HAS_WINUI)
     canvas.PointerPressed += (_, e) =>

@@ -1,6 +1,6 @@
 // SkiaCodecFormat.cs
 //
-// Pinta.Brix importer/exporter backed by SkiaSharp's codecs, filling the role
+// Pinta.Brix importer/exporter backed by Skia's codecs, filling the role
 // upstream's toolkit-pixbuf format class played: import decodes any format
 // SKCodec understands (PNG, JPEG, WebP, BMP, GIF, ICO, ...) honoring the
 // embedded EXIF orientation, and export encodes through SKImage.Encode for
@@ -8,9 +8,9 @@
 
 using System;
 using System.IO;
+using CodeBrix.GraphicsCore.Skia;
 using Pinta.Brix.Engine;
 using Pinta.Brix.Engine.Drawing;
-using SkiaSharp;
 
 namespace Pinta.Brix.FileFormats;
 
@@ -101,7 +101,7 @@ public class SkiaCodecFormat : IImageImporter, IImageExporter
 	public void Export (Document document, string file)
 	{
 		if (encoded_format is not SKEncodedImageFormat format)
-			throw new NotSupportedException ($"SkiaSharp cannot encode '{file_type}' images");
+			throw new NotSupportedException ($"Skia cannot encode '{file_type}' images");
 
 		using ImageSurface flattenedImage = document.GetFlattenedImage ();
 		DoSave (flattenedImage, document, file, format);
@@ -124,7 +124,7 @@ public class SkiaCodecFormat : IImageImporter, IImageExporter
 		using SKImage skImage = SKImage.FromBitmap (image.Bitmap)
 			?? throw new FormatException ("Could not snapshot surface for encoding");
 		using SKData data = skImage.Encode (format, quality)
-			?? throw new NotSupportedException ($"SkiaSharp could not encode to {format}");
+			?? throw new NotSupportedException ($"Skia could not encode to {format}");
 		using FileStream stream = File.Create (file);
 		data.SaveTo (stream);
 	}

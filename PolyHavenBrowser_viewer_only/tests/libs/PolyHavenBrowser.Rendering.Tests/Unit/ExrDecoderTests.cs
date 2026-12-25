@@ -9,7 +9,7 @@ public class ExrDecoderTests
     private static byte[] BuildExr(int width, int height, float[] rgba)
     {
         var result = Exr.SaveEXRToMemory(rgba, width, height, 4, false, out var bytes);
-        result.Should().Be(ResultCode.Success);
+        result.Should().Be(ExrResult.Success);
         return bytes;
     }
 

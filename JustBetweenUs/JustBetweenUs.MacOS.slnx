@@ -1,7 +1,8 @@
 <Solution>
   <!-- JustBetweenUs.MacOS.slnx
        The macOS solution: everything in JustBetweenUs.Linux.slnx PLUS the MAUI
-       head (Mobile), which needs the .NET MAUI workloads. Open this one on a Mac. -->
+       head (Mobile), which needs the .NET MAUI workloads. Open this one on a Mac.
+       The Android projects and the MAUI head are disabled for now: see the notes at their entries. -->
   <Configurations>
     <Platform Name="Any CPU" />
     <Platform Name="ARM CPU" />
@@ -11,19 +12,27 @@
   </Configurations>
   <Folder Name="/CodeBrixPlatform/">
     <Project Path="CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="CodeBrixPlatform/JustBetweenUs.Core/JustBetweenUs.Core.Android.csproj" /> -->
+    <Project Path="CodeBrixPlatform/JustBetweenUs.Linux/JustBetweenUs.Linux.csproj" />
     <Project Path="CodeBrixPlatform/JustBetweenUs.LinuxFrameBuffer/JustBetweenUs.LinuxFrameBuffer.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.LinuxWayland/JustBetweenUs.LinuxWayland.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.LinuxX11/JustBetweenUs.LinuxX11.csproj" />
     <Project Path="CodeBrixPlatform/JustBetweenUs.MacOS/JustBetweenUs.MacOS.csproj" />
     <Project Path="CodeBrixPlatform/JustBetweenUs.UI/JustBetweenUs.UI.shproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.Win32Skia/JustBetweenUs.Win32Skia.csproj" />
-    <Project Path="CodeBrixPlatform/JustBetweenUs.Android/JustBetweenUs.Android.csproj" />
+    <Project Path="CodeBrixPlatform/JustBetweenUs.Windows/JustBetweenUs.Windows.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="CodeBrixPlatform/JustBetweenUs.Android/JustBetweenUs.Android.csproj" /> -->
   </Folder>
   <Folder Name="/Mobile/">
-    <Project Path="Mobile/JustBetweenUs.Mobile.csproj">
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="Mobile/JustBetweenUs.Mobile.csproj">
       <Deploy />
-    </Project>
+    </Project> -->
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />

@@ -11,7 +11,9 @@ application asks for the best scope available, configures both input channels,
 takes one block capture so the chart is never empty, and then runs a continuous
 stream into it. With no hardware attached it falls back to a built-in simulated
 device that enforces the same limits the real instrument does, and a SIMULATED
-badge appears at the end of the status line.
+badge appears at the end of the status line. The Android head is switched off in
+the solutions for now; see
+[Building, running and testing](#building-running-and-testing).
 
 It is this repository's reference for two things. The first is driving a real
 USB instrument from a CodeBrix.Platform application: a device-agnostic contract
@@ -47,7 +49,7 @@ several places that the code names and handles.
   first page:
   [Create the main window and navigate to the first page](../BLUEPRINTS-AppStructureAndStartup.md#create-the-main-window-and-navigate-to-the-first-page).
 - How to give `SimpleServiceResolver` a generic-host builder from the shared Core
-  library instead of duplicating it in six heads:
+  library instead of duplicating it in every head:
   [Supply a generic host builder to SimpleServiceResolver](../BLUEPRINTS-AppStructureAndStartup.md#supply-a-generic-host-builder-to-simpleserviceresolver).
 - The family's property and command idiom, `[AffectsCommands]` keeping every
   button's enablement current from two bound flags, and `[AffectsProperties]`
@@ -77,12 +79,6 @@ several places that the code names and handles.
 - Why the Core library's `RootNamespace` is set to the application name, and what
   the shared XAML then has to write to reach the view models:
   [Set the Core library root namespace to the application namespace](../BLUEPRINTS-ProjectLayoutAndPackaging.md#set-the-core-library-root-namespace-to-the-application-namespace).
-- How one Windows-targeting head stays inside a solution that restores on Linux
-  and macOS:
-  [Let a Windows-targeting head build inside a cross-platform solution](../BLUEPRINTS-ProjectLayoutAndPackaging.md#let-a-windows-targeting-head-build-inside-a-cross-platform-solution).
-- The one per-head behavioral difference in the whole application, applied after
-  `Build()` and before `Run()`:
-  [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
 - How a font that ships inside a package becomes the application-wide default and
   a page-level `StaticResource`, with script fallbacks behind it:
   [Set a bundled font as the default text font and register script fallbacks](../BLUEPRINTS-AppStructureAndStartup.md#set-a-bundled-font-as-the-default-text-font-and-register-script-fallbacks).
@@ -129,28 +125,32 @@ There are two solutions:
 
 | Solution | Holds | Needs |
 | --- | --- | --- |
-| `PicoScope.Brix.slnx` | The shared UI project, the Core project, all six desktop heads, the two libraries under a `Libraries` solution folder and the test projects under a `Tests` solution folder | The plain .NET 10 SDK, on Linux, macOS or Windows |
-| `PicoScope.Brix.WithAndroid.slnx` | Everything in `PicoScope.Brix.slnx`, plus the Android head and `PicoScope.Brix.Core.Android.csproj` | The .NET Android workload and the Android SDK as well |
+| `PicoScope.Brix.slnx` | The shared UI project, the Core project, the desktop heads, the two libraries under a `Libraries` solution folder and the test projects under a `Tests` solution folder | The plain .NET 10 SDK, on Linux, macOS or Windows |
+| `PicoScope.Brix.WithAndroid.slnx` | Everything in `PicoScope.Brix.slnx`, plus the Android head and `PicoScope.Brix.Core.Android.csproj`, both disabled for now | The plain .NET 10 SDK; with the Android projects enabled, also the .NET Android workload and the Android SDK |
 
-Open `PicoScope.Brix.slnx` if you only have the .NET 10 SDK; open
-`PicoScope.Brix.WithAndroid.slnx` to also get the Android head. Both open on
-Linux, macOS and Windows, because every desktop head is a Skia head and the
-Android head builds on all three once the `android` workload is installed.
+**The Android projects are disabled for now.** The Android head and
+`PicoScope.Brix.Core.Android.csproj` still build on SkiaSharp-based packages,
+while the source they share with the desktop projects has moved to
+CodeBrix.GraphicsCore. Their files stay in the repository and their entries in
+`PicoScope.Brix.WithAndroid.slnx` are commented out, to be brought back when
+their packages move. What this document says about Android describes those
+projects as they are when enabled.
+
+Both solutions open on Linux, macOS and Windows, because every desktop head
+builds on all three.
 
 The heads:
 
 | Project | Platform |
 | --- | --- |
-| `src/PicoScope.Brix.LinuxX11` | Linux, X11 |
-| `src/PicoScope.Brix.LinuxWayland` | Linux, Wayland |
+| `src/PicoScope.Brix.Linux` | Linux, in an X11 or a Wayland session |
 | `src/PicoScope.Brix.LinuxFrameBuffer` | Linux, framebuffer (no display server) |
 | `src/PicoScope.Brix.MacOS` | macOS |
-| `src/PicoScope.Brix.Win32Skia` | Windows, Win32 window |
-| `src/PicoScope.Brix.WinWpfSkia` | Windows, Skia hosted in a WPF window |
-| `src/PicoScope.Brix.Android` | Android phones, tablets and Android laptops, with the simulated device only |
+| `src/PicoScope.Brix.Windows` | Windows |
+| `src/PicoScope.Brix.Android` | Android phones, tablets and Android laptops, with the simulated device only (disabled for now) |
 
-The six desktop heads target `net10.0` (WinWpfSkia `net10.0-windows`) and each
-runs only on the platform it is named for. The Android head targets
+The desktop heads target `net10.0` and each runs only on the platform it is
+named for. The Android head targets
 `net11.0-android37.1`, builds on any of the three operating systems, and runs on
 Android 13 (API level 33) and later. `PicoScope.Brix.Core` has two project files
 in one folder that compile the same sources, so a single change to it reaches
@@ -159,11 +159,9 @@ every head.
 Prerequisites:
 
 - The .NET 10 SDK. That alone builds `PicoScope.Brix.slnx`, every desktop head
-  and every test project. The WinWpfSkia head targets `net10.0-windows` and sets
-  `EnableWindowsTargeting` so the solution still restores and builds on Linux and
-  macOS.
-- For `PicoScope.Brix.WithAndroid.slnx` and the Android head only, the `android`
-  workload (`dotnet workload install android`) and the Android SDK; to run the
+  and every test project.
+- For the Android head, once it is enabled again, the `android` workload
+  (`dotnet workload install android`) and the Android SDK; to run the
   Android head, an Android device or emulator reachable with `adb`.
 - All CodeBrix packages come from NuGet. No CodeBrix library is referenced as a
   source project, so this folder builds on its own.
@@ -193,19 +191,21 @@ Prerequisites:
 To run one head from the command line, from this folder:
 
 ```text
-dotnet run --project src/PicoScope.Brix.LinuxX11
-dotnet run --project src/PicoScope.Brix.LinuxWayland
+dotnet run --project src/PicoScope.Brix.Linux
 dotnet run --project src/PicoScope.Brix.LinuxFrameBuffer
 dotnet run --project src/PicoScope.Brix.MacOS
-dotnet run --project src/PicoScope.Brix.Win32Skia
-dotnet run --project src/PicoScope.Brix.WinWpfSkia
+dotnet run --project src/PicoScope.Brix.Windows
 ```
 
-Build the Android head, and install it on a device or emulator. The install
-target needs the device's runtime identifier on the command line -
-`android-arm64` for most phones and tablets, `android-x64` for an emulator or an
-x86-64 Android laptop - and it works per project, not on the solution. Add
-`-p:AdbTarget="-s <serial>"` when more than one device is attached:
+The Linux head is one program for both kinds of session: it is a Wayland client
+in a Wayland session and an X11 client in an X11 session.
+
+Once the Android projects are enabled again, build the Android head, and install
+it on a device or emulator. The install target needs the device's runtime
+identifier on the command line - `android-arm64` for most phones and tablets,
+`android-x64` for an emulator or an x86-64 Android laptop - and it works per
+project, not on the solution. Add `-p:AdbTarget="-s <serial>"` when more than
+one device is attached:
 
 ```text
 dotnet build src/PicoScope.Brix.Android/PicoScope.Brix.Android.csproj -c Release
@@ -229,13 +229,11 @@ streaming batch.
 
 The test projects use xUnit v3 with SilverAssertions, build as `Exe` and set
 `UseMicrosoftTestingPlatformRunner`, so each test assembly is a self-executing
-binary. That matters in practice: a plain `dotnet test` can report that it
-discovered zero tests. When it does, build the test project and run the produced
-executable directly:
+binary. Name the project to run with `--project`; running the built executable
+directly works too:
 
 ```text
-dotnet build tests/libs/PicoScope.Brix.ScopeData.Tests/PicoScope.Brix.ScopeData.Tests.csproj -c Release
-./tests/libs/PicoScope.Brix.ScopeData.Tests/bin/Release/net10.0/PicoScope.Brix.ScopeData.Tests
+dotnet test --project tests/libs/PicoScope.Brix.ScopeData.Tests/PicoScope.Brix.ScopeData.Tests.csproj -c Release
 ```
 
 What each test project needs:
@@ -251,7 +249,7 @@ What each test project needs:
 ```text
 PicoScope.Brix/
   PicoScope.Brix.slnx                   Every project except the Android ones; needs only the .NET 10 SDK
-  PicoScope.Brix.WithAndroid.slnx       The same plus the Android head and Core's Android twin; needs the android workload
+  PicoScope.Brix.WithAndroid.slnx       The same plus the Android head and Core's Android twin, disabled for now
   THIRD-PARTY-NOTICES.txt               Third-party content used by this application
   src/
     PicoScope.Brix.UI/                  Shared items project: the XAML that every head compiles
@@ -268,13 +266,11 @@ PicoScope.Brix/
       Charting/ScopePlot.cs             Owns the plot model; turns blocks and streaming batches into series under the model's lock
       ViewModels/MainViewModel.cs       All application logic: find, configure, capture, stream, generate, report
       ViewModels/VoltageRangeOption.cs  One combo-box item per accepted range, labelled the way an instrument labels it
-    PicoScope.Brix.LinuxX11/            Head: Program.cs registers the device implementations, then starts the X11 backend
-    PicoScope.Brix.LinuxWayland/        Head: same, Wayland backend
+    PicoScope.Brix.Linux/               Head: Program.cs registers the device implementations, then starts the Linux backend; X11 and Wayland
     PicoScope.Brix.LinuxFrameBuffer/    Head: same, Linux framebuffer backend
     PicoScope.Brix.MacOS/               Head: same, macOS backend
-    PicoScope.Brix.Win32Skia/           Head: same, Win32 backend
-    PicoScope.Brix.WinWpfSkia/          Same again, plus net10.0-windows and a software render surface
-    PicoScope.Brix.Android/             Head: the Android application (registers the simulator only) and activity, the manifest, one runtime package
+    PicoScope.Brix.Windows/             Head: same, Windows backend
+    PicoScope.Brix.Android/             Head (disabled for now): the Android application (registers the simulator only) and activity, the manifest, one runtime package
     libs/
       PicoScope.Brix.ScopeData/         The device-agnostic contract: IScopeDataDevice, the model types, the finder
         Model/                          Channels, ranges, timebases, triggering, streaming, generator, capture blocks, unit info
@@ -332,8 +328,9 @@ classes; `App.xaml`, `MainPage.xaml` and the view model run unchanged.
 | CodeBrix.Platform | The XAML framework itself: `Application`, `Window`, `Frame`, `Page` and the controls on the page, plus `SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`, `IXamlRootGetter`, `IHostBuilderProvider`, `CodeBrixPlatformHostBuilder`, `LogExtensionPoint` and `FeatureConfiguration.Font` | `src/PicoScope.Brix.Core/PicoScope.Brix.Core.csproj`; used throughout `src/PicoScope.Brix.UI/` and `src/PicoScope.Brix.Core/` |
 | CodeBrix.Platform.PlotterView add-in | Supplies the `PlotterControl` that renders the chart on every head and gives it pan, zoom and tracker interaction. It brings the CodeBrix.Plotter engine with it, which is where `PlotModel`, the axes, the line series and the colors come from, so nothing here references the plotting engine directly | `src/PicoScope.Brix.Core/PicoScope.Brix.Core.csproj`, `src/PicoScope.Brix.UI/Views/MainPage.xaml`, `src/PicoScope.Brix.Core/Charting/ScopePlot.cs` |
 | CodeBrix.Platform.Fonts.Roboto | Ships the Roboto font that is set as the application-wide default and as the page's `FontFamily`, addressed through an `ms-appx:///` URI, together with the Noto faces registered as script fallbacks | `src/PicoScope.Brix.Core/PicoScope.Brix.Core.csproj`, `src/PicoScope.Brix.UI/App.xaml`, `src/PicoScope.Brix.UI/App.xaml.cs`, `src/PicoScope.Brix.UI/Views/MainPage.xaml` |
-| CodeBrix.Platform runtime for the head | Exactly one runtime package per desktop head - the X11, Wayland, framebuffer, macOS, Win32 and WPF Skia runtimes - and nothing else | the six desktop head csproj files under `src/` |
+| CodeBrix.Platform runtime for the head | Exactly one runtime package per desktop head - the Linux, framebuffer, macOS and Windows runtimes - and nothing else | the desktop head csproj files under `src/` |
 | CodeBrix.Android | The Android implementation of the same framework, with the Android form of the PlotterView add-in; the Android head and `PicoScope.Brix.Core.Android.csproj` reference these instead of the CodeBrix.Platform packages | `src/PicoScope.Brix.Android/PicoScope.Brix.Android.csproj`, `src/PicoScope.Brix.Core/PicoScope.Brix.Core.Android.csproj` |
+| CodeBrix.GraphicsCore | Decodes the PlayTests' screenshots so they can read the chart's trace pixels; it arrives with CodeBrix.Platform, which draws with it, and no project here names it | `tests/PicoScope.Brix.PlayTests/PlotTests.cs` |
 | SilverAssertions | The assertion style the test projects use | the test csproj files under `tests/` |
 
 Third-party libraries:

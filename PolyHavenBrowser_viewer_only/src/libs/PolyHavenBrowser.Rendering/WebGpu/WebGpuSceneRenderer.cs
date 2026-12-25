@@ -1,21 +1,21 @@
+using System.Collections.Concurrent;
 using System.Numerics;
-using CodeBrix.WebGpu.Native;
-using CodeBrix.WebGpu.Skia;
-using GpuBuffer = CodeBrix.WebGpu.Native.Buffer;
+using CodeBrix.GraphicsCore.WebGpu.Native;
+using GpuBuffer = CodeBrix.GraphicsCore.WebGpu.Native.Buffer;
 
 namespace PolyHavenBrowser.Rendering;
 
 /// <summary>
 /// A self-contained <b>offscreen WebGPU renderer</b> for previewing one <see cref="LoadedModel"/>
-/// with an orbit camera - the WebGPU counterpart of <see cref="GlModelSceneRenderer"/>,
-/// <c>VulkanSceneRenderer</c> and <see cref="MetalSceneRenderer"/>, drawing the same scene with the
-/// same shading (the WGSL in <see cref="WebGpuShaders.Model"/> mirrors the GL/SPIR-V/MSL shaders).
-/// It is built on CodeBrix.WebGpu: <c>WebGpuSkiaDevice</c> owns the device (Direct3D 12 on Windows,
-/// Vulkan on Linux and Android, Metal on macOS) and a headless <c>WebGpuSkiaTarget</c> is the colour
-/// target each frame renders into and is read back from; pipelines, buffers and draws are the raw
-/// CodeBrix.WebGpu.Native binding.
+/// with an orbit camera - the WebGPU counterpart of the <c>GlModelSceneRenderer</c>,
+/// <c>VulkanSceneRenderer</c> and <c>MetalSceneRenderer</c> (disabled for now), drawing the same scene
+/// with the same shading (the WGSL in <see cref="WebGpuShaders.Model"/> mirrors the GL/SPIR-V/MSL
+/// shaders). It is built on CodeBrix.GraphicsCore: a <c>WebGpuDevice</c> owns the device (Direct3D 12
+/// on Windows, Vulkan on Linux, Metal on macOS), a <see cref="WebGpuOffscreenTarget"/> is the colour
+/// target each frame renders into and is read back from, and pipelines, buffers and draws are the raw
+/// WebGPU binding.
 /// <para>
-/// Like the Vulkan and Metal renderers, WebGPU has no ambient thread context - so this class owns
+/// WebGPU has no ambient thread context - so this class owns
 /// its whole stack and cannot disturb the host head's own renderer. Everything is created lazily on
 /// the first <see cref="RenderFrame"/> call; <see cref="SetModel"/> may be called from any thread
 /// and the GPU upload happens on the next render.
@@ -31,7 +31,7 @@ namespace PolyHavenBrowser.Rendering;
 /// </summary>
 public sealed unsafe class WebGpuSceneRenderer : IDisposable
 {
-    private const TextureFormat ColorFormat = TextureFormat.RGBA8Unorm;
+    private const TextureFormat ColorFormat = WebGpuOffscreenTarget.Format;
     private const TextureFormat DepthFormat = TextureFormat.Depth32Float;
 
     // The 112-byte per-draw block; layout matches the WGSL `Uniforms` struct (mvp, baseColorFactor,
@@ -66,7 +66,9 @@ public sealed unsafe class WebGpuSceneRenderer : IDisposable
     private readonly List<GpuPrimitive> _gpuPrimitives = [];
     private readonly Dictionary<int, GpuTexture> _materialTextures = [];
 
-    private WebGpuSkiaDevice? _gpu;
+    // WebGPU's validation errors, collected by the device until the next check.
+    private readonly ConcurrentQueue<string> _errors = new();
+    private WebGpuDevice? _gpu;
     private ShaderModule _module;
     private BindGroupLayout _uniformLayout;   // group 0: the per-draw uniform block
     private BindGroupLayout _textureLayout;   // group 1: base-colour texture + sampler
@@ -76,7 +78,7 @@ public sealed unsafe class WebGpuSceneRenderer : IDisposable
     private Sampler _sampler;
     private GpuTexture _whiteTexture;         // 1x1 white fallback bound for untextured materials
 
-    private WebGpuSkiaTarget? _target;
+    private WebGpuOffscreenTarget? _target;
     private Texture _depthTexture;
     private TextureView _depthView;
 
@@ -88,14 +90,13 @@ public sealed unsafe class WebGpuSceneRenderer : IDisposable
 
     /// <summary>
     /// A fixed world-space light direction (pointing toward the light), or <see langword="null"/>
-    /// (the default) for a camera headlight with double-sided lighting - the same semantics as
-    /// <see cref="GlModelSceneRenderer.FixedLightDirection"/>.
+    /// (the default) for a camera headlight with double-sided lighting.
     /// </summary>
     public Vector3? FixedLightDirection { get; set; }
 
     /// <summary>
     /// Whether a usable WebGPU device can be created on this machine. Intended for tests; the app
-    /// itself pre-warms the engine and falls back when it fails.
+    /// itself pre-warms the engine and reports when it fails.
     /// </summary>
     public static bool IsRuntimeAvailable() => WebGpuSupport.IsRuntimeAvailable();
 
@@ -134,7 +135,7 @@ public sealed unsafe class WebGpuSceneRenderer : IDisposable
         if (drawModel)
         {
             // Each primitive's block goes in through a queue write; all of them run at the start of
-            // the submit EndWebGpuPass makes, before the pass below reads them.
+            // the frame's submit, before the pass below reads them.
             var uniforms = BuildFrameUniforms(width, height);
             foreach (var primitive in _gpuPrimitives)
             {
@@ -145,10 +146,10 @@ public sealed unsafe class WebGpuSceneRenderer : IDisposable
 
         // Clear the colour target to the background and the depth target to the far plane; keep
         // only the colour result (depth is transient).
-        var encoder = target.BeginWebGpuPass();
+        var encoder = target.BeginFrame();
         var color = new RenderPassColorAttachment
         {
-            View = target.TextureView,
+            View = target.View,
             DepthSlice = Constants.DepthSliceUndefined,
             LoadOp = LoadOp.Clear,
             StoreOp = StoreOp.Store,
@@ -182,13 +183,14 @@ public sealed unsafe class WebGpuSceneRenderer : IDisposable
 
         WebGpu.RenderPassEncoderEnd(pass);
         WebGpu.RenderPassEncoderRelease(pass);
-        target.EndWebGpuPass();
+        target.Submit(encoder);
 
         var pixels = new byte[width * height * 4];
-        if (!target.ReadPixels(pixels))
+        fixed (byte* destination = pixels)
         {
-            throw new InvalidOperationException("WebGPU readback failed: " + target.LastError);
+            target.ReadPixels(destination, width * 4);
         }
+        WebGpuSupport.ThrowIfErrors(_errors, "rendering");
         return pixels;
     }
 
@@ -271,7 +273,7 @@ public sealed unsafe class WebGpuSceneRenderer : IDisposable
             throw new InvalidOperationException("WebGPU initialization failed earlier on this renderer.");
         }
 
-        _gpu = WebGpuSupport.CreateDevice();
+        _gpu = WebGpuSupport.CreateDevice(_errors);
         var device = _gpu.Device;
 
         _module = WebGpuSupport.CreateShaderModule(device, WebGpuShaders.Model);
@@ -300,7 +302,7 @@ public sealed unsafe class WebGpuSceneRenderer : IDisposable
         {
             throw new InvalidOperationException("WebGPU pipeline creation failed.");
         }
-        WebGpuSupport.ThrowIfErrors(_gpu, "pipeline setup");
+        WebGpuSupport.ThrowIfErrors(_errors, "pipeline setup");
 
         _initialized = true;
     }
@@ -417,9 +419,9 @@ public sealed unsafe class WebGpuSceneRenderer : IDisposable
 
     #region | Render targets, model upload, texture upload |
 
-    // Creates (or re-creates on a size change) the headless colour target - which also does the
+    // Creates (or re-creates on a size change) the offscreen colour target - which also does the
     // readback - and the matching depth texture.
-    private WebGpuSkiaTarget EnsureRenderTargets(int width, int height)
+    private WebGpuOffscreenTarget EnsureRenderTargets(int width, int height)
     {
         if (_target is not null && _target.Width == width && _target.Height == height)
         {
@@ -428,11 +430,7 @@ public sealed unsafe class WebGpuSceneRenderer : IDisposable
 
         DestroyRenderTargets();
 
-        _target = WebGpuSkiaTarget.CreateHeadless(_gpu!, width, height, new WebGpuSkiaTargetOptions { Format = ColorFormat });
-        if (!_target.IsAvailable)
-        {
-            throw new InvalidOperationException("WebGPU render target unavailable: " + _target.TierReason);
-        }
+        _target = new WebGpuOffscreenTarget(_gpu!, width, height);
         _depthTexture = WebGpuSupport.CreateTexture(_gpu!.Device, (uint)width, (uint)height, DepthFormat, TextureUsage.RenderAttachment);
         _depthView = WebGpu.TextureCreateView(_depthTexture, null);
         return _target;
@@ -497,7 +495,7 @@ public sealed unsafe class WebGpuSceneRenderer : IDisposable
             }
         }
 
-        WebGpuSupport.ThrowIfErrors(_gpu, "model upload");
+        WebGpuSupport.ThrowIfErrors(_errors, "model upload");
 
         if (frameCamera)
         {

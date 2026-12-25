@@ -92,8 +92,6 @@ number it alone knows: how big each viewer is.
   [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds).
 - Making a bundled font the application-wide default and registering fallback faces for scripts it
   has no glyphs for: [Set a bundled font as the default text font and register script fallbacks](../BLUEPRINTS-AppStructureAndStartup.md#set-a-bundled-font-as-the-default-text-font-and-register-script-fallbacks).
-- Forcing a software render surface after the host is built, on the one head that needs it:
-  [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
 - Laying an application out as `src/libs` plus `tests/libs` around a shared UI project:
   [Organize an application as src libs plus tests libs around a shared UI project](../BLUEPRINTS-ProjectLayoutAndPackaging.md#organize-an-application-as-src-libs-plus-tests-libs-around-a-shared-ui-project).
 - Compiling one copy of `App.xaml` and the views into every head through a shared project:
@@ -116,54 +114,58 @@ under a `Libraries` solution folder and the test projects under a `Tests` soluti
 
 | Solution | What it holds | Needs |
 | --- | --- | --- |
-| `PdfSideBySide.slnx` | The shared UI project, the Core library, the six desktop heads, the domain library and the tests | The plain .NET 10 SDK |
-| `PdfSideBySide.WithAndroid.slnx` | Everything in `PdfSideBySide.slnx`, plus the Android head and `PdfSideBySide.Core.Android.csproj` | The .NET 10 SDK with the `android` workload, and the Android SDK |
+| `PdfSideBySide.slnx` | The shared UI project, the Core library, the desktop heads, the domain library and the tests | The plain .NET 10 SDK |
+| `PdfSideBySide.WithAndroid.slnx` | Everything in `PdfSideBySide.slnx`, plus the Android head and `PdfSideBySide.Core.Android.csproj`, both disabled for now | The .NET 10 SDK; with the Android projects enabled, also the `android` workload and the Android SDK |
 
-Open `PdfSideBySide.slnx` if you only have the .NET 10 SDK; open `PdfSideBySide.WithAndroid.slnx` to
-also get the Android head.
+**The Android projects are disabled for now.** The Android head and
+`PdfSideBySide.Core.Android.csproj` still build on SkiaSharp-based packages, while the source they
+share with the desktop projects has moved to CodeBrix.GraphicsCore. Their files stay in the
+repository and their entries in `PdfSideBySide.WithAndroid.slnx` are commented out, to be brought
+back when their packages move. What this document says about Android describes those projects as they
+are when enabled.
 
 The heads:
 
 | Project | Platform |
 | --- | --- |
-| `PdfSideBySide.LinuxX11` | Linux, X11 |
-| `PdfSideBySide.LinuxWayland` | Linux, Wayland |
+| `PdfSideBySide.Linux` | Linux, in an X11 or a Wayland session |
 | `PdfSideBySide.LinuxFrameBuffer` | Linux, drawn straight to the framebuffer device with no OS chrome |
 | `PdfSideBySide.MacOS` | macOS |
-| `PdfSideBySide.Win32Skia` | Windows, Win32 window |
-| `PdfSideBySide.WinWpfSkia` | Windows, Skia hosted in a WPF window (`net10.0-windows`) |
-| `PdfSideBySide.Android` | Android phones, tablets and Android laptops (`net11.0-android37.1`, Android 13 / API level 33 and later) |
+| `PdfSideBySide.Windows` | Windows |
+| `PdfSideBySide.Android` | Android phones, tablets and Android laptops (`net11.0-android37.1`, Android 13 / API level 33 and later); disabled for now |
 
 Prerequisites are light. `PdfSideBySide.slnx`, the desktop heads and the test runs need only the
-.NET 10 SDK. The Android head, built on its own or through `PdfSideBySide.WithAndroid.slnx`, also
+.NET 10 SDK. The Android head, once it is enabled again, also
 needs the `android` workload (`dotnet workload install android`) and the Android SDK; running that
 head needs an Android device or emulator reachable with `adb`. There are no accounts, no tokens
-and nothing downloaded at run time. The desktop heads and the libraries target `net10.0`, except the
-WinWpfSkia head, which targets `net10.0-windows` and sets `EnableWindowsTargeting` so the whole
-solution still restores on Linux and macOS even though that head cannot run there. The Android head
+and nothing downloaded at run time. The desktop heads and the libraries target `net10.0`,
+and every desktop head builds on Linux, macOS and Windows; each runs only on the platform it is named
+for. The Android head
 targets `net11.0-android37.1`, and so does `PdfSideBySide.Core.Android.csproj`, the Android twin of
 `PdfSideBySide.Core`. The PDF engine is PDFium, and its native libraries arrive inside the
 CodeBrix.PdfRasterizer package for every runtime identifier the application can run on, so there is
 no system PDF library to install and no per-head native fan-out to arrange; the Android package
-receives the `android-arm64` and `android-x64` PDFium libraries the same way. The Linux desktop heads
-need their windowing system running; the framebuffer head needs a framebuffer device.
+receives the `android-arm64` and `android-x64` PDFium libraries the same way. The Linux desktop head
+needs an X11 or a Wayland session running; the framebuffer head needs a framebuffer device.
 
 The data is supplied by the reader: two PDF files, chosen with the browse buttons. Running a head
 with no arguments starts with two empty panes, each showing a "No document selected" placeholder.
 Passing two paths pre-loads both panes:
 
 ```text
-dotnet run --project src/PdfSideBySide.LinuxX11
-dotnet run --project src/PdfSideBySide.LinuxX11 -- /path/left.pdf /path/right.pdf
+dotnet run --project src/PdfSideBySide.Linux
+dotnet run --project src/PdfSideBySide.Linux -- /path/left.pdf /path/right.pdf
 ```
 
-Substitute the head you want: `src/PdfSideBySide.LinuxWayland`,
-`src/PdfSideBySide.LinuxFrameBuffer`, `src/PdfSideBySide.MacOS`, `src/PdfSideBySide.Win32Skia` or
-`src/PdfSideBySide.WinWpfSkia`. The framebuffer head is the exception to "just browse for a file":
+Substitute the head you want: `src/PdfSideBySide.LinuxFrameBuffer`, `src/PdfSideBySide.MacOS` or
+`src/PdfSideBySide.Windows`. The Linux head is one program for both kinds of session: it is a Wayland
+client in a Wayland session and an X11 client in an X11 session. The framebuffer head is the exception
+to "just browse for a file":
 its picker is opt-in in `Program.cs`, which starts it in the documents folder of whoever is running
 it and keeps it inside that user's home directory.
 
-Build the Android head, and install it on a device or emulator. The install target needs the
+Once the Android projects are enabled again, build the Android head, and install it on a device or
+emulator. The install target needs the
 device's runtime identifier on the command line - `android-arm64` for most phones and tablets,
 `android-x64` for an emulator or an x86-64 Android laptop - and it works per project, not on the
 solution. Add `-p:AdbTarget="-s <serial>"` when more than one device is attached:
@@ -187,13 +189,11 @@ the Android head always starts with two empty panes.
 PlayTest head (browsing, page navigation, zoom, pan, the error dialogs and startup pre-loading). This
 application's `global.json` does one thing: it selects the Microsoft.Testing.Platform runner for the
 whole folder. The library test project's own csproj sets the same thing again for itself, with
-`OutputType` of `Exe`, `UseMicrosoftTestingPlatformRunner` and `TestingPlatformDotnetTestSupport`. Because Microsoft.Testing.Platform is in play, a plain
-`dotnet test` can report that it discovered no tests on some .NET 10 SDK builds. Building the test
-project and running the produced executable directly always works:
+`OutputType` of `Exe`, `UseMicrosoftTestingPlatformRunner` and `TestingPlatformDotnetTestSupport`.
+Name the project to run with `--project`; running the built executable directly works too:
 
 ```text
-dotnet build tests/libs/PdfSideBySide.PdfRender.Tests/PdfSideBySide.PdfRender.Tests.csproj -c Release
-tests/libs/PdfSideBySide.PdfRender.Tests/bin/Release/net10.0/PdfSideBySide.PdfRender.Tests
+dotnet test --project tests/libs/PdfSideBySide.PdfRender.Tests/PdfSideBySide.PdfRender.Tests.csproj -c Release
 ```
 
 The tests need no GPU, no network and no display. They do need a writable temp directory: each test
@@ -206,7 +206,7 @@ test binary with `CopyToOutputDirectory="PreserveNewest"`.
 ```text
 PdfSideBySide/
   PdfSideBySide.slnx                  The desktop solution; plain .NET 10 SDK; opens on Linux, macOS and Windows
-  PdfSideBySide.WithAndroid.slnx      The same plus the Android head and Core.Android; needs the android workload
+  PdfSideBySide.WithAndroid.slnx      The same plus the Android head and Core.Android, disabled for now
   global.json                         Selects the Microsoft.Testing.Platform test runner
   THIRD-PARTY-NOTICES.txt             Third-party content bundled with or used by the application
   src/
@@ -221,13 +221,11 @@ PdfSideBySide/
       Services/IStartupArguments.cs   Optional replacement for the process command line (PlayTests)
       ViewModels/MainViewModel.cs     Owns the comparison, the renderer and every command
       ViewModels/DocumentPaneViewModel.cs   One pane's bindable state and its browse command
-    PdfSideBySide.LinuxX11/           Head: Program.cs plus exactly one runtime package
-    PdfSideBySide.LinuxWayland/       Head
+    PdfSideBySide.Linux/              Head: Program.cs plus exactly one runtime package; X11 and Wayland
     PdfSideBySide.LinuxFrameBuffer/   Head; also sets orientation and opts into a file picker
     PdfSideBySide.MacOS/              Head
-    PdfSideBySide.Win32Skia/          Head
-    PdfSideBySide.WinWpfSkia/         Head; net10.0-windows, forces a software render surface
-    PdfSideBySide.Android/            Head: the Android application and activity, the manifest, one runtime package
+    PdfSideBySide.Windows/            Head
+    PdfSideBySide.Android/            Head (disabled for now): the Android application and activity, the manifest, one runtime package
     libs/
       PdfSideBySide.PdfRender/        The domain library; no CodeBrix.Platform dependency at all
         DocumentSide.cs               Left / Right
@@ -259,7 +257,7 @@ Dependencies run one way. `PdfSideBySide.PdfRender` is the bottom of the stack: 
 CodeBrix.PdfRasterizer library, plus the dependency-injection abstractions its one-line
 registration extension is written against, and knows nothing about XAML, CodeBrix.Platform or view
 models. `PdfSideBySide.Core` project-references it and adds the CodeBrix.Platform, font and
-generic-host packages; that is the only place a non-head package is declared. Each of the six desktop heads
+generic-host packages; that is the only place a non-head package is declared. Each of the desktop heads
 project-references `PdfSideBySide.Core.csproj` (the Android head references
 `PdfSideBySide.Core.Android.csproj` instead), adds exactly one CodeBrix.Platform runtime package for its
 own backend, and **file-links** the shared UI by importing
@@ -290,9 +288,10 @@ inside an assembly called `PdfSideBySide.Core`. `MainPage.xaml` therefore has to
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
 | CodeBrix.Platform | The whole UI: `Application`, `Window`, `Frame`, `Page`, every control in `MainPage.xaml`, and the "Simple" toolkit — `SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`, `[AffectsAllCommands]`, `IXamlRootGetter`, the inherited `ShowInfo` and `ShowError` helpers, and the ambient logger factory the view model writes to. It also supplies the `Windows.Storage.Pickers` file picker the page shows | `src/PdfSideBySide.Core/PdfSideBySide.Core.csproj`, `src/PdfSideBySide.UI/App.xaml.cs`, both view models, `src/PdfSideBySide.UI/Views/MainPage.xaml(.cs)` |
-| CodeBrix.Platform runtime for each head | One rendering backend per head — X11, Wayland, framebuffer, macOS, Win32 and WPF — each selected by its own `Use…()` call on the host builder | the six `src/PdfSideBySide.<Head>/PdfSideBySide.<Head>.csproj` files and their `Program.cs` |
+| CodeBrix.Platform runtime for each head | One runtime per head — Linux (X11 and Wayland), framebuffer, macOS and Windows — each selected by its own `Use…()` call on the host builder | the desktop `src/PdfSideBySide.<Head>/PdfSideBySide.<Head>.csproj` files and their `Program.cs` |
 | CodeBrix.Android | The Android implementation of the same framework; the Android head and the Android twin of the Core library reference it instead of the CodeBrix.Platform package, and its document picker serves the browse buttons on Android | `src/PdfSideBySide.Android/PdfSideBySide.Android.csproj`, `src/PdfSideBySide.Core/PdfSideBySide.Core.Android.csproj` |
 | CodeBrix.Platform.Fonts.Roboto | Supplies Roboto as the application-wide default text font, the `RobotoFont` XAML resource, and the Armenian and Georgian Noto Sans faces registered as fallbacks | `src/PdfSideBySide.UI/App.xaml`, `src/PdfSideBySide.UI/App.xaml.cs`, `src/PdfSideBySide.Core/PdfSideBySide.Core.csproj` |
+| CodeBrix.GraphicsCore | Decodes a PlayTest's screenshot so the test can count the dark and the white pixels of the rendered page; it arrives with CodeBrix.Platform, which draws with it, and no project here names it | `tests/PdfSideBySide.PlayTests/ApplicationTests.cs` |
 | CodeBrix.PdfRasterizer | The PDF engine: `GetPageCount()` when a document is opened, and `RasterizeToImage()` to turn one page at a chosen resolution into an image. Bundles its own PDFium natives per runtime identifier | `src/libs/PdfSideBySide.PdfRender/Documents/PdfPageDocument.cs`, `src/libs/PdfSideBySide.PdfRender/Rendering/PageRenderer.cs`, `src/libs/PdfSideBySide.PdfRender/PdfSideBySide.PdfRender.csproj` |
 | CodeBrix.Imaging | PNG-encodes the rasterized page and reports its pixel size. Arrives transitively through CodeBrix.PdfRasterizer — the csproj never names it | `src/libs/PdfSideBySide.PdfRender/Rendering/PageRenderer.cs` |
 | CodeBrix.PdfDocuments | Writes the small synthetic multi-page PDFs the tests use (`PdfDocument`, `XGraphics`, `XBrushes`, `XRect`). Also transitive through CodeBrix.PdfRasterizer | `tests/libs/PdfSideBySide.PdfRender.Tests/Helpers/TestPdfs.cs`, `tests/PdfSideBySide.PlayTests/AppFixture.cs` |
@@ -569,12 +568,12 @@ written into a head is a path that only works on the machine it was written on.
 [Enable a picker and the software keyboard on the Linux framebuffer head](../BLUEPRINTS-AppStructureAndStartup.md#enable-a-picker-and-the-software-keyboard-on-the-linux-framebuffer-head),
 [Compute the framebuffer picker's folders from the environment](../BLUEPRINTS-AppStructureAndStartup.md#compute-the-framebuffer-pickers-folders-from-the-environment)
 
-### Startup: six heads, one App, and two paths off the command line
+### Startup: several heads, one App, and two paths off the command line
 
 Each head's `Program.Main` holds no application logic: it calls `App.InitializeLogging()`, names the
-`App` subclass, selects one backend with a single `Use…()` call, builds and runs. Five of the six
-are identical apart from that call; the WinWpfSkia head adds one guarded cast after `Build()` to
-force a software render surface. `App.InitializeLogging()` runs *before* the host is built, because
+`App` subclass, selects one backend with a single `Use…()` call, builds and runs. The heads
+are identical apart from that call, except that the framebuffer head also sets its orientation and
+opts into a file picker, whose folders it works out first. `App.InitializeLogging()` runs *before* the host is built, because
 the logging adapter has to be in place before the platform starts writing to it, and `[STAThread]`
 sits on `Main` in every head including the Linux and macOS ones.
 
@@ -611,7 +610,6 @@ file named on the command line has somewhere to appear.
 [Supply a generic host builder to SimpleServiceResolver](../BLUEPRINTS-AppStructureAndStartup.md#supply-a-generic-host-builder-to-simpleserviceresolver),
 [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds),
 [Set a bundled font as the default text font and register script fallbacks](../BLUEPRINTS-AppStructureAndStartup.md#set-a-bundled-font-as-the-default-text-font-and-register-script-fallbacks),
-[Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head),
 [Register a factory and let the view model ask it for what it owns](../BLUEPRINTS-AppStructureAndStartup.md#register-a-factory-and-let-the-view-model-ask-it-for-what-it-owns),
 [Load documents named on the command line during startup](../BLUEPRINTS-MVVM.md#load-documents-named-on-the-command-line-during-startup),
 [Kick off async startup loading from the view model constructor](../BLUEPRINTS-MVVM.md#kick-off-async-startup-loading-from-the-view-model-constructor),
@@ -654,7 +652,7 @@ that genuinely depends on them should say so directly.
 [Read a committed fixture from beside the test binary](../BLUEPRINTS-Testing.md#read-a-committed-fixture-from-beside-the-test-binary),
 [Know what a transitive package brings and name what you depend on](../BLUEPRINTS-ProjectLayoutAndPackaging.md#know-what-a-transitive-package-brings-and-name-what-you-depend-on)
 
-### Sharing one page across six heads
+### Sharing one page across every head
 
 `PdfSideBySide.UI` is a shared project: a `.shproj` paired with a `.projitems`, producing no
 assembly of its own. Each head imports the `.projitems` with
@@ -667,8 +665,7 @@ Every head also repeats a `<Page Include="**\*.xaml" …/>` plus `<None Remove="
 group, without which MSBuild treats the `.xaml` files as content and the pages never compile. Each
 head then adds exactly one CodeBrix.Platform runtime package — the head csprojs say so in a comment
 — and everything else comes from `PdfSideBySide.Core`, so adding a package or a head does not mean
-editing seven project files. Only the WinWpfSkia head targets `net10.0-windows`; the Win32Skia head,
-despite being a Windows head, targets plain `net10.0`.
+editing every project file. Every desktop head, the Windows one included, targets plain `net10.0`.
 
 Finally, every icon in the middle column is a `FontIcon` glyph rather than an image asset, which is
 what keeps the arrows and the magnifiers visible on a device with no system fonts installed.

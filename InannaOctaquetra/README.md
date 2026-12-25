@@ -22,7 +22,8 @@ print-quality report of it, banded in the same velvet, with the spread drawn as 
 one section per station and an appendix of card lore; on macOS the "Report saved" panel can
 also reveal the file in the Finder or start a Mail message with it. A reading can also be
 saved as JSON and opened again later, cards and orientations intact. The same page runs on
-the four desktop heads and on an Android head.
+the desktop heads and on an Android head. The Android head is switched off in the solutions for
+now; see [Building, running and testing](#building-running-and-testing).
 
 The forty cards are three suits: twenty-four Great Goddess cards, the Eight Gates of Inanna's
 Descent, and eight Sacred Emblems. None of them is a bitmap. Every card face, every emblem,
@@ -114,8 +115,8 @@ that a card may do.
   compiled in only for Debug builds:
   [Set a bundled font as the default text font and register script fallbacks](../BLUEPRINTS-AppStructureAndStartup.md#set-a-bundled-font-as-the-default-text-font-and-register-script-fallbacks),
   [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds).
-- Where every package reference belongs, how one folder of XAML is compiled into four
-  executables, and why the Core library's root namespace is not its assembly name:
+- Where every package reference belongs, how one folder of XAML is compiled into every
+  head, and why the Core library's root namespace is not its assembly name:
   [Carry every package in one Core library and give each head exactly one runtime package](../BLUEPRINTS-ProjectLayoutAndPackaging.md#carry-every-package-in-one-core-library-and-give-each-head-exactly-one-runtime-package),
   [Share App xaml and the views across heads with a shared project](../BLUEPRINTS-ProjectLayoutAndPackaging.md#share-app-xaml-and-the-views-across-heads-with-a-shared-project),
   [Set the Core library root namespace to the application namespace](../BLUEPRINTS-ProjectLayoutAndPackaging.md#set-the-core-library-root-namespace-to-the-application-namespace),
@@ -214,34 +215,37 @@ that a card may do.
 
 There are two solutions, and both open on Linux, macOS and Windows. Open
 `InannaOctaquetra.slnx` if you only have the .NET 10 SDK; its own header comment says it
-contains "everything that builds with the plain .NET SDK on Linux, macOS and Windows". Open
-`InannaOctaquetra.WithAndroid.slnx` to also get the Android head; it needs the .NET SDK's
-`android` workload and the Android SDK beside it (see Prerequisites). Each files the reading
-library under a `Libraries` solution folder and the test projects under a `Tests` solution
-folder.
+contains "everything that builds with the plain .NET SDK on Linux, macOS and Windows".
+`InannaOctaquetra.WithAndroid.slnx` is the solution for the Android head as well; with the
+Android projects enabled it needs the .NET SDK's `android` workload and the Android SDK beside
+it (see Prerequisites). Each files the reading library under a `Libraries` solution folder and
+the test projects under a `Tests` solution folder.
+
+**The Android projects are disabled for now.** The Android head and
+`InannaOctaquetra.Core.Android.csproj` still build on SkiaSharp-based packages, while the source
+they share with the desktop projects has moved to CodeBrix.GraphicsCore. Their files stay in the
+repository and their entries in `InannaOctaquetra.WithAndroid.slnx` are commented out, to be
+brought back when their packages move. What this document says about Android describes those
+projects as they are when enabled.
 
 | Solution | Open it on | Contains |
 | --- | --- | --- |
-| `InannaOctaquetra.slnx` | Linux, macOS, Windows | The shared UI project, `InannaOctaquetra.Core`, the four desktop heads, `InannaOctaquetra.Reading` under `Libraries`, and `InannaOctaquetra.Reading.Tests` and `InannaOctaquetra.PlayTests` under `Tests` |
-| `InannaOctaquetra.WithAndroid.slnx` | Linux, macOS, Windows | Everything in `InannaOctaquetra.slnx`, plus the Android head and `InannaOctaquetra.Core.Android`, the Android twin of the Core project |
+| `InannaOctaquetra.slnx` | Linux, macOS, Windows | The shared UI project, `InannaOctaquetra.Core`, the desktop heads, `InannaOctaquetra.Reading` under `Libraries`, and `InannaOctaquetra.Reading.Tests` and `InannaOctaquetra.PlayTests` under `Tests` |
+| `InannaOctaquetra.WithAndroid.slnx` | Linux, macOS, Windows | Everything in `InannaOctaquetra.slnx`, plus the Android head and `InannaOctaquetra.Core.Android`, the Android twin of the Core project, both disabled for now |
 
 ### The heads
 
 | Project | Platform |
 | --- | --- |
-| `src/InannaOctaquetra.LinuxX11` | Linux desktop, X11 |
-| `src/InannaOctaquetra.LinuxWayland` | Linux desktop, Wayland |
+| `src/InannaOctaquetra.Linux` | Linux, in an X11 or a Wayland session |
 | `src/InannaOctaquetra.MacOS` | macOS |
-| `src/InannaOctaquetra.Win32Skia` | Windows, native Win32 window |
-| `src/InannaOctaquetra.Android` | Android phones, tablets and Android laptops |
+| `src/InannaOctaquetra.Windows` | Windows |
+| `src/InannaOctaquetra.Android` | Android phones, tablets and Android laptops (disabled for now) |
 
-Four of the family's six heads, not six. There is deliberately no `WinWpfSkia` head and no
-`LinuxFrameBuffer` head: the application is a pointer-driven scene on a window that opens
-at 1440 x 900 and refuses to be dragged below 1180 x 760 (on a small Mac, both are fitted to
-the display), which is not what a framebuffer
-device is for, and nothing here needs the WPF-hosted surface. Every desktop head targets
-plain `net10.0`, so no project file in the folder sets `EnableWindowsTargeting` or names
-`net10.0-windows`, and both solutions restore and build on any of the three operating
+There is deliberately no `LinuxFrameBuffer` head: the application is a pointer-driven scene on a
+window that opens at 1440 x 900 and refuses to be dragged below 1180 x 760 (on a small Mac, both
+are fitted to the display), which is not what a framebuffer device is for. Every desktop head
+targets plain `net10.0`, so both solutions restore and build on any of the three operating
 systems.
 
 The Android head targets `net11.0-android37.1`, builds on any of the three operating systems
@@ -265,7 +269,7 @@ each head and into the PlayTests project, so all of them build those files the s
 - The .NET 10 SDK. It is all that `InannaOctaquetra.slnx`, the desktop heads and the test
   runs need. All CodeBrix code arrives from NuGet; no CodeBrix library is referenced as a
   source project, so this folder builds on its own.
-- For the Android head and `InannaOctaquetra.WithAndroid.slnx`, the `android` workload
+- For the Android head, once it is enabled again, the `android` workload
   (`dotnet workload install android`) and the Android SDK; to run it, an Android device or
   emulator reachable with `adb`.
 - Nothing else. No accounts, tokens, native runtimes, downloads or data files.
@@ -274,8 +278,7 @@ each head and into the PlayTests project, so all of them build those files the s
 - Only to build the macOS application bundle with `Packaging/macOS/build-app.sh`: a Mac
   with the Xcode command-line tools (`sips`, `iconutil`, `codesign`). Running the macOS head
   with `dotnet run` needs none of that.
-- A windowing system for the Linux heads: X11 for the `LinuxX11` head, a Wayland compositor
-  for the `LinuxWayland` head.
+- A desktop session for the Linux head, X11 or Wayland.
 - A native file dialog if you want to save a report or reopen a reading. Every head in this
   folder has one; a head that did not would still run, and the view model would say so
   rather than fail.
@@ -286,14 +289,16 @@ each head and into the PlayTests project, so all of them build those files the s
 ### Running one head
 
 ```text
-dotnet run --project src/InannaOctaquetra.LinuxX11
-dotnet run --project src/InannaOctaquetra.LinuxWayland
+dotnet run --project src/InannaOctaquetra.Linux
 dotnet run --project src/InannaOctaquetra.MacOS
-dotnet run --project src/InannaOctaquetra.Win32Skia
+dotnet run --project src/InannaOctaquetra.Windows
 ```
 
-Build the Android head, and install it on a device or emulator. The install target needs
-the device's runtime identifier on the command line - `android-arm64` for most phones and
+The Linux head is one program for both kinds of session: it is a Wayland client in a Wayland
+session and an X11 client in an X11 session.
+
+Once the Android projects are enabled again, build the Android head, and install it on a device
+or emulator. The install target needs the device's runtime identifier on the command line - `android-arm64` for most phones and
 tablets, `android-x64` for an emulator or an x86-64 Android laptop - and it works per
 project, not on the solution. Add `-p:AdbTarget="-s <serial>"` when more than one device is
 attached:
@@ -367,7 +372,7 @@ screen. Nothing in it runs unless `INANNA_SNAP` is set.
 | `INANNA_DIAG=1` | Prints where the application finds its content, fonts and embedded pictures |
 
 ```text
-INANNA_SNAP=/tmp/octaquetra.png INANNA_SCENARIO=laid dotnet run --project src/InannaOctaquetra.LinuxX11
+INANNA_SNAP=/tmp/octaquetra.png INANNA_SCENARIO=laid dotnet run --project src/InannaOctaquetra.Linux
 ```
 
 The scenarios drive the real view model - the same commands the buttons run - so a snapshot
@@ -382,14 +387,11 @@ logical size on a Retina display.
 CodeBrix.Platform PlayTest head (see its own README). This application *does* have a `global.json`,
 and it does one thing: it selects the Microsoft.Testing.Platform runner for the whole
 folder. The test csproj sets the same thing again for itself, with `OutputType` of `Exe`,
-`UseMicrosoftTestingPlatformRunner` and `TestingPlatformDotnetTestSupport`. Because
-Microsoft.Testing.Platform is in play, a plain `dotnet test` can report that it discovered
-no tests on some .NET 10 SDK builds. Building the test project and running the produced
-executable directly always works:
+`UseMicrosoftTestingPlatformRunner` and `TestingPlatformDotnetTestSupport`. Name the
+project to run with `--project`; running the built executable directly works too:
 
 ```text
-dotnet build tests/libs/InannaOctaquetra.Reading.Tests/InannaOctaquetra.Reading.Tests.csproj -c Release
-tests/libs/InannaOctaquetra.Reading.Tests/bin/Release/net10.0/InannaOctaquetra.Reading.Tests
+dotnet test --project tests/libs/InannaOctaquetra.Reading.Tests/InannaOctaquetra.Reading.Tests.csproj -c Release
 ```
 
 The tests need no GPU, no network, no display and no temp directory: every fixture is built
@@ -402,14 +404,14 @@ binary fixture.
 ```text
 InannaOctaquetra/
   InannaOctaquetra.slnx                  Everything but Android; needs only the .NET 10 SDK
-  InannaOctaquetra.WithAndroid.slnx      The same plus the Android head and Core's Android twin
+  InannaOctaquetra.WithAndroid.slnx      The same plus the Android head and Core's Android twin, disabled for now
   global.json                         Selects the Microsoft.Testing.Platform test runner
   THIRD-PARTY-NOTICES.txt             Third-party content bundled with, or used by, the application
   Packaging/                          The artwork and the tools that make the pictures; not in the solution
     AppIcon-1024.png                  The application icon, rendered by IconRenderer
     Artwork/Octaquetra-of-inanna.svg  The Octaquetra of Inanna as authored, the source of EmblemArt's path
     Artwork/Tablet/                   The inscription: SOURCES.md, build_tablet.py, tablet-E.json, Fonts/
-    IconRenderer/                     Renders the icon, the velvet pictures and the engraved band (SkiaSharp; runs on a Mac)
+    IconRenderer/                     Renders the icon, the velvet pictures and the engraved band (CodeBrix.GraphicsCore; runs on a Mac)
     macOS/build-app.sh                Builds and installs "Octaquetra of Inanna.app"
   src/
     InannaOctaquetra.UI/                 Shared items project (.shproj + .projitems); produces no assembly
@@ -438,11 +440,10 @@ InannaOctaquetra/
       Services/IDeckFactory.cs        Optional deck source an alternate host may register; none by default
       ViewModels/MainViewModel.cs     The whole reading: deck, tray, nine stations, the commands, status
       ViewModels/ReadingCard.cs       One card that has left the deck: which station, which way up
-    InannaOctaquetra.LinuxX11/           Head: Program.cs plus exactly one runtime package
-    InannaOctaquetra.LinuxWayland/       Head
+    InannaOctaquetra.Linux/              Head: Program.cs plus exactly one runtime package; X11 and Wayland
     InannaOctaquetra.MacOS/              Head
-    InannaOctaquetra.Win32Skia/          Head
-    InannaOctaquetra.Android/            Head: the Android application and activity, the manifest, one runtime package
+    InannaOctaquetra.Windows/            Head
+    InannaOctaquetra.Android/            Head (disabled for now): the Android application and activity, the manifest, one runtime package
     libs/
       InannaOctaquetra.Reading/          The domain library; no CodeBrix.Platform dependency at all
         Models/Card.cs                The card record, the three suits, the emblem motifs
@@ -481,7 +482,7 @@ CodeBrix.PdfDocuments and the dependency-injection abstractions its one-line reg
 extension is written against, and knows nothing about XAML, CodeBrix.Platform or view
 models. `InannaOctaquetra.Core` project-references it and adds the CodeBrix.Platform, font,
 generic-host and logging packages; that is the only place a non-head package is declared.
-Each of the four desktop heads project-references `InannaOctaquetra.Core`, adds exactly one
+Each desktop head project-references `InannaOctaquetra.Core`, adds exactly one
 CodeBrix.Platform runtime package for its own backend, and **file-links** the shared UI by
 importing `..\InannaOctaquetra.UI\InannaOctaquetra.UI.projitems` with `Label="Shared"`. The
 `.shproj` produces no assembly of its own: `App.xaml`, `MainPage.xaml`, `CardView.xaml`,
@@ -519,10 +520,11 @@ its embedded fonts and the reading text are built by the same library on every h
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
 | CodeBrix.Platform | The whole UI: `Application`, `Window`, `Frame`, `Page`, `Canvas`, `UserControl`, `ContentDialog`, `Image` and `BitmapImage` for the velvet and the engraved band, the `Storyboard` animations on the cards, the `DispatcherQueueTimer` that drives the starfield and the shuffle ritual, the `Windows.Storage.Pickers` file dialogs and `Windows.System.Launcher`; plus the "Simple" toolkit - `SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`, `IHostBuilderProvider`, `IXamlRootGetter`, `[AffectsCommands]`, `[AffectsProperties]`, `[AffectsAllCommands]`, `InvokeOnMainThread`, the ambient logger factory and `CodeBrixPlatformHostBuilder` | `src/InannaOctaquetra.Core/`, `src/InannaOctaquetra.UI/` |
-| CodeBrix.Platform runtime for each head | One rendering backend per head - X11, Wayland, macOS and Win32 - each selected by its own `Use…()` call on the host builder, with `UseDirectSkiaCanvasMode()` beside it | the four `src/InannaOctaquetra.<Head>/` projects and their `Program.cs` |
+| CodeBrix.Platform runtime for each head | Exactly one runtime package per desktop head - Linux, macOS and Windows - each selected by its own `Use…()` call on the host builder | the desktop `src/InannaOctaquetra.<Head>/` projects and their `Program.cs` |
 | CodeBrix.Platform.Fonts.Merriweather | Supplies Merriweather as the application-wide default text font and as two `FontFamily` resources (`MerriweatherFont`, `MerriweatherBoldFont`) addressed through `ms-appx:///` URIs, which every text style and every hand-built `TextBlock` in the scene uses | `src/InannaOctaquetra.Core/InannaOctaquetra.Core.csproj`, `src/InannaOctaquetra.UI/App.xaml`, `src/InannaOctaquetra.UI/App.xaml.cs`, `src/InannaOctaquetra.UI/Controls/CardView.xaml.cs` |
 | CodeBrix.PdfDocuments | The entire report: `PdfDocument`, `PdfPage` and `XGraphics` for the pages and the drawing, `XGraphicsPath` for the emblem art, `XImage` for the velvet bands, `XFont`, `XSolidBrush`, `XPen` and the gradient brushes for type and ornament, and `EmbeddedFontResolver`, `EmbeddedResourceFontFace` and `MetaFontResolver` for the embedded faces | everything under `src/libs/InannaOctaquetra.Reading/Services/Pdf/`, and `src/libs/InannaOctaquetra.Reading/Services/PdfReportBuilder.cs` |
 | CodeBrix.Imaging | Writes the snapshot hook's PNG files from the pixels `RenderTargetBitmap` captures, resampling a Retina capture down to the logical size | `src/InannaOctaquetra.Core/Helpers/SnapshotPng.cs` |
+| CodeBrix.GraphicsCore | Draws the icon, the velvet and the engraved band in the IconRenderer tool, and decodes the screenshot one of the PlayTests samples a pixel from; no code of the application itself calls it | `Packaging/IconRenderer/`, `tests/InannaOctaquetra.PlayTests/ThemeTests.cs` |
 | CodeBrix.Android | The Android implementation of the same framework; the Android head and `InannaOctaquetra.Core.Android`, the Android twin of the Core project, reference it instead of the CodeBrix.Platform package | `src/InannaOctaquetra.Android/InannaOctaquetra.Android.csproj`, `src/InannaOctaquetra.Core/InannaOctaquetra.Core.Android.csproj` |
 | SilverAssertions | The `Should()` assertion style used throughout the tests | all files under `tests/libs/InannaOctaquetra.Reading.Tests/` and `tests/InannaOctaquetra.PlayTests/` |
 
@@ -535,7 +537,6 @@ Third-party libraries:
 | Microsoft.Extensions.Logging.Console | The Debug-only console logger factory handed to the platform's ambient logging, which is where the view model's startup line and its caught failures go | `src/InannaOctaquetra.UI/App.xaml.cs`, `src/InannaOctaquetra.Core/ViewModels/MainViewModel.cs` |
 | xUnit v3 (with its Visual Studio runner) and Microsoft.NET.Test.Sdk | The test framework and the Microsoft.Testing.Platform host | `tests/libs/InannaOctaquetra.Reading.Tests/InannaOctaquetra.Reading.Tests.csproj` |
 | Microsoft.Extensions.DependencyInjection | Builds the real container that `RegisterServicesTests` asserts `AddReading()` filled correctly | `tests/libs/InannaOctaquetra.Reading.Tests/RegisterServicesTests.cs` |
-| SkiaSharp | Draws the icon, the velvet and the engraved band in the IconRenderer tool; nothing in the application itself uses it | `Packaging/IconRenderer/` |
 
 ## Worth studying in this application
 
@@ -835,8 +836,8 @@ no view-model type to install any of them.
 `IReadingFileBridge` carries two delegates. `PickSavePathAsync(suggestedFileName, typeName,
 extension)` is filled with a static method that configures a `FileSavePicker` and then
 passes the result through `FileDialogHelper`: `ToFileSystemPath` decodes a percent-escaped
-`file://` path (the Linux desktop portal hands one back, which would otherwise save
-`My Reading.pdf` as `My%20Reading.pdf`, and `Ölberg` far worse), and
+`file://` path (the form the Linux desktop portal answers in; a head that passed it on as it
+is would save `My Reading.pdf` as `My%20Reading.pdf`, and `Ölberg` far worse), and
 `RemoveEmptyPlaceholder` deletes the zero-length placeholder the WinRT picker creates so the
 chosen path behaves like a pure destination. Both helpers leave a path that needs neither
 alone. `PickReadingPathAsync` is the open dialog, filtered to `.json`.
@@ -899,13 +900,13 @@ migration instead of a refusal. And `Created` falls back to `DateTime.Now` when 
 document carries the default value, so a hand-written file with no timestamp still opens.
 [Save only identity and rehydrate the text from the data tables](../BLUEPRINTS-DocumentsAndData.md#save-only-identity-and-rehydrate-the-text-from-the-data-tables)
 
-### Startup: four heads, one App, and a window sized for an Octaquetra
+### Startup: several heads, one App, and a window sized for an Octaquetra
 
 Each head's `Program.Main` calls `App.InitializeLogging()` before anything else - the logging
 adapter must be in place before the platform starts writing to it - then names the `App`
-subclass, selects one backend with a single `Use…()` call, adds
-`UseDirectSkiaCanvasMode()`, builds and runs. `[STAThread]` sits on `Main` in all four,
-including the Linux and macOS ones. The four files are identical apart from that one call.
+subclass, selects one backend with a single `Use…()` call, builds and runs. `[STAThread]` sits
+on `Main` in every one, including the Linux and macOS ones. The files are identical apart from
+that one call.
 
 `App`'s constructor does five things in a fixed order before `InitializeComponent()`: sets
 the default text font family, creates the `SimpleServiceResolver` from `HostHelper.GetHost()`
@@ -1078,8 +1079,7 @@ It is one page, one view model and one library. It has:
 - Little variation between heads. Only macOS behaves differently from its siblings: its
   launch size is fitted to the display, its window is corrected for Retina units, and its
   "Report saved" panel adds Reveal in Finder and Share via Mail. There is no framebuffer
-  picker to opt into and no software-render-surface call, and the Android head runs the
-  same code as the desktop.
+  picker to opt into, and the Android head runs the same code as the desktop.
 - No phone layout. On Android the application fills the screen instead of opening at 1440 x
   900, and the page keeps its desktop arrangement: on a tablet or an Android laptop held
   landscape it fits, but on a phone held upright the header's buttons run off the right edge

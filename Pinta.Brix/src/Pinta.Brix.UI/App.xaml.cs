@@ -48,7 +48,7 @@ public partial class App : Application
         //upstream. The maximized flag is not restored: that would go through the
         //window's AppWindow presenter, which this sample does not use yet.
         //The launch size is the client area in effective pixels, which is
-        //what X11, Wayland and macOS open; Win32Skia and WPF open it as the
+        //what the Linux and macOS heads open; the Windows head opens it as the
         //framed window instead, a frame too small. RestoreFramedWindowSize
         //puts that right once the page has loaded.
         int windowWidth = Pinta.Brix.Settings.SettingsService.Get("window-size-width", 1100);
@@ -94,7 +94,7 @@ public partial class App : Application
             MainWindow.Title = Pinta.Brix.Engine.PintaCore.Chrome.MainWindowTitle;
 
         //Window-close save prompt. Closed is the platform's cancellable-close
-        //event: setting Handled vetoes the close, and the X11 head reports
+        //event: setting Handled vetoes the close, and the desktop heads report
         //SupportsClosingCancellation. The save-prompt loop is async, so when
         //dirty documents exist the close is vetoed first and re-issued once
         //the user has decided. Mirrors upstream's exit-path prompt loop; it
@@ -170,13 +170,13 @@ public partial class App : Application
     }
 
     //Once the page is in place the window has its first real size. On the
-    //heads that open the launch size as the framed window (Win32Skia and WPF)
-    //it is a frame smaller than the window the user left, so the stored framed
-    //size is put back through AppWindow.Resize. Where the launch size already
-    //restored the window (X11, Wayland, macOS) the framed size matches and
-    //nothing is called, which also keeps Wayland, where a client cannot resize
-    //its own window, from logging a warning. A pixel or two either way is
-    //rounding between effective and physical pixels, not a frame.
+    //head that opens the launch size as the framed window (Windows) it is a
+    //frame smaller than the window the user left, so the stored framed size is
+    //put back through AppWindow.Resize. Where the launch size already restored
+    //the window (Linux, macOS) the framed size matches and nothing is called,
+    //which also leaves a Wayland window at the size the compositor gave it. A
+    //pixel or two either way is rounding between effective and physical pixels,
+    //not a frame.
     private void RestoreFramedWindowSize(object sender, RoutedEventArgs e)
     {
         ((FrameworkElement)sender).Loaded -= RestoreFramedWindowSize;

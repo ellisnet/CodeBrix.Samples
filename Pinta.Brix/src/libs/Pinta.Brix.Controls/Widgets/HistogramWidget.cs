@@ -34,9 +34,9 @@
 // THE SOFTWARE.
 
 using System;
+using CodeBrix.GraphicsCore.Skia;
+using CodeBrix.Platform.UI.Graphics;
 using Pinta.Brix.Engine;
-using SkiaSharp;
-using SkiaSharp.Views.Windows;
 
 namespace Pinta.Brix.Controls;
 //was previously: namespace Pinta.Gui.Widgets;
@@ -46,13 +46,12 @@ namespace Pinta.Brix.Controls;
 /// Levels dialog for its input and output histograms. Upstream is a
 /// Gtk.DrawingArea; here it is a Skia-drawn control.
 /// </summary>
-public sealed class HistogramWidget : SKXamlCanvas
+public sealed class HistogramWidget : SKCanvasElement
 {
 	private readonly bool[] selected = [true, true, true];
 
 	public HistogramWidget ()
 	{
-		PaintSurface += OnPaintSurface;
 		Histogram.HistogramChanged += (_, _) => Invalidate ();
 	}
 
@@ -160,18 +159,13 @@ public sealed class HistogramWidget : SKXamlCanvas
 		canvas.Restore ();
 	}
 
-	private void OnPaintSurface (object? sender, SKPaintSurfaceEventArgs e)
+	//The canvas is already scaled to the element's logical space.
+	protected override void RenderOverride (SKCanvas canvas, Windows.Foundation.Size area)
 	{
-		SKCanvas canvas = e.Surface.Canvas;
-		canvas.Clear (SKColors.Transparent);
-
-		if (ActualWidth <= 0 || ActualHeight <= 0)
+		if (area.Width <= 0 || area.Height <= 0)
 			return;
 
-		//The surface is physical pixels; draw in the element's logical space.
-		canvas.Scale (e.Info.Width / (float) ActualWidth, e.Info.Height / (float) ActualHeight);
-
-		SKRect rect = SKRect.Create (0, 0, (float) ActualWidth, (float) ActualHeight);
+		SKRect rect = SKRect.Create (0, 0, (float) area.Width, (float) area.Height);
 
 		long max = Histogram.GetMax ();
 		int channelCount = Histogram.Channels;

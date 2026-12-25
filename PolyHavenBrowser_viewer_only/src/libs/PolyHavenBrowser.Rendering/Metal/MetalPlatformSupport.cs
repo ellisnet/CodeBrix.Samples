@@ -3,15 +3,16 @@ using System.Runtime.InteropServices;
 namespace PolyHavenBrowser.Rendering;
 
 /// <summary>
-/// Declares which platforms the app's Metal rendering backend (<see cref="MetalSceneRenderer"/>)
+/// Declares which platforms the app's Metal rendering backend (<c>MetalSceneRenderer</c>)
 /// may be used on. Like <see cref="VulkanPlatformSupport"/> this is a deliberate, <b>hardcoded
 /// allow-list</b> - not a runtime driver probe - so Metal is only ever attempted where the app
 /// has okayed it. It is the mirror image of the Vulkan gate: Metal is okayed on <b>macOS only</b>
 /// (Metal is an Apple API), and on <b>every other head</b> it is excluded, exactly as Vulkan is
-/// excluded on macOS.
+/// excluded on macOS. The renderer itself is disabled for now, so the app does not consult this
+/// list; it stays the policy for when it returns.
 /// <para>
 /// A second condition applies: the process architecture must be one the raw <c>objc_msgSend</c>
-/// interop in <see cref="MetalInterop"/> supports - Apple Silicon (arm64) or Intel/Rosetta
+/// interop in <c>MetalInterop</c> supports - Apple Silicon (arm64) or Intel/Rosetta
 /// (x86-64). Both Mac architectures are supported; anything else degrades cleanly to unsupported.
 /// Head detection is shared with <see cref="VulkanPlatformSupport"/> (the loaded head runtime
 /// assembly is head-generic, not Vulkan-specific).

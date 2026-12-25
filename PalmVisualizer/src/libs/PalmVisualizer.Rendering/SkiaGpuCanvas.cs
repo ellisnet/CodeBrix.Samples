@@ -1,48 +1,39 @@
 using System;
 using System.Diagnostics;
-using CodeBrix.Platform.WinUI.Graphics3DGL;
+using CodeBrix.GraphicsCore.Skia;
+using CodeBrix.Platform.UI.Graphics;
 using Microsoft.UI.Xaml;
-using SkiaSharp;
-using SkiaSharp.Views.Windows;
+using Windows.Foundation;
 
 namespace PalmVisualizer.Rendering;
 
 /// <summary>
-/// A continuously animating SkiaSharp canvas whose frames are rasterized on the GPU: each
-/// frame is drawn into an off-screen GPU surface from the platform's backend-neutral
-/// <see cref="SkiaGpuContext"/> (OpenGL/GLES on every head except macOS, where it is Metal),
-/// read back to processor memory in one copy, and presented through this ordinary
-/// <see cref="SKXamlCanvas"/> - so it clips, overlaps and lays out like any other XAML content.
+/// A continuously animating Skia canvas whose frames are rasterized on the GPU: an
+/// <see cref="SKCanvasElement"/>, so each frame is drawn straight into the frame the window is
+/// composed from - on the GPU whenever the window is drawn on the GPU, with no surface of its own
+/// and no copy per frame - and it clips, overlaps and lays out like any other XAML content.
 /// Handle <see cref="RenderFrame"/> to draw.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Frames are drawn at the canvas's physical pixel size, so presenting one is a 1:1 copy with
-/// no rescaling. A dispatcher timer on the UI thread drives them at
-/// <see cref="TargetFrameRate"/>; a frame that takes longer than the interval simply delays
-/// the next tick, so a slow frame costs frame rate, never a backlog. All GPU work stays on the
-/// UI thread, inside a <see cref="SkiaGpuContext.BeginFrame"/> scope.
+/// Frames are drawn in physical pixels, whatever the display scale. A dispatcher timer on the UI
+/// thread asks for them at <see cref="TargetFrameRate"/>; a frame that takes longer than the
+/// interval simply delays the next tick, so a slow frame costs frame rate, never a backlog.
 /// </para>
 /// <para>
-/// When the head cannot provide a GPU context (or <see cref="UseGpu"/> is off) the same
-/// frames are drawn on the CPU into a raster surface instead, and
-/// <see cref="GpuUnavailable"/> says why. The GPU context is released whenever the canvas
-/// leaves the visual tree - while its window still exists, which GL teardown requires - and
-/// re-created when it returns.
+/// When the window is drawn on the CPU the same frames are too, and <see cref="GpuUnavailable"/>
+/// says so. With <see cref="UseGpu"/> off they are drawn on the CPU into a raster surface, and the
+/// window only shows the finished picture.
 /// </para>
 /// </remarks>
-public sealed class SkiaGpuCanvas : SKXamlCanvas
+public sealed partial class SkiaGpuCanvas : SKCanvasElement
 {
     private readonly DispatcherTimer _timer;
     private readonly SkiaGpuFrameEventArgs _frameArgs = new();
 
-    private SkiaGpuContext _gpu;
-    private bool _gpuInitAttempted;
-    private bool _gpuAvailable;
-    private SKSurface _gpuSurface;
-    private SKImageInfo _gpuSurfaceInfo;
+    private bool? _isOnGpu;
 
-    //The latest finished frame in processor memory - what the canvas paints
+    //The latest frame in processor memory - only with UseGpu off
     private SKBitmap _frame;
 
     private bool _isPaused;
@@ -52,27 +43,28 @@ public sealed class SkiaGpuCanvas : SKXamlCanvas
     public SkiaGpuCanvas()
     {
         _timer = new DispatcherTimer { Interval = FrameInterval(_targetFrameRate) };
-        _timer.Tick += (_, _) => RenderOneFrame();
+        _timer.Tick += (_, _) => Invalidate();
 
-        PaintSurface += OnPaintSurface;
         Loaded += (_, _) => UpdateTimer();
         Unloaded += (_, _) =>
         {
             _timer.Stop();
-            ReleaseGpu();
+            _isOnGpu = null;
+            _frame?.Dispose();
+            _frame = null;
         };
     }
 
     /// <summary>
-    /// Raised once per frame, on the UI thread, to draw it. Fill the whole
-    /// <see cref="SkiaGpuFrameEventArgs.Info"/> area: the frame is presented as drawn. The
-    /// args object is reused; keep nothing from it.
+    /// Raised to draw a frame, on the UI thread: once per timer tick, and whenever the window has
+    /// to paint the canvas again. Fill the whole <see cref="SkiaGpuFrameEventArgs.Info"/> area:
+    /// the frame is presented as drawn. The args object is reused; keep nothing from it.
     /// </summary>
     public event EventHandler<SkiaGpuFrameEventArgs> RenderFrame;
 
     /// <summary>
-    /// Raised once, on the UI thread, when frames are drawn on the CPU instead of the GPU;
-    /// the message says why.
+    /// Raised once, on the UI thread, when frames are drawn on the CPU although
+    /// <see cref="UseGpu"/> is on; the message says why.
     /// </summary>
     public event EventHandler<string> GpuUnavailable;
 
@@ -83,10 +75,10 @@ public sealed class SkiaGpuCanvas : SKXamlCanvas
     public bool UseGpu { get; set; } = true;
 
     /// <summary>
-    /// Whether the GPU context was created: <see langword="null"/> until the first frame
-    /// tries, <see langword="false"/> when frames are drawn on the CPU.
+    /// Whether frames are drawn on the GPU: <see langword="null"/> until the first frame,
+    /// <see langword="false"/> when they are drawn on the CPU.
     /// </summary>
-    public bool? IsGpuInitialized => _gpuInitAttempted ? _gpuAvailable : null;
+    public bool? IsGpuInitialized => _isOnGpu;
 
     /// <summary>Frames per second to draw at. Defaults to 60.</summary>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is not a finite
@@ -106,7 +98,7 @@ public sealed class SkiaGpuCanvas : SKXamlCanvas
     }
 
     /// <summary>
-    /// Stops drawing frames while <see langword="true"/>; the last frame stays on screen and
+    /// Stops asking for frames while <see langword="true"/>; the last frame stays on screen and
     /// a paused canvas costs nothing per frame.
     /// </summary>
     public bool IsPaused
@@ -133,58 +125,44 @@ public sealed class SkiaGpuCanvas : SKXamlCanvas
         }
     }
 
-    private void RenderOneFrame()
+    /// <inheritdoc />
+    protected override void RenderOverride(SKCanvas canvas, Size area)
     {
         double scale = XamlRoot?.RasterizationScale ?? 1.0;
-        int width = (int)Math.Round(ActualWidth * scale);
-        int height = (int)Math.Round(ActualHeight * scale);
+        int width = (int)Math.Round(area.Width * scale);
+        int height = (int)Math.Round(area.Height * scale);
         if (width <= 0 || height <= 0 || RenderFrame == null) { return; }
 
-        var info = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
-        if (_frame == null || _frame.Width != width || _frame.Height != height)
-        {
-            _frame?.Dispose();
-            _frame = new SKBitmap(info);
-        }
+        NoteWhereFramesAreDrawn(UseGpu && GraphiteRecorder != null);
 
+        //The canvas works in layout units; the frame is drawn in pixels
+        canvas.Scale((float)(area.Width / width), (float)(area.Height / height));
+
+        var info = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
         try
         {
-            if (UseGpu && EnsureGpu())
+            if (UseGpu)
             {
-                using (_gpu.BeginFrame())
-                {
-                    if (_gpuSurface == null || _gpuSurfaceInfo.Width != width || _gpuSurfaceInfo.Height != height)
-                    {
-                        _gpuSurface?.Dispose();
-                        _gpuSurface = SKSurface.Create(_gpu.GrContext, false, info)
-                            ?? throw new InvalidOperationException($"Could not create a {width}x{height} GPU surface.");
-                        _gpuSurfaceInfo = info;
-                    }
-
-                    DrawFrame(_gpuSurface.Canvas, info, scale);
-                    _gpuSurface.Flush();
-
-                    //The one GPU -> processor copy per frame (needs the context current)
-                    if (!_gpuSurface.ReadPixels(info, _frame.GetPixels(), _frame.RowBytes, 0, 0))
-                    {
-                        Debug.WriteLine("SkiaGpuCanvas: the GPU frame could not be read back.");
-                        return;
-                    }
-                }
+                DrawFrame(canvas, info, scale);
             }
             else
             {
-                using var surface = SKSurface.Create(info, _frame.GetPixels(), _frame.RowBytes);
-                DrawFrame(surface.Canvas, info, scale);
+                if (_frame == null || _frame.Width != width || _frame.Height != height)
+                {
+                    _frame?.Dispose();
+                    _frame = new SKBitmap(info);
+                }
+                using (var surface = SKSurface.Create(info, _frame.GetPixels(), _frame.RowBytes))
+                {
+                    DrawFrame(surface.Canvas, info, scale);
+                }
+                canvas.DrawBitmap(_frame, 0, 0, new SKSamplingOptions(SKFilterMode.Linear));
             }
         }
         catch (Exception e)
         {
             Debug.WriteLine($"SkiaGpuCanvas: the frame failed: {e}");
-            return;
         }
-
-        Invalidate();
     }
 
     private void DrawFrame(SKCanvas canvas, SKImageInfo info, double scale)
@@ -194,80 +172,24 @@ public sealed class SkiaGpuCanvas : SKXamlCanvas
         _frameArgs.Set(null, default, 1f);
     }
 
-    private void OnPaintSurface(object sender, SKPaintSurfaceEventArgs e)
+    //The first frame decides what is reported; it is reported after the paint, because a handler may
+    //  change the page and this runs while the window is being painted
+    private void NoteWhereFramesAreDrawn(bool onGpu)
     {
-        SKCanvas canvas = e.Surface.Canvas;
-        canvas.Clear(SKColors.Black);
-        if (_frame != null)
+        bool isFirstFrame = _isOnGpu == null;
+        _isOnGpu = onGpu;
+        if (isFirstFrame && UseGpu && !onGpu)
         {
-            //The frame was drawn at this canvas's pixel size, so this is a straight copy; it is
-            //  only rescaled between a resize and the next frame
-            canvas.DrawBitmap(_frame, new SKRect(0, 0, e.Info.Width, e.Info.Height), new SKSamplingOptions(SKFilterMode.Linear));
+            DispatcherQueue?.TryEnqueue(() => GpuUnavailable?.Invoke(this, "this window is not drawn on the GPU"));
         }
-    }
-
-    //Creates the GPU context once the canvas is in a window; false means draw on the CPU
-    private bool EnsureGpu()
-    {
-        if (_gpuInitAttempted) { return _gpuAvailable; }
-
-        //TryCreate needs a live XamlRoot; before that, draw this frame on the CPU and retry
-        if (!IsLoaded || XamlRoot == null) { return false; }
-
-        _gpuInitAttempted = true;
-        string reason;
-        try
-        {
-            if (SkiaGpuContext.TryCreate(XamlRoot, out _gpu))
-            {
-                _gpuAvailable = true;
-                Debug.WriteLine($"SkiaGpuCanvas: GPU rendering initialized (backend: {_gpu.Backend}).");
-                return true;
-            }
-            reason = "this head provides no GPU context";
-        }
-        catch (Exception e)
-        {
-            _gpu?.Dispose();
-            _gpu = null;
-            reason = e.Message;
-        }
-
-        _gpuAvailable = false;
-        GpuUnavailable?.Invoke(this, reason);
-        return false;
-    }
-
-    //Releases the GPU surface (inside a frame scope, as GL requires) and then the context
-    private void ReleaseGpu()
-    {
-        if (_gpu != null)
-        {
-            try
-            {
-                using (_gpu.BeginFrame())
-                {
-                    _gpuSurface?.Dispose();
-                }
-            }
-            catch (Exception e)
-            {
-                Debug.WriteLine($"SkiaGpuCanvas: GPU surface teardown failed: {e.Message}");
-            }
-            _gpu.Dispose();
-        }
-
-        _gpuSurface = null;
-        _gpu = null;
-        _gpuInitAttempted = false;
-        _gpuAvailable = false;
     }
 }
 
 /// <summary>Provides data for the <see cref="SkiaGpuCanvas.RenderFrame"/> event.</summary>
 public sealed class SkiaGpuFrameEventArgs : EventArgs
 {
-    /// <summary>The canvas to draw the frame on: GPU-backed, or raster on the CPU fallback.</summary>
+    /// <summary>The canvas to draw the frame on: the window's, or a raster surface's with
+    /// <see cref="SkiaGpuCanvas.UseGpu"/> off.</summary>
     public SKCanvas Canvas { get; private set; }
 
     /// <summary>The frame's size in pixels (the canvas's layout size times <see cref="PixelScale"/>).</summary>

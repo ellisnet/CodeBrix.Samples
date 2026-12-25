@@ -35,8 +35,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using CodeBrix.GraphicsCore.Skia;
 using CodeBrix.Platform.UI.TextLayout;
-using SkiaSharp;
 
 //was previously: namespace Pinta.Core;
 namespace Pinta.Brix.Engine;
@@ -246,7 +246,7 @@ public sealed class TextLayout
 /// <summary>
 /// Enumerates the system's installed font families for the text tool's font
 /// picker (G10 - the layout add-in resolves whatever family it is handed;
-/// enumeration is answered by SkiaSharp directly).
+/// enumeration is answered by CodeBrix.GraphicsCore directly).
 /// </summary>
 public static class SystemFonts
 {

@@ -15,15 +15,30 @@
   <ItemGroup>
     <PackageReference Include="CodeBrix.Graphics3D.Gltf2.MitLicenseForever" Version="1.0.340.1047" />
     <PackageReference Include="CodeBrix.TestMocks.ApacheLicenseForever" Version="1.0.340.1060" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
-    <!-- libSkiaSharp native for running bitmap tests on Linux (apps get it from the platform head) -->
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.153.1" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+    <!-- The GraphicsCore native libraries (drawing and WebGPU) for the machines the tests run on;
+         an application gets them from its platform head -->
+    <PackageReference Include="CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever" Version="1.0.355.1098" />
+    <PackageReference Include="CodeBrix.GraphicsCore.LinuxArm64.ApacheLicenseForever" Version="1.0.355.1098" />
+    <PackageReference Include="CodeBrix.GraphicsCore.MacOSArm64.ApacheLicenseForever" Version="1.0.355.1098" />
+    <PackageReference Include="CodeBrix.GraphicsCore.MacOSX64.ApacheLicenseForever" Version="1.0.355.1098" />
+    <PackageReference Include="CodeBrix.GraphicsCore.WindowsX64.ApacheLicenseForever" Version="1.0.355.1098" />
+    <PackageReference Include="CodeBrix.GraphicsCore.WindowsArm64.ApacheLicenseForever" Version="1.0.355.1098" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="xunit.v3" Version="4.0.2" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <!-- Disabled for now: these files only test the OpenGL, Vulkan and Metal renderers, which are not
+       part of the build of PolyHavenBrowser.Rendering (the application renders with WebGPU only).
+       Kept in the repository; to be brought back with the renderers. -->
+  <ItemGroup>
+    <Compile Remove="Gl\GlModelSceneRendererTests.cs;Gl\MockedModelSceneRendererTests.cs;TestDoubles\EglTestContext.cs" />
+    <Compile Remove="Vulkan\VulkanSceneRendererTests.cs" />
+    <Compile Remove="Metal\MetalSceneRendererTests.cs" />
   </ItemGroup>
 
 </Project>

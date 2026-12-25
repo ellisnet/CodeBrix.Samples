@@ -36,6 +36,10 @@ land on the rules engine's roll, the engine's events played on the table one ste
 time with the computer players paced to the animations, and a turn-based rules engine
 with no package reference whose seeded games are pinned by a hash of its whole state.
 
+The recipes come from BrixInvaders, GameEngineMusicDemo and GoddessTempleDiscovery.
+Where they name SkiaSharp, they speak of those applications; the ones that draw through
+CodeBrix.GraphicsCore take the same Skia types from there.
+
 This file is one of the CodeBrix.Samples blueprints. The [index](BLUEPRINTS-Index.md)
 lists every recipe across all of the blueprint files and explains the
 conventions the code blocks follow.

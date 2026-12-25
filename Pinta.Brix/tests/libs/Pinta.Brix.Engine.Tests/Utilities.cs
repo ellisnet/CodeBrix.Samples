@@ -1,8 +1,8 @@
 using System;
 using System.IO;
 using System.Text;
+using CodeBrix.GraphicsCore.Skia;
 using Pinta.Brix.Engine.Drawing;
-using SkiaSharp;
 
 namespace Pinta.Brix.Engine.Tests;
 
@@ -33,7 +33,7 @@ internal static class Utilities
 	public static ImageSurface LoadImage (string imageFilePath)
 	{
 		//was previously: GdkPixbuf decode drawn onto a Cairo surface; now a
-		//SkiaSharp decode converted straight into the surface's premultiplied
+		//Skia decode converted straight into the surface's premultiplied
 		//BGRA32 pixel memory.
 		using SKBitmap decoded = SKBitmap.Decode (imageFilePath)
 			?? throw new InvalidOperationException ($"Could not decode image file: {imageFilePath}");
@@ -96,7 +96,7 @@ internal static class Utilities
 		Utilities.CompareImages (expectedOutput, result);
 	}
 
-	//was previously: result.ToPixbuf ().Savev (...); now a SkiaSharp PNG encode
+	//was previously: result.ToPixbuf ().Savev (...); now a Skia PNG encode
 	private static void SaveImage (ImageSurface surface, string filePath)
 	{
 		using SKImage snapshot = SKImage.FromBitmap (surface.Bitmap);

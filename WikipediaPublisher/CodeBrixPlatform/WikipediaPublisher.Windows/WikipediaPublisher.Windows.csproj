@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+
+    <!-- Not the default, the project's name: the code generated for the XAML would create a namespace
+         WikipediaPublisher.Windows, and "Windows.UI" in the application's own code would then mean that
+         one. Not the .Core project's either: both projects would then generate a class
+         WikipediaPublisher.GlobalStaticResources (warning CS0436). -->
+    <RootNamespace>WikipediaPublisher.WindowsHead</RootNamespace>
+
+    <!-- CodeBrix.Platform needs this define for its internal conditional compilation -->
+    <DefineConstants>$(DefineConstants);HAS_CODEBRIX;HAS_CODEBRIX_WINUI</DefineConstants>
+  </PropertyGroup>
+
+  <!-- Tell MSBuild to treat .xaml files as CodeBrix.Platform XAML pages -->
+  <ItemGroup>
+    <Page Include="**\*.xaml" Exclude="bin\**\*.xaml;obj\**\*.xaml" />
+    <None Remove="**\*.xaml" />
+  </ItemGroup>
+
+  <!-- Shared UI files (linked from WikipediaPublisher.UI) -->
+  <Import Project="..\WikipediaPublisher.UI\WikipediaPublisher.UI.projitems" Label="Shared" />
+  <ItemGroup>
+    <ProjectReference Include="..\WikipediaPublisher.Core\WikipediaPublisher.Core.csproj" />
+  </ItemGroup>
+
+  <!--
+    Platform-specific package: Skia backend for Windows desktops.
+    All other packages come from WikipediaPublisher.Core.
+  -->
+  <ItemGroup>
+    <PackageReference Include="CodeBrix.Platform.Runtime.Skia.Windows.ApacheLicenseForever" Version="1.0.357.1306" />
+  </ItemGroup>
+
+</Project>

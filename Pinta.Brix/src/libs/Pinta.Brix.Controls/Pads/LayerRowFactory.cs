@@ -6,12 +6,12 @@
 
 using System;
 using System.Runtime.InteropServices.WindowsRuntime;
+using CodeBrix.GraphicsCore.Skia;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Pinta.Brix.Engine;
 using Pinta.Brix.Engine.Drawing;
-using SkiaSharp;
 
 namespace Pinta.Brix.Controls;
 

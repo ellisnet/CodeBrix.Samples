@@ -10,7 +10,6 @@
     xmlns:vm="clr-namespace:KenneyAssetBrowser.ViewModels;assembly=KenneyAssetBrowser.Core"
     xmlns:conv="clr-namespace:KenneyAssetBrowser.Converters;assembly=KenneyAssetBrowser.Core"
     xmlns:flex="clr-namespace:CodeBrix.Platform.UI.FlexPanel;assembly=CodeBrix.Platform.UI.FlexPanel"
-    xmlns:skia="clr-namespace:SkiaSharp.Views.Windows;assembly=CodeBrix.Platform.SkiaSharp.Views"
     xmlns:audio="clr-namespace:CodeBrix.Platform.UI.AudioPlayer.Skia;assembly=CodeBrix.Platform.UI.AudioPlayer.Skia"
     xmlns:render="clr-namespace:KenneyAssetBrowser.Rendering;assembly=KenneyAssetBrowser.Rendering"
     FontFamily="{StaticResource MerriweatherFont}"
@@ -456,11 +455,12 @@
                             BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
                             CornerRadius="12">
                         <Grid>
-                            <!-- 2D images and spritesheets: a SkiaSharp canvas painted by the
+                            <!-- 2D images and spritesheets: a Skia canvas painted by the
                                  Rendering library's ImageCanvasPainter (checkerboard, zoom,
                                  sprite spotlight) -->
-                            <skia:SKXamlCanvas x:Name="ImageCanvas"
-                                               Visibility="{d:Binding ImageViewerVisibility}" />
+                            <render:ImagePainterCanvas x:Name="ImageCanvas"
+                                                       Painter="{d:Binding ImagePainter}"
+                                                       Visibility="{d:Binding ImageViewerVisibility}" />
 
                             <!-- 3D models: a self-contained GL canvas that draws the bound model
                                  and handles rotate/zoom itself; animated models additionally

@@ -9,13 +9,13 @@ namespace PolyHavenBrowser.Display;
 /// <see cref="OrbitCamera"/> and hands back the resulting pixels, which the higher-level
 /// <see cref="ModelScenePainter"/> then composites onto the app's Skia canvas.
 /// <para>
-/// This interface is the <b>seam that makes the graphics API replaceable</b>. Four engines
-/// implement it - <see cref="WebGpuModelRenderEngine"/> (WebGPU via CodeBrix.WebGpu, the default),
-/// <see cref="OpenGlModelRenderEngine"/> (OpenGL via the head's native GL context),
-/// <c>VulkanModelRenderEngine</c> (Vulkan via Silk.NET) and <see cref="MetalModelRenderEngine"/>
-/// (Metal via the Objective-C runtime) - and the user picks between them at runtime through
-/// <see cref="IModelRenderEngineSelector"/> with no change to the painter, camera, mesh loading, or
-/// UI. Everything <i>below</i> this seam is graphics-API-specific (devices/contexts,
+/// This interface is the <b>seam that makes the graphics API replaceable</b>. The app renders with
+/// <see cref="WebGpuModelRenderEngine"/> (WebGPU via CodeBrix.GraphicsCore). Three more engines
+/// implement it but are not part of the build for now: <c>OpenGlModelRenderEngine</c> (OpenGL via
+/// the head's native GL context), <c>VulkanModelRenderEngine</c> (Vulkan via Silk.NET) and
+/// <c>MetalModelRenderEngine</c> (Metal via the Objective-C runtime). The view model picks between
+/// the engines there are at runtime, through <see cref="IModelRenderEngineSelector"/>, with no
+/// change to the painter, camera, mesh loading, or UI. Everything <i>below</i> this seam is graphics-API-specific (devices/contexts,
 /// shaders/pipelines, pixel readback); everything
 /// <i>above</i> it (models, camera, pointer input, Skia compositing) is API-agnostic.
 /// </para>

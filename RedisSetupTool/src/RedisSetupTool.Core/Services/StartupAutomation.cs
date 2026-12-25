@@ -10,7 +10,7 @@ namespace RedisSetupTool.Services;
 /// A test hook, off unless it is asked for. Setting <c>REDISSETUP_AUTOMATION</c> makes the shell
 /// drive one scripted round trip through its own commands after the first refresh, writing every
 /// step to <c>REDISSETUP_AUTOMATION_LOG</c> (or standard output). It exists because the
-/// verification pass on the Linux X11 head has to prove a real instance was created, verified and
+/// verification pass on the Linux head has to prove a real instance was created, verified and
 /// torn down through the application's code path, and synthetic clicks on this family's toolbar
 /// widgets are not dependable.
 /// </summary>

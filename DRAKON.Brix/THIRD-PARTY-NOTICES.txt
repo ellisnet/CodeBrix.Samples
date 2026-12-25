@@ -11,8 +11,8 @@ carries its own license and third-party notices in its own repository/package
 not reproduced here. That includes the Tcl/Tk and Eagle heritage of the managed
 Tcl interpreter, the Tk toolkit and the sqlite3 and pdf4tcl command shims this
 application runs on, all of which arrive inside the CodeBrix.Platform.TclTk,
-CodeBrix.Platform.TclTk.Extras and CodeBrix.Platform.TkCanvas packages and are
-covered by the notices those packages ship.
+CodeBrix.Platform.TclTk.Extras and CodeBrix.Platform.TkCanvas.GraphicsCore
+packages and are covered by the notices those packages ship.
 
 ------------------------------------------------------------------------
 DRAKON Editor (bundled)

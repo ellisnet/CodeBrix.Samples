@@ -22,7 +22,7 @@ Jonathan Pobst and developed by the Pinta project's contributors; the ported
 source files keep their upstream copyright headers, and
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) records the provenance in
 full. It is the reference sample for building a real document-editing
-application on CodeBrix.Platform: a document canvas hosted on an `SKXamlCanvas`
+application on CodeBrix.Platform: a document canvas built on `SKCanvasElement`
 with zoom, scroll and dirty-rectangle repaint; a headless engine library that
 reaches the UI only through interfaces; menus, toolbars and keyboard shortcuts
 generated from a command model rather than declared in XAML; one settings store
@@ -31,8 +31,8 @@ coverage drawn from CodeBrix libraries and add-ins.
 
 ## What this sample shows a CodeBrix.Platform developer
 
-- How to draw a document on an `SKXamlCanvas` subclass that composites layers,
-  scales for zoom and repaints fast: [Draw a zoomable document canvas on an SKXamlCanvas subclass](../BLUEPRINTS-GraphicsAndRendering.md#draw-a-zoomable-document-canvas-on-an-skxamlcanvas-subclass).
+- How to draw a document on an `SKCanvasElement` subclass that composites layers,
+  scales for zoom and repaints fast: [Draw a zoomable document canvas on an SKCanvasElement subclass](../BLUEPRINTS-GraphicsAndRendering.md#draw-a-zoomable-document-canvas-on-an-skcanvaselement-subclass).
 - How to accumulate invalidated regions and re-composite only the dirty part of
   a cached surface: [Repaint only the dirty rectangle of a cached composite](../BLUEPRINTS-GraphicsAndRendering.md#repaint-only-the-dirty-rectangle-of-a-cached-composite).
 - How to let the model, not the `ScrollViewer`, decide where the viewport goes
@@ -78,9 +78,7 @@ coverage drawn from CodeBrix libraries and add-ins.
 - How to show progress and offer cancel from a synchronous loop that keeps
   running while the dialog is up: [Show a cancellable progress dialog from synchronous code](../BLUEPRINTS-ViewsAndControls.md#show-a-cancellable-progress-dialog-from-synchronous-code).
 - How to build a small pixel-exact control that draws itself and hit-tests its
-  own geometry: [Build a drawn widget as an SKXamlCanvas subclass with hit testing](../BLUEPRINTS-ViewsAndControls.md#build-a-drawn-widget-as-an-skxamlcanvas-subclass-with-hit-testing).
-- How to draw in an element's logical coordinates on a surface that is in
-  physical pixels: [Scale a Skia drawn control from surface pixels to logical units](../BLUEPRINTS-GraphicsAndRendering.md#scale-a-skia-drawn-control-from-surface-pixels-to-logical-units).
+  own geometry: [Build a drawn widget as an SKCanvasElement subclass with hit testing](../BLUEPRINTS-ViewsAndControls.md#build-a-drawn-widget-as-an-skcanvaselement-subclass-with-hit-testing).
 - How to animate an overlay with a timer that stops as soon as its view leaves
   the tree: [Animate an overlay with a timer that stops when unloaded](../BLUEPRINTS-GraphicsAndRendering.md#animate-an-overlay-with-a-timer-that-stops-when-unloaded).
 - How to supply a draggable splitter bar where the platform ships none: [Supply a splitter bar where the platform has none](../BLUEPRINTS-ViewsAndControls.md#supply-a-splitter-bar-where-the-platform-has-none).
@@ -89,17 +87,17 @@ coverage drawn from CodeBrix libraries and add-ins.
 - How to turn raw premultiplied BGRA pixels into an `ImageSource` an `Image`
   element can show: [Turn raw pixel surfaces into XAML image sources](../BLUEPRINTS-GraphicsAndRendering.md#turn-raw-pixel-surfaces-into-xaml-image-sources).
 - How to carry an icon set as embedded resources and rasterize its scalable art
-  at any requested size: [Rasterize SVG art with the CodeBrix SkiaSvg library](../BLUEPRINTS-GraphicsAndRendering.md#rasterize-svg-art-with-the-codebrix-skiasvg-library).
+  at any requested size: [Rasterize SVG art with the CodeBrix GraphicsCore Svg library](../BLUEPRINTS-GraphicsAndRendering.md#rasterize-svg-art-with-the-codebrix-graphicscore-svg-library).
 - How to keep the rasterized results without letting the cache grow forever:
   [Cache rendered results with a bounded most recently used cache](../BLUEPRINTS-MVVM.md#cache-rendered-results-with-a-bounded-most-recently-used-cache).
 - How to give a large body of ported drawing code an immediate-mode facade so
-  only one namespace knows SkiaSharp: [Give a headless library a drawing facade over SkiaSharp](../BLUEPRINTS-GraphicsAndRendering.md#give-a-headless-library-a-drawing-facade-over-skiasharp).
+  only one namespace knows Skia: [Give a headless library a drawing facade over Skia](../BLUEPRINTS-GraphicsAndRendering.md#give-a-headless-library-a-drawing-facade-over-skia).
 - How to do boolean geometry on user-drawn regions: [Combine selection polygons with the CodeBrix PolygonTools library](../BLUEPRINTS-GraphicsAndRendering.md#combine-selection-polygons-with-the-codebrix-polygontools-library).
 - How to register every importer and exporter from one entry point a library
   owns: [Register import and export formats at startup through one entry point](../BLUEPRINTS-DocumentsAndData.md#register-import-and-export-formats-at-startup-through-one-entry-point).
 - How to add the formats Skia cannot encode without changing anything above the
-  format registry: [Add codec coverage beyond SkiaSharp with the CodeBrix Imaging library](../BLUEPRINTS-DocumentsAndData.md#add-codec-coverage-beyond-skiasharp-with-the-codebrix-imaging-library).
-- How to decode photographs upright: [Honor EXIF orientation when decoding with SkiaSharp codecs](../BLUEPRINTS-GraphicsAndRendering.md#honor-exif-orientation-when-decoding-with-skiasharp-codecs).
+  format registry: [Add codec coverage beyond Skia with the CodeBrix Imaging library](../BLUEPRINTS-DocumentsAndData.md#add-codec-coverage-beyond-skia-with-the-codebrix-imaging-library).
+- How to decode photographs upright: [Honor EXIF orientation when decoding with Skia codecs](../BLUEPRINTS-GraphicsAndRendering.md#honor-exif-orientation-when-decoding-with-skia-codecs).
 - How to run a Save As through a native picker whose filters come from the format
   registry, warning before a lossy conversion: [Save a document through a native picker with format filters](../BLUEPRINTS-DocumentsAndData.md#save-a-document-through-a-native-picker-with-format-filters).
 - How to let the format registry, not a page, say what a save or open dialog
@@ -117,7 +115,7 @@ coverage drawn from CodeBrix libraries and add-ins.
   no quit command: [Flush deferred settings at natural points instead of at quit](../BLUEPRINTS-SettingsAndPersistence.md#flush-deferred-settings-at-natural-points-instead-of-at-quit).
 - How to shape, measure, hit-test and outline re-editable text with no XAML text
   control involved: [Lay out and draw text through the CodeBrix Platform TextLayout add-in](../BLUEPRINTS-TextEditing.md#lay-out-and-draw-text-through-the-codebrix-platform-textlayout-add-in).
-- How to boot each of the six desktop heads from a `Program.Main()` that differs
+- How to boot each of the desktop heads from a `Program.Main()` that differs
   only in its head extension method: [Start each head from a Program Main and pick the platform backend](../BLUEPRINTS-AppStructureAndStartup.md#start-each-head-from-a-program-main-and-pick-the-platform-backend).
 - How to order the work in the `App` constructor: [Bootstrap the application in the App constructor](../BLUEPRINTS-AppStructureAndStartup.md#bootstrap-the-application-in-the-app-constructor).
 - How to give `SimpleServiceResolver` a generic host builder from the Core
@@ -128,8 +126,6 @@ coverage drawn from CodeBrix libraries and add-ins.
   heads: [Set a bundled font as the default text font and register script fallbacks](../BLUEPRINTS-AppStructureAndStartup.md#set-a-bundled-font-as-the-default-text-font-and-register-script-fallbacks).
 - How to wire framework logging in debug builds only, before the host is built:
   [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds).
-- How to select the render surface on the WinWpfSkia head without touching any
-  other head: [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
 - How to keep a library that references CodeBrix.Platform from breaking the head
   build: [Give a library that references CodeBrix Platform its own root namespace](../BLUEPRINTS-ProjectLayoutAndPackaging.md#give-a-library-that-references-codebrix-platform-its-own-root-namespace).
 - How to keep one page's wiring navigable when it genuinely is large: [Split a page code-behind into named partial files](../BLUEPRINTS-ViewsAndControls.md#split-a-page-code-behind-into-named-partial-files).
@@ -150,31 +146,32 @@ alike:
 
 | Solution | Holds | Needs |
 | --- | --- | --- |
-| `Pinta.Brix.slnx` | The shared UI project, `Pinta.Brix.Core`, the six desktop heads, a `Libraries` folder with the six libraries under `src/libs`, and a `Tests` folder with the six library test projects under `tests/libs` and the PlayTests project under `tests` | The plain .NET 10 SDK |
-| `Pinta.Brix.WithAndroid.slnx` | Everything in `Pinta.Brix.slnx`, plus the Android head and the `.Android.csproj` twin of Core and of each library | The .NET Android workload and the Android SDK as well |
+| `Pinta.Brix.slnx` | The shared UI project, `Pinta.Brix.Core`, the desktop heads, a `Libraries` folder with the libraries under `src/libs`, and a `Tests` folder with the library test projects under `tests/libs` and the PlayTests project under `tests` | The plain .NET 10 SDK |
+| `Pinta.Brix.WithAndroid.slnx` | Everything in `Pinta.Brix.slnx`, plus the Android head and the `.Android.csproj` twin of Core and of each library, all disabled for now | The plain .NET 10 SDK; with the Android projects enabled, the .NET Android workload and the Android SDK as well |
 
-Open `Pinta.Brix.slnx` if you only have the .NET 10 SDK; open
-`Pinta.Brix.WithAndroid.slnx` to also get the Android head.
+**The Android projects are disabled for now.** The Android head and the
+`.Android.csproj` twins still build on SkiaSharp-based packages, while the source
+they share with the desktop projects has moved to CodeBrix.GraphicsCore. Their
+files stay in the repository and their entries in `Pinta.Brix.WithAndroid.slnx`
+are commented out, to be brought back when their packages move. What this
+document says about Android describes those projects as they are when enabled.
 
-The seven heads:
+The heads:
 
 | Head project | Platform |
 | --- | --- |
-| `src/Pinta.Brix.LinuxX11` | Linux, X11 |
-| `src/Pinta.Brix.LinuxWayland` | Linux, Wayland |
+| `src/Pinta.Brix.Linux` | Linux, in an X11 or a Wayland session |
 | `src/Pinta.Brix.LinuxFrameBuffer` | Linux, direct framebuffer, no display server |
 | `src/Pinta.Brix.MacOS` | macOS |
-| `src/Pinta.Brix.Win32Skia` | Windows, native Win32 window |
-| `src/Pinta.Brix.WinWpfSkia` | Windows, Skia rendering hosted in a WPF window |
-| `src/Pinta.Brix.Android` | Android phones, tablets and Android laptops |
+| `src/Pinta.Brix.Windows` | Windows |
+| `src/Pinta.Brix.Android` | Android phones, tablets and Android laptops (disabled for now) |
 
 Prerequisites are short. The .NET 10 SDK is the requirement, and it alone builds
 `Pinta.Brix.slnx`, every desktop head and every test project. The desktop heads target
-`net10.0`, except the WinWpfSkia head, which targets `net10.0-windows` and
-already sets `EnableWindowsTargeting`, so it restores and builds from Linux and
-macOS too. The Android head targets `net11.0-android37.1` and runs on Android 13
-(API level 33) and later. `Pinta.Brix.WithAndroid.slnx` and the Android head also
-need the `android` workload (`dotnet workload install android`) and the Android
+`net10.0`, and all of them build on Linux, macOS and Windows; each runs only on
+the platform it is named for. The Android head targets `net11.0-android37.1` and runs on Android 13
+(API level 33) and later. Once it is enabled again, it also
+needs the `android` workload (`dotnet workload install android`) and the Android
 SDK; to run that head, an Android device or emulator reachable with `adb`. There are no accounts, tokens, downloads,
 hardware requirements or data files the user has to supply: the application
 opens with a blank white document already created, through the same code path as
@@ -184,12 +181,15 @@ silently on first run in the application's per-user configuration folder.
 Run one head from the command line:
 
 ```text
-dotnet run --project src/Pinta.Brix.LinuxX11
+dotnet run --project src/Pinta.Brix.Linux
 dotnet run --project src/Pinta.Brix.MacOS
-dotnet run --project src/Pinta.Brix.Win32Skia
+dotnet run --project src/Pinta.Brix.Windows
 ```
 
-Build the Android head, and install it on a device or emulator. The install target needs
+The Linux head is one program for both kinds of session: it is a Wayland client
+in a Wayland session and an X11 client in an X11 session.
+
+Once the Android projects are enabled again, build the Android head, and install it on a device or emulator. The install target needs
 the device's runtime identifier on the command line - `android-arm64` for most phones and
 tablets, `android-x64` for an emulator or an x86-64 Android laptop - and it works per
 project, not on the solution. Add `-p:AdbTarget="-s <serial>"` when more than one device is
@@ -211,13 +211,11 @@ save pickers are the system document pickers, and the application fills the scre
 `global.json` in this folder carries nothing but the test runner selection: it
 sets the `Microsoft.Testing.Platform` runner. Every test project is built as an
 executable with `UseMicrosoftTestingPlatformRunner`, using xUnit v3 and
-SilverAssertions. Because that runner is selected, a plain `dotnet test` at the
-solution can report that zero tests ran. Build the test project and run the
-produced executable directly instead:
+SilverAssertions. Name the project to run with `--project`; running the built
+executable directly works too:
 
 ```text
-dotnet build tests/libs/Pinta.Brix.Engine.Tests
-./tests/libs/Pinta.Brix.Engine.Tests/bin/Debug/net10.0/Pinta.Brix.Engine.Tests
+dotnet test --project tests/libs/Pinta.Brix.Engine.Tests/Pinta.Brix.Engine.Tests.csproj -c Release
 ```
 
 There is one test project per library, plus the application's PlayTests:
@@ -226,17 +224,18 @@ There is one test project per library, plus the application's PlayTests:
 | --- | --- |
 | `tests/libs/Pinta.Brix.Engine.Tests` | Angles, bit masks, blend operations, `ColorBgra` and `Color`, dash patterns, gradients, math and utility helpers, number ranges, rectangles, scanlines, selection combine modes, surface differencing, the text engine and the text-layout wrapper |
 | `tests/libs/Pinta.Brix.Effects.Tests` | Every adjustment and every effect category as golden-image comparisons against bundled PNG assets, with mock chrome, live-preview, palette, system and workspace services |
-| `tests/libs/Pinta.Brix.FileFormats.Tests` | Format registration by extension and capability, the CodeBrix.Imaging-backed importer and exporter, the Netpbm pixmap codec, the OpenRaster codec, the SkiaSharp codec wrapper and the TGA exporter |
+| `tests/libs/Pinta.Brix.FileFormats.Tests` | Format registration by extension and capability, the CodeBrix.Imaging-backed importer and exporter, the Netpbm pixmap codec, the OpenRaster codec, the Skia codec wrapper and the TGA exporter |
 | `tests/libs/Pinta.Brix.Settings.Tests` | The store the settings facade wraps: fresh creation, auto-backup naming and pruning, corruption recovery, import and export |
 | `tests/libs/Pinta.Brix.Controls.Tests` | The accelerator string parser and the command accelerator table that dispatches every keyboard shortcut |
 | `tests/libs/Pinta.Brix.Tools.Tests` | A placeholder; the tools' own ported tests land as the tools port progresses |
 | `tests/Pinta.Brix.PlayTests` | The running application through CodeBrix.Platform.PlayTest: drawing (touch-style strokes included), undo and the history pad, layers, open/save/close prompts, adjustments and effect dialogs, the clipboard, selections, image dialogs, zoom, the palette, tool shortcut keys, layout, orientation and theme |
 
-The tests run headless: no GPU, no network, no display. On Linux the test
-projects that touch pixels pull in the SkiaSharp native library explicitly, and
-`Pinta.Brix.Engine.Tests` also pulls in the HarfBuzz native library for text
-shaping and sets `CodeBrixRuntimeIdentifier=skia` so the platform's reference
-assemblies are swapped for real implementations. `Pinta.Brix.Engine.Tests` and
+The tests run headless: no GPU, no network, no display. The test
+projects that touch pixels pull in the CodeBrix.GraphicsCore platform package of
+the operating system they run on explicitly - it holds the Skia and HarfBuzz
+native libraries - and `Pinta.Brix.Engine.Tests` also sets
+`CodeBrixRuntimeIdentifier=skia` so the platform's reference assemblies are
+swapped for real implementations. `Pinta.Brix.Engine.Tests` and
 `Pinta.Brix.FileFormats.Tests` each point the process-global settings store at a
 throwaway temp folder from a `[ModuleInitializer]`, so a test run never touches
 the user's real settings.
@@ -244,8 +243,8 @@ the user's real settings.
 ## How the projects and folders are organized
 
 ```text
-Pinta.Brix.slnx                      Shared UI, Core, the six desktop heads, six libraries, their test projects, PlayTests
-Pinta.Brix.WithAndroid.slnx          The same plus the Android head and every .Android.csproj twin; needs the android workload
+Pinta.Brix.slnx                      Shared UI, Core, the desktop heads, the libraries, their test projects, PlayTests
+Pinta.Brix.WithAndroid.slnx          The same plus the Android head and every .Android.csproj twin, disabled for now
 global.json                          Selects the Microsoft.Testing.Platform test runner
 THIRD-PARTY-NOTICES.txt              Upstream provenance, icon-set attribution and the naming policy
 license-pdn.txt                      Upstream-of-upstream license text, copied verbatim
@@ -259,17 +258,15 @@ src/Pinta.Brix.Core/ViewModels/      MainViewModel: the status bar readouts, the
 src/Pinta.Brix.Core/Services/        IShellCloseService, registered by RegisterServices.cs, asked by the window close
 src/Pinta.Brix.Core/Bridges/         IShellCloseBridge, the save-prompt loop the page hands the view model
 src/Pinta.Brix.Core/Helpers/         HostHelper, the IHostBuilderProvider SimpleServiceResolver builds from
-src/Pinta.Brix.LinuxX11/             LinuxX11 head: a Program.cs and a csproj, nothing else
-src/Pinta.Brix.LinuxWayland/         LinuxWayland head
+src/Pinta.Brix.Linux/                Linux head, X11 and Wayland: a Program.cs and a csproj, nothing else
 src/Pinta.Brix.LinuxFrameBuffer/     LinuxFrameBuffer head
 src/Pinta.Brix.MacOS/                MacOS head
-src/Pinta.Brix.Win32Skia/            Win32Skia head
-src/Pinta.Brix.WinWpfSkia/           WinWpfSkia head (net10.0-windows; selects a software render surface)
-src/Pinta.Brix.Android/              Android head: the Android application and activity, the manifest, one runtime package
+src/Pinta.Brix.Windows/              Windows head
+src/Pinta.Brix.Android/              Android head (disabled for now): the Android application and activity, the manifest, one runtime package
 src/libs/Pinta.Brix.*/*.csproj       Each library's net10.0 project, beside its .Android.csproj twin (own obj.android/ and bin.android/)
 src/libs/Pinta.Brix.Settings/        Facade over the AppSettings add-in: the single settings store and a log forwarder
 src/libs/Pinta.Brix.Engine/          Headless engine: PintaCore, managers, documents, layers, history, drawing facade
-src/libs/Pinta.Brix.Engine/Drawing/  Immediate-mode drawing facade (Context, ImageSurface, Path, Pattern) over SkiaSharp
+src/libs/Pinta.Brix.Engine/Drawing/  Immediate-mode drawing facade (Context, ImageSurface, Path, Pattern) over CodeBrix.GraphicsCore
 src/libs/Pinta.Brix.Engine/Actions/  The declarative command model (File, Edit, View, Image, Layers, Window, Help, App)
 src/libs/Pinta.Brix.Engine/Managers/ Chrome, workspace, tools, palette, effects, settings, live preview, canvas grid
 src/libs/Pinta.Brix.Engine/Services/ The interfaces the UI layer implements: ICanvasView, IClipboardService, ITimerService, ...
@@ -321,24 +318,23 @@ Android head adds no code of its own beyond its application and activity classes
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
 | CodeBrix.Platform | The XAML application framework: `Application`, `Window`, `Page`, `TabView`, `MenuBar`, `ContentDialog`, `Popup`, pointer and key events, `DispatcherQueue`, pickers, clipboard, and the Simple MVVM toolkit (`SimpleViewModel`, `SimpleServiceResolver`) | `src/Pinta.Brix.Core`, `src/libs/Pinta.Brix.Controls`, all of `src/Pinta.Brix.UI` |
-| The CodeBrix.Platform runtime for the head | One head runtime package per head project, and exactly one; every other package comes from `Pinta.Brix.Core` | the six desktop head projects in `src/` |
-| CodeBrix.Platform.SkiaSharp.Views | Supplies `SKXamlCanvas`, the base class for the document canvas, the palette widget, the histogram widget and the gradient widget | `src/libs/Pinta.Brix.Controls` |
+| The CodeBrix.Platform runtime for the head | One head runtime package per head project, and exactly one; every other package comes from `Pinta.Brix.Core` | the desktop head projects in `src/` |
+| CodeBrix.GraphicsCore | The pixel and vector engine underneath the drawing facade: bitmap-backed surfaces, canvas drawing, codec decode, encoded export, font family enumeration. CodeBrix.Platform draws with it too, and its `SKCanvasElement` is the base class of the document canvas, the palette widget, the histogram widget, the gradient widget and the curves editor | `src/libs/Pinta.Brix.Engine/Drawing/`, `src/libs/Pinta.Brix.FileFormats/SkiaCodecFormat.cs`, `src/libs/Pinta.Brix.Controls/`, `src/Pinta.Brix.UI/Dialogs/CurvesDialog.cs` |
+| CodeBrix.GraphicsCore platform packages | The Skia and HarfBuzz native libraries the test projects need, which an application head gets from its head runtime package | `tests/libs/Pinta.Brix.Engine.Tests`, `Pinta.Brix.Effects.Tests`, `Pinta.Brix.FileFormats.Tests` |
 | CodeBrix.Platform.AppSettings add-in | The whole settings backend: one portable store with startup auto-backup, pruning, corruption recovery and import/export. The only persistence dependency in the application | `src/libs/Pinta.Brix.Settings` |
 | CodeBrix.Platform.TextLayout add-in | Lays out, measures, hit-tests and outlines all re-editable text for the text tool | `src/libs/Pinta.Brix.Engine/Classes/Re-editable/Text/TextLayout.cs` |
 | CodeBrix.Platform.Fonts.OpenSans | The application's default font, set both as an `App.xaml` resource and as the platform's default text font family | `src/Pinta.Brix.UI/App.xaml`, `src/Pinta.Brix.UI/App.xaml.cs`, `src/Pinta.Brix.Core` |
 | CodeBrix.PolygonTools | Boolean polygon clipping for selections: union, difference, intersection, exclusion and simplification | `src/libs/Pinta.Brix.Engine/Classes/DocumentSelection.cs`, `Classes/SelectionModeHandler.cs`, `src/libs/Pinta.Brix.Tools/Tools/LassoSelectTool.cs` |
-| CodeBrix.Imaging | Encoders and decoders for the formats SkiaSharp cannot write or read: BMP and GIF export, TIFF both ways | `src/libs/Pinta.Brix.FileFormats/CodeBrixImagingFormat.cs` |
+| CodeBrix.Imaging | Encoders and decoders for the formats Skia cannot write or read: BMP and GIF export, TIFF both ways | `src/libs/Pinta.Brix.FileFormats/CodeBrixImagingFormat.cs` |
 | CodeBrix.Android | The Android implementation of the same framework, with the Android forms of the SkiaSharp.Views, AppSettings and TextLayout add-ins; the Android head and the `.Android.csproj` twins of Core and the libraries reference these instead of the CodeBrix.Platform packages | `src/Pinta.Brix.Android`, `src/Pinta.Brix.Core`, `src/libs/Pinta.Brix.Controls`, `src/libs/Pinta.Brix.Engine`, `src/libs/Pinta.Brix.Settings` |
-| CodeBrix.SkiaSvg | Renders the scalable SVG icons in the embedded icon set to pixel surfaces at the requested size | `src/libs/Pinta.Brix.Controls/SkiaResourceService.cs` |
+| CodeBrix.GraphicsCore.Svg | Renders the scalable SVG icons in the embedded icon set to pixel surfaces at the requested size | `src/libs/Pinta.Brix.Controls/SkiaResourceService.cs` |
 
 Third-party libraries:
 
 | Library | What it does in this application | Where |
 | --- | --- | --- |
-| SkiaSharp | The pixel and vector engine underneath the drawing facade: bitmap-backed surfaces, canvas drawing, codec decode, encoded export, font family enumeration | `src/libs/Pinta.Brix.Engine/Drawing/`, `src/libs/Pinta.Brix.FileFormats/SkiaCodecFormat.cs`, `src/libs/Pinta.Brix.Controls/` |
 | Microsoft.Extensions.Hosting and Logging.Console | The generic host `SimpleServiceResolver` builds its container from, and the debug-only console logger | `src/Pinta.Brix.Core/Helpers/HostHelper.cs`, `src/Pinta.Brix.UI/App.xaml.cs` |
-| xUnit v3 and SilverAssertions | The test framework and assertion library for all six test projects | `tests/libs/` |
-| SkiaSharp and HarfBuzz Linux native asset packages | The native libraries the test projects need on Linux, which an application head gets from its head runtime package | `tests/libs/Pinta.Brix.Engine.Tests`, `Pinta.Brix.Effects.Tests`, `Pinta.Brix.FileFormats.Tests` |
+| xUnit v3 and SilverAssertions | The test framework and assertion library for the library test projects | `tests/libs/` |
 
 ## Worth studying in this application
 
@@ -373,7 +369,7 @@ and [Install UI dialogs into a headless model through handler delegates](../BLUE
 
 ### The document canvas
 
-`src/libs/Pinta.Brix.Controls/PintaCanvas.cs` is an `SKXamlCanvas` subclass that
+`src/libs/Pinta.Brix.Controls/PintaCanvas.cs` is an `SKCanvasElement` subclass that
 implements `ICanvasView`. It keeps one unscaled composite of all the layers in a
 cached surface and, on each paint, draws that composite scaled to the current
 zoom - nearest-neighbor at or above 1:1 so a zoomed-in pixel editor stays crisp,
@@ -392,7 +388,7 @@ computed by `DocumentWorkspace` in the engine and applied by the view through
 the scroll extents reflect the new element size before a new offset is set.
 
 Read `PintaCanvas.cs`, then `CanvasRenderer.cs`, then `PintaCanvasView.cs`, then
-`src/libs/Pinta.Brix.Engine/Classes/DocumentWorkspace.cs`. See [Draw a zoomable document canvas on an SKXamlCanvas subclass](../BLUEPRINTS-GraphicsAndRendering.md#draw-a-zoomable-document-canvas-on-an-skxamlcanvas-subclass),
+`src/libs/Pinta.Brix.Engine/Classes/DocumentWorkspace.cs`. See [Draw a zoomable document canvas on an SKCanvasElement subclass](../BLUEPRINTS-GraphicsAndRendering.md#draw-a-zoomable-document-canvas-on-an-skcanvaselement-subclass),
 [Repaint only the dirty rectangle of a cached composite](../BLUEPRINTS-GraphicsAndRendering.md#repaint-only-the-dirty-rectangle-of-a-cached-composite),
 [Host a canvas in a scroll viewer and drive zoom and scroll from an interface](../BLUEPRINTS-GraphicsAndRendering.md#host-a-canvas-in-a-scroll-viewer-and-drive-zoom-and-scroll-from-an-interface)
 and [Animate an overlay with a timer that stops when unloaded](../BLUEPRINTS-GraphicsAndRendering.md#animate-an-overlay-with-a-timer-that-stops-when-unloaded).
@@ -587,14 +583,14 @@ application calls at startup, and the format manager starts empty until it runs.
 Each format is a descriptor pairing an importer and an exporter - either may be
 null - with a display name, extensions, MIME types and a layer-support flag.
 Where the codec comes from is invisible above that line: PNG and JPEG go through
-SkiaSharp both ways, BMP and GIF import through SkiaSharp and export through
+Skia both ways, BMP and GIF import through Skia and export through
 CodeBrix.Imaging, TIFF goes through CodeBrix.Imaging both ways, OpenRaster and
 Netpbm are implemented in the library itself, and TGA is export only.
 
 Two details will bite in any application that mixes imaging libraries. The
 engine's surfaces are premultiplied BGRA and CodeBrix.Imaging's pixels are
 straight alpha, so both directions convert explicitly - skip it and transparent
-edges get dark halos. And the SkiaSharp importer honors the encoded EXIF origin,
+edges get dark halos. And the Skia importer honors the encoded EXIF origin,
 which means allocating the destination surface with swapped dimensions for the
 four transposing origins before drawing through the matching matrix.
 
@@ -607,8 +603,8 @@ cancelled save would mark the document clean. Read `Registration/FileFormats.cs`
 then `Managers/ImageConverterManager.cs`, then `SkiaCodecFormat.cs`, then
 `CodeBrixImagingFormat.cs`, then the save handler in `MainPage.xaml.cs`. See
 [Register import and export formats at startup through one entry point](../BLUEPRINTS-DocumentsAndData.md#register-import-and-export-formats-at-startup-through-one-entry-point),
-[Add codec coverage beyond SkiaSharp with the CodeBrix Imaging library](../BLUEPRINTS-DocumentsAndData.md#add-codec-coverage-beyond-skiasharp-with-the-codebrix-imaging-library),
-[Honor EXIF orientation when decoding with SkiaSharp codecs](../BLUEPRINTS-GraphicsAndRendering.md#honor-exif-orientation-when-decoding-with-skiasharp-codecs),
+[Add codec coverage beyond Skia with the CodeBrix Imaging library](../BLUEPRINTS-DocumentsAndData.md#add-codec-coverage-beyond-skia-with-the-codebrix-imaging-library),
+[Honor EXIF orientation when decoding with Skia codecs](../BLUEPRINTS-GraphicsAndRendering.md#honor-exif-orientation-when-decoding-with-skia-codecs),
 [Save a document through a native picker with format filters](../BLUEPRINTS-DocumentsAndData.md#save-a-document-through-a-native-picker-with-format-filters),
 [Build a file dialog's filter list in the format registry](../BLUEPRINTS-DocumentsAndData.md#build-a-file-dialogs-filter-list-in-the-format-registry)
 and [Raise a UI hook from a codec through a static event](../BLUEPRINTS-DocumentsAndData.md#raise-a-ui-hook-from-a-codec-through-a-static-event).
@@ -630,8 +626,8 @@ constructor opens the store as its first real step; a static constructor that
 runs first would silently get defaults instead of the user's values. Window size
 is read before any window exists, into the platform's preferred launch size, and
 written back on `SizeChanged`, both in effective pixels. The heads report the
-client area; X11, Wayland and macOS also take the launch size as the client
-area, while Win32Skia and WPF take it as the framed size. So the framed
+client area; Linux and macOS also take the launch size as the client
+area, while Windows takes it as the framed size. So the framed
 `AppWindow.Size` is stored as well, read in the constructor before the first
 layout can overwrite it, and put back through `AppWindow.Resize` once the page
 has loaded, but only when the window came up a different size. Size and Resize
@@ -661,13 +657,13 @@ entire geometry so the drawing and the hit test cannot drift apart, and the hit
 test runs in the same order as the drawing so overlapping regions resolve
 correctly.
 
-The histogram and gradient widgets show the two ways to handle display scale on
-an `SKXamlCanvas`: the histogram scales the canvas from surface pixels to the
-element's logical units once and then draws in logical coordinates, while the
-gradient computes everything from the element's own measured size. Read
+None of them does anything about display scale: the canvas an `SKCanvasElement`
+hands its `RenderOverride` is already in the element's logical units, the units
+pointer positions come in. The histogram draws to the size it is handed, while
+the gradient computes everything from the element's own measured size, because its
+hit test needs the same rectangles outside the drawing. Read
 `Palette/PaletteWidget.cs`, then `Widgets/HistogramWidget.cs` and
-`Widgets/ColorGradientWidget.cs`. See [Build a drawn widget as an SKXamlCanvas subclass with hit testing](../BLUEPRINTS-ViewsAndControls.md#build-a-drawn-widget-as-an-skxamlcanvas-subclass-with-hit-testing)
-and [Scale a Skia drawn control from surface pixels to logical units](../BLUEPRINTS-GraphicsAndRendering.md#scale-a-skia-drawn-control-from-surface-pixels-to-logical-units).
+`Widgets/ColorGradientWidget.cs`. See [Build a drawn widget as an SKCanvasElement subclass with hit testing](../BLUEPRINTS-ViewsAndControls.md#build-a-drawn-widget-as-an-skcanvaselement-subclass-with-hit-testing).
 
 ### Text, icons and the drawing facade
 
@@ -680,11 +676,11 @@ exposes exactly what the editor needs: size, caret and selection geometry, hit
 testing, and the outline path. Two behaviors are encoded there - the font weight
 is clamped onto the add-in's scale, and alignment without wrapping needs a
 measure pass first to find the natural width, then a second layout at that width.
-Font family enumeration is answered by SkiaSharp directly.
+Font family enumeration is answered by CodeBrix.GraphicsCore directly.
 
 Icons live as embedded resources in `Pinta.Brix.Controls` - PNG at fixed sizes
 and scalable SVG - and `SkiaResourceService` resolves a name to an exact-size PNG
-when one exists and rasterizes the SVG through CodeBrix.SkiaSvg when it does not.
+when one exists and rasterizes the SVG through CodeBrix.GraphicsCore.Svg when it does not.
 Both it and `IconImageSource`, which turns the result into a XAML image source,
 cache by name and size in a `BoundedCache` - one lock around a dictionary and a
 capacity that evicts the least recently used entry - so a long session cannot
@@ -694,7 +690,7 @@ that want a text fallback.
 
 And the whole ported drawing corpus works through
 `src/libs/Pinta.Brix.Engine/Drawing/`: `Context`, `ImageSurface`, `Path`,
-`Pattern`, `Matrix` and `Region` over SkiaSharp. The surface shares the bitmap's
+`Pattern`, `Matrix` and `Region` over CodeBrix.GraphicsCore. The surface shares the bitmap's
 pixel memory with no copies, which is why direct pixel writes must mark it dirty
 and reads after drawing must flush first. Its header comments document where the
 immediate-mode semantics differ from a retained scene graph: paths are stored in
@@ -702,9 +698,9 @@ device space, arcs are flattened before transforming, and stroke widths scale by
 the matrix's mean scale factor.
 
 See [Lay out and draw text through the CodeBrix Platform TextLayout add-in](../BLUEPRINTS-TextEditing.md#lay-out-and-draw-text-through-the-codebrix-platform-textlayout-add-in),
-[Rasterize SVG art with the CodeBrix SkiaSvg library](../BLUEPRINTS-GraphicsAndRendering.md#rasterize-svg-art-with-the-codebrix-skiasvg-library),
+[Rasterize SVG art with the CodeBrix GraphicsCore Svg library](../BLUEPRINTS-GraphicsAndRendering.md#rasterize-svg-art-with-the-codebrix-graphicscore-svg-library),
 [Turn raw pixel surfaces into XAML image sources](../BLUEPRINTS-GraphicsAndRendering.md#turn-raw-pixel-surfaces-into-xaml-image-sources),
-[Give a headless library a drawing facade over SkiaSharp](../BLUEPRINTS-GraphicsAndRendering.md#give-a-headless-library-a-drawing-facade-over-skiasharp)
+[Give a headless library a drawing facade over Skia](../BLUEPRINTS-GraphicsAndRendering.md#give-a-headless-library-a-drawing-facade-over-skia)
 and [Combine selection polygons with the CodeBrix PolygonTools library](../BLUEPRINTS-GraphicsAndRendering.md#combine-selection-polygons-with-the-codebrix-polygontools-library).
 
 ### Testing libraries that consume the platform
@@ -747,8 +743,7 @@ exists, the engine bootstrap installs the resource service and the timer service
 registration entry points for file formats, effects and tools - the timer service
 needs the window's dispatcher queue, which is why it is not earlier. Each head's
 `Program.cs` is a handful of lines and differs only in the head extension
-method, except WinWpfSkia, which type-tests the built host and selects a
-software render surface.
+method.
 
 Read `src/Pinta.Brix.UI/App.xaml.cs` top to bottom, then any head's
 `Program.cs`, then `src/Pinta.Brix.Core/Helpers/HostHelper.cs`. See [Start each head from a Program Main and pick the platform backend](../BLUEPRINTS-AppStructureAndStartup.md#start-each-head-from-a-program-main-and-pick-the-platform-backend),
@@ -757,7 +752,6 @@ Read `src/Pinta.Brix.UI/App.xaml.cs` top to bottom, then any head's
 [Guard a view model constructor for the XAML designer](../BLUEPRINTS-MVVM.md#guard-a-view-model-constructor-for-the-xaml-designer),
 [Set a bundled font as the default text font and register script fallbacks](../BLUEPRINTS-AppStructureAndStartup.md#set-a-bundled-font-as-the-default-text-font-and-register-script-fallbacks),
 [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds),
-[Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head),
 [Give a library that references CodeBrix Platform its own root namespace](../BLUEPRINTS-ProjectLayoutAndPackaging.md#give-a-library-that-references-codebrix-platform-its-own-root-namespace)
 and [Split a page code-behind into named partial files](../BLUEPRINTS-ViewsAndControls.md#split-a-page-code-behind-into-named-partial-files).
 

@@ -71,7 +71,7 @@ logic lives in a head; services, fonts, settings and the first page all belong t
 **Code.**
 
 ```csharp
-// From CodeBrix.Samples/MediaPlayerDemo/src/MediaPlayerDemo.LinuxX11/Program.cs
+// From CodeBrix.Samples/MediaPlayerDemo/src/MediaPlayerDemo.Linux/Program.cs
 using CodeBrix.Platform.UI.Hosting;
 using System;
 
@@ -86,8 +86,7 @@ internal class Program
 
         var host = CodeBrixPlatformHostBuilder.Create()
             .App(() => new App())
-            .UseLinuxX11()
-            .UseDirectSkiaCanvasMode() //Experimental - should be safe to leave enabled
+            .UseLinux()
             .Build();
 
         host.Run();
@@ -99,33 +98,37 @@ The backend call is the only line that changes between heads:
 
 | Head | Call |
 | --- | --- |
-| LinuxX11 | `.UseLinuxX11()` |
-| LinuxWayland | `.UseLinuxWayland()` |
+| Linux (X11 and Wayland sessions alike) | `.UseLinux()` |
 | LinuxFrameBuffer | `.UseLinuxFrameBuffer()` |
 | MacOS | `.UseMacOS()` |
-| Win32Skia | `.UseWindowsWin32()` |
-| WinWpfSkia | `.UseWindowsWpf()` |
+| Windows | `.UseWindows()` |
+
+BrixInvaders, CodeBrixVideoTool, GameEngineMusicDemo, GoddessTempleDiscovery and
+SimpleCbxVideoPlayer are built on an earlier line-up of heads, with separate
+LinuxX11, LinuxWayland and Win32Skia projects (and WinWpfSkia in
+GameEngineMusicDemo and SimpleCbxVideoPlayer), and their `Program.cs` files call
+`.UseLinuxX11()`, `.UseLinuxWayland()`, `.UseWindowsWin32()` and
+`.UseWindowsWpf()` instead.
 
 **Where to look.**
-`MediaPlayerDemo/src/MediaPlayerDemo.LinuxX11/Program.cs` and the five sibling
-head projects under `MediaPlayerDemo/src/`
-`KenneyAssetBrowser/src/KenneyAssetBrowser.LinuxX11/Program.cs`
+`MediaPlayerDemo/src/MediaPlayerDemo.Linux/Program.cs` and the sibling head
+projects under `MediaPlayerDemo/src/`
+`KenneyAssetBrowser/src/KenneyAssetBrowser.Linux/Program.cs`
 
 **Also shown by.**
-`JustBetweenUs/CodeBrixPlatform/JustBetweenUs.Win32Skia/Program.cs` (the one head
-in the repository that uses `async Task Main` with `await host.RunAsync()`),
-`NotionDocumentCreator/src/NotionDocumentCreator.LinuxX11/Program.cs`,
-`PainDiagram/CodeBrixPlatform/PainDiagram.LinuxX11/Program.cs`,
-`PalmVisualizer/src/PalmVisualizer.LinuxX11/Program.cs`,
-`PdfSideBySide/src/PdfSideBySide.LinuxX11/Program.cs`,
-`Pinta.Brix/src/Pinta.Brix.LinuxX11/Program.cs`,
-`PolyHavenBrowser/src/PolyHavenBrowser.LinuxX11/Program.cs`,
-`PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.LinuxX11/Program.cs`,
-`WebcamPainter/src/WebcamPainter.LinuxX11/Program.cs`,
-`WikipediaPublisher/CodeBrixPlatform/WikipediaPublisher.LinuxX11/Program.cs`,
-`CodeBrixVideoTool/src/CodeBrixVideoTool.LinuxX11/Program.cs`,
-`InannaOctaquetra/src/InannaOctaquetra.LinuxX11/Program.cs` and the three sibling heads
-(four of the family's six, identical apart from the one `Use…()` call, each
+`JustBetweenUs/CodeBrixPlatform/JustBetweenUs.Windows/Program.cs` (a comment above
+`Main` says why it is synchronous and `[STAThread]`),
+`NotionDocumentCreator/src/NotionDocumentCreator.Linux/Program.cs`,
+`PainDiagram/CodeBrixPlatform/PainDiagram.Linux/Program.cs`,
+`PalmVisualizer/src/PalmVisualizer.Linux/Program.cs`,
+`PdfSideBySide/src/PdfSideBySide.Linux/Program.cs`,
+`Pinta.Brix/src/Pinta.Brix.Linux/Program.cs`,
+`PolyHavenBrowser/src/PolyHavenBrowser.Linux/Program.cs`,
+`PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Linux/Program.cs`,
+`WebcamPainter/src/WebcamPainter.Linux/Program.cs`,
+`WikipediaPublisher/CodeBrixPlatform/WikipediaPublisher.Linux/Program.cs`,
+`InannaOctaquetra/src/InannaOctaquetra.Linux/Program.cs` and its sibling desktop heads
+(identical apart from the one `Use…()` call, each
 calling `App.InitializeLogging()` before the host is built and each carrying
 `[STAThread]` on `Main`, including the Linux and macOS ones)
 
@@ -137,15 +140,18 @@ calling `App.InitializeLogging()` before the host is built and each carrying
 - `[STAThread]` is on `Main` in every head, including the Linux and macOS ones.
 - `.App(() => new App())` takes a factory, not an instance. The host decides when
   the application object is constructed.
-- `.UseDirectSkiaCanvasMode()` is marked experimental in the generated comment
-  ("should be safe to leave enabled") and most applications keep it on every head.
-  WebcamPainter calls it on the LinuxX11 head only, and PolyHavenBrowser only on
-  its two Windows heads, so do not assume every head in an application has it.
+- Keep `Main` synchronous on every head: `[STAThread]` is ignored on an
+  `async Task Main`; see
+  [Keep Main synchronous and STA so an embedded WebView can start](#keep-main-synchronous-and-sta-so-an-embedded-webview-can-start).
+- The Linux head covers X11 and Wayland, so nothing in the project says which of
+  the two a run is using. Code that depends on it has to ask at run time.
 - The heads all declare the same namespace as the shared UI project, which is
   what lets `new App()` resolve in `Program.cs` with no using directive. Some
   heads carry a `// ReSharper disable CheckNamespace` comment because of it.
 - Heads are not literally interchangeable: copy one to a new platform and check
-  what it adds after `Build()` (see the WinWpfSkia and framebuffer blueprints).
+  what it adds to the builder chain (see the framebuffer blueprint) and to its
+  project file, where the Windows head sets a root namespace of its own; see
+  [Set the Core library root namespace to the application namespace](BLUEPRINTS-ProjectLayoutAndPackaging.md#set-the-core-library-root-namespace-to-the-application-namespace).
 
 ### Bootstrap the application in the App constructor
 
@@ -375,7 +381,7 @@ initialized:
     //own 1024 by 640 when it is empty, so it has to be set before any window exists.
     //Every head takes the numbers in effective pixels and converts them to device
     //pixels itself, so nothing here corrects for the display scale. The heads differ
-    //only in what the numbers measure: Win32Skia and WPF open a framed window of this
+    //only in what the numbers measure: the Windows head opens a framed window of this
     //size, title bar and borders included, and the other heads open a client area of
     //this size. The value is set on every launch, unconditionally, because the
     //platform remembers it in its own settings file; setting it every time keeps that
@@ -393,23 +399,26 @@ does not change.
 
 **What each head does with the numbers.** Every head takes them in effective
 pixels - the logical units the XAML tree is laid out in - and converts them itself
-where its native windowing call speaks device pixels: the X11 and Win32Skia heads
-multiply by the display scale, and the others pass the numbers through. Where the
-heads differ is in what the numbers measure:
+where its windowing system speaks device pixels: the Windows head, and the Linux
+head in an X11 session, multiply by the display scale, and the others pass the
+numbers through. Where the heads differ is in what the numbers measure:
 
 | Head | Launch size | Minimum size |
 | --- | --- | --- |
-| LinuxX11 | effective pixels, client area | effective pixels, client area |
-| LinuxWayland | effective pixels, window geometry | effective pixels, window geometry |
-| Win32Skia | effective pixels, framed window | effective pixels, framed window |
+| Linux | effective pixels, client area | effective pixels, client area |
 | MacOS | effective pixels (points), client area | effective pixels (points), framed window |
-| WinWpfSkia | effective pixels (device-independent units), framed window | effective pixels (device-independent units), framed window |
+| Windows | effective pixels, framed window | effective pixels, framed window |
 
 Because the head does the conversion, one pair of constants is the right thing to
-write on every display: at a display scale of 2 the X11 head creates a window with
+write on every display: at a display scale of 2 an X11 window is created with
 twice the device pixels in each direction, which is the same logical size. The
-Win32Skia head creates its window at the unconverted numbers and resizes it to
-device pixels once the window's own scale is known, before the window is shown.
+head creates the window with the primary display's scale and corrects the size
+before the window is shown, once it knows the scale of the display the window
+really landed on and, on Windows, how large its frame is.
+
+The five applications on the earlier line-up of heads follow the same rule: their
+Win32Skia and WinWpfSkia heads measure the framed window, as the Windows head
+does, and their LinuxX11 and LinuxWayland heads the client area.
 
 **Where the value is kept between runs.** The setter does nothing but write two
 doubles into `ApplicationData.Current.LocalSettings`, under the keys
@@ -426,8 +435,8 @@ configuration folder.
 **Variant: open at the size the user left.** Pinta.Brix reads two settings and
 feeds them to the same property, and writes the client size back on every resize,
 in effective pixels both ways. It also stores the framed `AppWindow.Size` and puts
-it back through `AppWindow.Resize` once the page loads, which corrects the two heads
-that open the launch size as the framed window; see
+it back through `AppWindow.Resize` once the page loads, which corrects the Windows
+head, the one that opens the launch size as the framed window; see
 [Restore a remembered window size before any window exists](BLUEPRINTS-SettingsAndPersistence.md#restore-a-remembered-window-size-before-any-window-exists).
 Fresco.Brix combines the two: the constants are the size a launch with an empty
 store opens at, and a remembered size is applied a moment later through
@@ -525,13 +534,11 @@ where there is no native window yet: the change is pushed to the native window
 through a null-conditional call, so it is dropped rather than throwing, and the
 whole set of constraints is re-applied when a native window is attached.
 
-**What it looks like when it works on the X11 head.** The head answers the
-properties with `XSetWMNormalHints`, so `xprop -id <id> WM_NORMAL_HINTS` reads
-`program specified minimum size: <W> by <H>` from the first frame the window is
-mapped. Three separate ways of making the window smaller were tried against both
-applications, and all three stop at exactly the minimum: `xdotool windowsize`,
-`wmctrl -i -r <id> -e`, and dragging the bottom-right corner. Resizing up still
-works normally afterwards.
+**How to check it in an X11 session.** The Linux head hands the limits to the
+window manager as the window's size hints, so `xprop -id <id> WM_NORMAL_HINTS`
+reads `program specified minimum size: <W> by <H>`, in device pixels. Dragging the
+bottom-right corner then stops at the minimum, and resizing up still works
+normally.
 
 **Where to look.**
 `GitHubIssueFinder/src/GitHubIssueFinder.UI/App.xaml.cs`
@@ -551,18 +558,12 @@ buttons begin to wrap and the diagonal station labels collide with the cards)
   working; setting one takes that away.
 - Before `Activate()` is better than after. Setting the properties later also
   works, but the window has been mapped once without the constraint by then.
-- An unset minimum is written as zero rather than skipped, so the hints always
-  exist. That means an application that never touches the presenter still gets
-  hints, and reading `WM_NORMAL_HINTS` on such a window shows a minimum of 0 by 0
-  rather than nothing.
+- An unset minimum is no constraint at all: in an X11 session the window's size
+  hints then name no minimum, so finding none there means the presenter block did
+  not run.
 - The numbers are in the same head-dependent units as the launch size, so read the
   table in [Set the window's launch size](#set-the-windows-launch-size) before
   choosing them.
-- Every launch on the X11 head logs two error-level lines from the presenter about
-  `_NET_WM_STATE` not existing on the window. They are harmless and are not caused
-  by anything the application does: they appear whether or not the application ever
-  touches the presenter, because the property does not exist yet on a window that
-  has not been mapped.
 
 ### Supply a generic host builder to SimpleServiceResolver
 
@@ -872,7 +873,8 @@ key so a page can name it.
 ```
 
 ```xml
-<!-- From CodeBrix.Samples/WebcamPainter/src/WebcamPainter.UI/Views/MainPage.xaml -->
+<!-- Adapted from CodeBrix.Samples/WebcamPainter/src/WebcamPainter.UI/Views/MainPage.xaml
+     (the XML namespace declarations are left out) -->
 <Page
     x:Class="WebcamPainter.Views.MainPage"
     FontFamily="{StaticResource RobotoFont}"
@@ -916,7 +918,7 @@ hand-built `TextBlock` in the drawn scene names)
 - Fallback entries name the plain, weight-less face files. A font package also
   ships per-weight files whose names will not resolve here.
 - The font package is referenced by the library that carries the application's
-  packages, so all six heads get it transitively; the heads never reference it.
+  packages, so every head gets it transitively; the heads never reference it.
 - A native head has its own `App.xaml`, so nothing set in the shared one reaches
   it. The MAUI head in JustBetweenUs registers its own copies of the font files
   through `ConfigureFonts` in `MauiProgram.cs` instead.
@@ -964,7 +966,6 @@ var host = CodeBrixPlatformHostBuilder.Create()
             //KeyHeight = SoftwareKeyHeight.PortraitHalfLandscapeHalf,
         })
     )
-    .UseDirectSkiaCanvasMode()
     .Build();
 
 host.Run();
@@ -983,6 +984,7 @@ themes:
      restyles identically -->
 <m:SolidColorBrush x:Key="ContentDialogBackground" Color="#1F232B" />
 <m:SolidColorBrush x:Key="ContentDialogForeground" Color="#F2F4F8" />
+<!-- ... -->
 <!-- Resolved by the FrameBuffer/Emulated picker + software-keyboard chrome -->
 <m:SolidColorBrush x:Key="ContentDialogTopOverlay" Color="#1F232B" />
 <m:SolidColorBrush x:Key="ContentDialogSeparatorBorderBrush" Color="#2A2F39" />
@@ -1000,8 +1002,10 @@ keyboard leaves more of the page visible),
 picker with `AllowNewFolderCreate = false`),
 `NotionDocumentCreator/src/NotionDocumentCreator.LinuxFrameBuffer/Program.cs`
 (save picker plus keyboard, because the user types a long API token),
-`PdfSideBySide/src/PdfSideBySide.LinuxFrameBuffer/Program.cs`,
+`PdfSideBySide/src/PdfSideBySide.LinuxFrameBuffer/Program.cs` (an open picker and
+no keyboard, because nothing in the application is typed),
 `WikipediaPublisher/CodeBrixPlatform/WikipediaPublisher.LinuxFrameBuffer/Program.cs`
+(save picker plus keyboard)
 
 **Sharp edges.**
 - Both features are off unless you opt in, one builder call each, and only on
@@ -1029,7 +1033,10 @@ picker with `AllowNewFolderCreate = false`),
 ### Force the software render surface on the WinWpfSkia head
 
 **When you want this.** Your WPF-hosted head opens a window that stays blank,
-black or white while every other head renders correctly.
+black or white while every other head renders correctly. This applies only to
+GameEngineMusicDemo and SimpleCbxVideoPlayer, the two applications with a
+WinWpfSkia head; the Windows head of the other applications is not hosted in WPF
+and needs none of it.
 
 **The MVVM shape.** Head-level plumbing in `Program.cs`, between `Build()` and
 `Run()`. The built host is type-tested and its render surface type changed;
@@ -1038,14 +1045,12 @@ nothing about the application changes.
 **Code.**
 
 ```csharp
-// From CodeBrix.Samples/JustBetweenUs/CodeBrixPlatform/JustBetweenUs.WinWpfSkia/Program.cs
+// From CodeBrix.Samples/GameEngineMusicDemo/src/GameEngineMusicDemo.WinWpfSkia/Program.cs
 using CodeBrix.Platform.UI.Hosting;
 using CodeBrix.Platform.UI.Runtime.Skia.Wpf;
 using System;
 
-// ReSharper disable CheckNamespace
-
-namespace JustBetweenUs;
+namespace GameEngineMusicDemo;
 
 internal class Program
 {
@@ -1057,9 +1062,9 @@ internal class Program
         var host = CodeBrixPlatformHostBuilder.Create()
             .App(() => new App())
             .UseWindowsWpf()
+            .UseDirectSkiaCanvasMode() //Experimental - should be safe to leave enabled
             .Build();
 
-        // ...
         if (host is WpfHost wpfHost)
         {
             wpfHost.RenderSurfaceType = RenderSurfaceType.Software;
@@ -1071,23 +1076,13 @@ internal class Program
 ```
 
 **Where to look.**
-`JustBetweenUs/CodeBrixPlatform/JustBetweenUs.WinWpfSkia/Program.cs`
+`GameEngineMusicDemo/src/GameEngineMusicDemo.WinWpfSkia/Program.cs`
 
 **Also shown by.**
-`KenneyAssetBrowser/src/KenneyAssetBrowser.WinWpfSkia/Program.cs`,
-`MediaPlayerDemo/src/MediaPlayerDemo.WinWpfSkia/Program.cs`,
-`NotionDocumentCreator/src/NotionDocumentCreator.WinWpfSkia/Program.cs`,
-`PainDiagram/CodeBrixPlatform/PainDiagram.WinWpfSkia/Program.cs`,
-`PalmVisualizer/src/PalmVisualizer.WinWpfSkia/Program.cs`,
-`PdfSideBySide/src/PdfSideBySide.WinWpfSkia/Program.cs`,
-`Pinta.Brix/src/Pinta.Brix.WinWpfSkia/Program.cs`,
-`PolyHavenBrowser/src/PolyHavenBrowser.WinWpfSkia/Program.cs`,
-`PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.WinWpfSkia/Program.cs`,
-`WebcamPainter/src/WebcamPainter.WinWpfSkia/Program.cs`,
-`WikipediaPublisher/CodeBrixPlatform/WikipediaPublisher.WinWpfSkia/Program.cs`
+`SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.WinWpfSkia/Program.cs`
 
 **Sharp edges.**
-- The comment trimmed out of the block above explains why it is needed: the WPF
+- Why it is needed: the WPF
   host's default OpenGL renderer draws through raw `opengl32` onto WPF's own
   DirectX-composited window handle. That is an airspace conflict on many systems,
   so the window appears but the content never composites. Software rendering
@@ -1096,15 +1091,12 @@ internal class Program
   changes.
 - This head needs `using CodeBrix.Platform.UI.Runtime.Skia.Wpf;`, which the other
   heads do not have; the type comes from that head's runtime package.
-- In most of these applications this is the only per-head behavioral difference
-  in the whole solution.
+- In both applications this is the only per-head behavioral difference in the
+  whole solution.
 - An application that repaints continuously pays for every frame twice on this
   head, because the software surface re-composites the whole window on the CPU. In
   a large window a frame can outlast the frame interval, and at the default
-  scheduling tier that starves keyboard and mouse input. PalmVisualizer's
-  `Program.cs` therefore also sets
-  `wpfHost.DispatcherScheduling = WpfDispatcherScheduling.InputFair;` inside the
-  same guarded block, with a comment saying why.
+  scheduling tier that starves keyboard and mouse input.
 
 ### Keep Main synchronous and STA so an embedded WebView can start
 
@@ -1117,11 +1109,11 @@ works at all.
 **Code.**
 
 ```csharp
-// From CodeBrix.Samples/WikipediaPublisher/CodeBrixPlatform/WikipediaPublisher.Win32Skia/Program.cs
+// From CodeBrix.Samples/WikipediaPublisher/CodeBrixPlatform/WikipediaPublisher.Windows/Program.cs
 // Must be a synchronous STA Main: WebView2 (CoreWebView2Environment.CreateAsync) requires the
 // UI thread to be an STA. With 'async Task Main' the [STAThread] attribute is ignored and the
 // thread runs as MTA, so WebView2 creation throws RPC_E_CHANGED_MODE ("Cannot change thread mode
-// after it is set."). host.Run() pumps the Win32 message loop synchronously on this STA thread.
+// after it is set."). host.Run() pumps the Windows message loop synchronously on this STA thread.
 [STAThread]
 public static void Main(string[] args)
 {
@@ -1129,7 +1121,7 @@ public static void Main(string[] args)
 
     var host = CodeBrixPlatformHostBuilder.Create()
         .App(() => new App())
-        .UseWindowsWin32()
+        .UseWindows()
         .Build();
 
     host.Run();
@@ -1137,7 +1129,13 @@ public static void Main(string[] args)
 ```
 
 **Where to look.**
-`WikipediaPublisher/CodeBrixPlatform/WikipediaPublisher.Win32Skia/Program.cs`
+`WikipediaPublisher/CodeBrixPlatform/WikipediaPublisher.Windows/Program.cs`
+
+**Also shown by.**
+`JustBetweenUs/CodeBrixPlatform/JustBetweenUs.Windows/Program.cs` and
+`MediaPlayerDemo/src/MediaPlayerDemo.Windows/Program.cs` (applications without a
+WebView; the comment above `Main` gives the general rule, that web views and
+dragging between applications need a UI thread in a single-threaded COM apartment)
 
 **Sharp edges.**
 - `[STAThread]` is silently ignored on an `async Task Main`; the failure shows up
@@ -1221,7 +1219,10 @@ interfaces. It is not shipped as a library: every head, Skia or native, pulls it
 in as a linked `<Compile>` item and compiles its own copy. Each head then supplies
 platform plumbing through the bridge interfaces the view model declares, and each
 head's `App` does the same two Simple-toolkit calls at startup. The only
-conditional compilation inside the view model is a single attribute.
+conditional compilation inside the view model is a single attribute. The native
+WinUI 3, WPF and MAUI heads are disabled for now: their files are in the
+repository and their entries in the solution files are commented out. What this
+recipe says about them describes them as they are when enabled.
 
 **Code.**
 
@@ -1290,10 +1291,9 @@ public partial class App : Application
 
 **Also shown by.**
 `WikipediaPublisher/WikipediaPublisher.WinUI/` and
-`WikipediaPublisher/WikipediaPublisher.Wpf/` (eight heads share one
-`Shared/ViewModels/MainViewModel.cs`; the WinUI head links the view model, the
-host helper and the file-dialog helper, the WPF head links only the first two,
-because a WPF `SaveFileDialog` leaves no placeholder file to clean up)
+`WikipediaPublisher/WikipediaPublisher.Wpf/` (every head shares one
+`Shared/ViewModels/MainViewModel.cs`; both native heads link the
+view model, the host helper and the file-dialog helper)
 
 **Sharp edges.**
 - `HAS_CODEBRIX` is defined by the library that carries the platform packages and
@@ -1313,7 +1313,7 @@ because a WPF `SaveFileDialog` leaves no placeholder file to clean up)
 
 ### Detect which platform head is running without referencing it
 
-**When you want this.** A library needs to know which of the six heads is hosting
+**When you want this.** A library needs to know which head is hosting
 it, and must not take a dependency on any of them.
 
 **The MVVM shape.** A static, lazily computed detection inside the headless
@@ -1323,6 +1323,27 @@ library; everything above it consumes a plain enum.
 
 ```csharp
 // From CodeBrix.Samples/PolyHavenBrowser_viewer_only/src/libs/PolyHavenBrowser.Rendering/Vulkan/VulkanPlatformSupport.cs
+// Head runtime assembly names (exactly one is loaded per app) all start like this. What follows
+// is compared as a whole: "Linux" is also the start of "Linux.FrameBuffer", which is another head.
+private const string HeadAssemblyPrefix = "CodeBrix.Platform.UI.Runtime.Skia.";
+// ...
+public static PlatformHead ClassifyAssemblyName(string? assemblyName)
+{
+    if (assemblyName is null || !assemblyName.StartsWith(HeadAssemblyPrefix, StringComparison.Ordinal))
+    {
+        return PlatformHead.Unknown;
+    }
+
+    return assemblyName[HeadAssemblyPrefix.Length..] switch
+    {
+        "Linux" => PlatformHead.Linux,
+        "Linux.FrameBuffer" => PlatformHead.LinuxFrameBuffer,
+        "MacOS" => PlatformHead.MacOS,
+        "Windows" => PlatformHead.Windows,
+        _ => PlatformHead.Unknown,
+    };
+}
+
 // Each head's Program.cs loads exactly one head runtime assembly (via
 // CodeBrixPlatformHostBuilder.Use*), so by the time any UI runs, scanning the loaded
 // assemblies identifies the head without this library referencing any of them.
@@ -1346,6 +1367,9 @@ private static PlatformHead DetectCurrentHead()
 `PolyHavenBrowser_viewer_only/src/libs/PolyHavenBrowser.Rendering/Metal/MetalPlatformSupport.cs`
 
 **Sharp edges.**
+- Compare whole names. The Linux head's assembly name is the beginning of the
+  framebuffer head's, so a prefix test takes the one for the other.
+- X11 and Wayland are one head and cannot be told apart this way.
 - The detection is head-generic, not backend-specific: `MetalPlatformSupport`
   forwards to the same scan rather than duplicating it.
 - It relies on the head's runtime assembly already being loaded, which is true by
@@ -1489,7 +1513,7 @@ the best one and works against the interface only.
 **Code.**
 
 ```csharp
-// From CodeBrix.Samples/PicoScope.Brix/src/PicoScope.Brix.LinuxX11/Program.cs
+// From CodeBrix.Samples/PicoScope.Brix/src/PicoScope.Brix.Linux/Program.cs
 App.InitializeLogging();
 
 //This head decides which scope implementations the application can use.
@@ -1500,8 +1524,7 @@ ScopeDeviceFinder.Register(new SimulatedScopeDataDevice());
 
 var host = CodeBrixPlatformHostBuilder.Create()
     .App(() => new App())
-    .UseLinuxX11()
-    .UseDirectSkiaCanvasMode() //Experimental - should be safe to leave enabled
+    .UseLinux()
     .Build();
 
 host.Run();
@@ -1588,14 +1611,14 @@ not allowed to reference.
 ```xml
 <!-- From CodeBrix.Samples/PicoScope.Brix/src/PicoScope.Brix.Core/PicoScope.Brix.Core.csproj -->
 <!-- The device-agnostic scope contract. The real device (PicoScope.Brix.ScopeData.Ps2000)
-     is referenced by the heads, which register it; this project never sees it. -->
+     is referenced by the desktop heads, which register it; this project never sees it. -->
 <ItemGroup>
   <ProjectReference Include="..\libs\PicoScope.Brix.ScopeData\PicoScope.Brix.ScopeData.csproj" />
 </ItemGroup>
 ```
 
 **Where to look.**
-`PicoScope.Brix/src/PicoScope.Brix.LinuxX11/Program.cs` and the five sibling
+`PicoScope.Brix/src/PicoScope.Brix.Linux/Program.cs` and the sibling desktop
 head projects under `PicoScope.Brix/src/`
 `PicoScope.Brix/src/libs/PicoScope.Brix.ScopeData/ScopeDeviceFinder.cs` and
 `IScopeDataDevice.cs`

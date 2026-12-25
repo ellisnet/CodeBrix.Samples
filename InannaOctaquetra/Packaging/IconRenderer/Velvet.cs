@@ -1,4 +1,4 @@
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 
 /// <summary>
 /// Renders an original royal-purple crushed-velvet texture: a domain-warped fold field lit so the
@@ -69,7 +69,7 @@ internal static class Velvet
         // a quiet vignette so the edges fall into shadow
         using var surface = SKSurface.Create(new SKImageInfo(width, height));
         var canvas = surface.Canvas;
-        canvas.DrawBitmap(bitmap, 0, 0);
+        canvas.DrawBitmap(bitmap, 0, 0, SKSamplingOptions.Default);
         using (var vignette = new SKPaint())
         {
             vignette.Shader = SKShader.CreateRadialGradient(new SKPoint(width / 2f, height / 2f),

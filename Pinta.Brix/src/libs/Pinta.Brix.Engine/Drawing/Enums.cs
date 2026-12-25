@@ -2,7 +2,7 @@
 //
 // Pinta.Brix drawing-layer enums. These mirror the names and semantics of the
 // vector-graphics API the upstream Pinta code drew with, so ported call sites
-// compile unchanged; rendering is implemented on SkiaSharp.
+// compile unchanged; rendering is implemented on CodeBrix.GraphicsCore.
 
 namespace Pinta.Brix.Engine.Drawing;
 

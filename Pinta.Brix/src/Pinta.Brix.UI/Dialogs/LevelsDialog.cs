@@ -34,13 +34,13 @@
 // THE SOFTWARE.
 
 using System;
+using CodeBrix.GraphicsCore.Skia;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Pinta.Brix.Controls;
 using Pinta.Brix.Effects;
 using Pinta.Brix.Engine;
-using SkiaSharp;
 using System.Threading.Tasks;
 using Drawing = Pinta.Brix.Engine.Drawing;
 

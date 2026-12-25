@@ -1,18 +1,18 @@
 using System;
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 
 namespace PolyHavenBrowser.Display;
 
 /// <summary>
 /// Draws the current preview (a lit textured cube, a 3D model, or an HDRI panorama) onto
 /// the hosting page's Skia canvas, and translates pointer/scroll input into camera motion.
-/// The hosting page calls <see cref="Paint"/> from the canvas's <c>PaintSurface</c> handler
+/// The hosting page calls <see cref="Paint"/> from the canvas's <c>PaintScene</c> handler
 /// and the pointer methods from its pointer handlers, all on the UI thread.
 /// </summary>
 public interface IScenePainter : IDisposable
 {
-    /// <summary>Paints the current view into the canvas surface at the given pixel size.</summary>
-    void Paint(SKSurface surface, SKImageInfo info);
+    /// <summary>Paints the current view onto the canvas at the given pixel size.</summary>
+    void Paint(SKCanvas canvas, SKImageInfo info);
 
     /// <summary>Begins a drag at the given canvas position.</summary>
     void PointerDown(double x, double y);

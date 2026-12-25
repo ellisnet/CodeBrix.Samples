@@ -81,23 +81,29 @@ follows the operating system until the user overrides it.
 ## Building, running and testing
 
 There are two solutions, and both open on Linux, macOS and Windows. Open
-`GitHubIssueFinder.slnx` if you only have the .NET 10 SDK; open
-`GitHubIssueFinder.WithAndroid.slnx` to also get the Android head.
+`GitHubIssueFinder.slnx`; `GitHubIssueFinder.WithAndroid.slnx` adds nothing to it while the
+Android projects are disabled.
 
 | Solution | What it holds |
 | --- | --- |
-| `GitHubIssueFinder.slnx` | The shared UI project, the Core project, the four desktop head projects, a `Libraries` solution folder for the two `src/libs` projects and a `Tests` solution folder for their test projects and the PlayTests UI suite |
-| `GitHubIssueFinder.WithAndroid.slnx` | Everything in `GitHubIssueFinder.slnx`, plus the Android head and the `.Android` twins of the Core and Settings projects; it needs the .NET Android workload and the Android SDK |
+| `GitHubIssueFinder.slnx` | The shared UI project, the Core project, the desktop head projects, a `Libraries` solution folder for the two `src/libs` projects and a `Tests` solution folder for their test projects and the PlayTests UI suite |
+| `GitHubIssueFinder.WithAndroid.slnx` | Everything in `GitHubIssueFinder.slnx`, plus the Android head and the `.Android` twins of the Core and Settings projects, all disabled for now; with them enabled it needs the .NET Android workload and the Android SDK |
+
+**The Android projects are disabled for now.** The Android head,
+`GitHubIssueFinder.Core.Android.csproj` and `GitHubIssueFinder.Settings.Android.csproj` still
+build on SkiaSharp-based packages, while the source they share with the desktop projects has
+moved to CodeBrix.GraphicsCore. Their files stay in the repository and their entries in
+`GitHubIssueFinder.WithAndroid.slnx` are commented out, to be brought back when their packages
+move. What this document says about Android describes those projects as they are when enabled.
 
 | Head project | Platform |
 | --- | --- |
-| `src/GitHubIssueFinder.LinuxX11` | Linux, X11 session |
-| `src/GitHubIssueFinder.LinuxWayland` | Linux, Wayland compositor |
+| `src/GitHubIssueFinder.Linux` | Linux, in an X11 or a Wayland session |
 | `src/GitHubIssueFinder.MacOS` | macOS |
-| `src/GitHubIssueFinder.Win32Skia` | Windows, native Win32 window |
-| `src/GitHubIssueFinder.Android` | Android phones, tablets and Android laptops |
+| `src/GitHubIssueFinder.Windows` | Windows |
+| `src/GitHubIssueFinder.Android` | Android phones, tablets and Android laptops (disabled for now) |
 
-The four desktop heads target `net10.0` and all four build on any of the three operating
+The desktop heads target `net10.0` and all of them build on any of the three operating
 systems; each runs only on the platform it is named for. The Android head targets
 `net11.0-android37.1`, builds on any of the three operating systems as well, and runs on
 Android 13 (API level 33) and later. `GitHubIssueFinder.Core` and the Settings library each
@@ -108,17 +114,16 @@ Prerequisites:
 
 - The .NET 10 SDK. It is all that `GitHubIssueFinder.slnx`, the desktop heads and the test
   runs need.
-- For the Android head and `GitHubIssueFinder.WithAndroid.slnx`, the `android` workload
+- For the Android head, once it is enabled again, the `android` workload
   (`dotnet workload install android`) and the Android SDK; to run it, an Android device or
   emulator reachable with `adb`.
-- A session appropriate to the head: an X11 display, a Wayland compositor, macOS,
+- A session appropriate to the head: a Linux desktop session (X11 or Wayland), macOS,
   Windows, or an Android device.
 - Network access to GitHub. Nothing else: there is no account, no token and no
   configuration file to fill in. The application reads public data as an anonymous
   caller.
 
-Build the desktop heads, the libraries and the tests from this application folder (build
-`GitHubIssueFinder.WithAndroid.slnx` instead to include the Android head):
+Build the desktop heads, the libraries and the tests from this application folder:
 
 ```text
 dotnet build GitHubIssueFinder.slnx
@@ -127,13 +132,16 @@ dotnet build GitHubIssueFinder.slnx
 Run one head:
 
 ```text
-dotnet run --project src/GitHubIssueFinder.LinuxX11/GitHubIssueFinder.LinuxX11.csproj
-dotnet run --project src/GitHubIssueFinder.LinuxWayland/GitHubIssueFinder.LinuxWayland.csproj
+dotnet run --project src/GitHubIssueFinder.Linux/GitHubIssueFinder.Linux.csproj
 dotnet run --project src/GitHubIssueFinder.MacOS/GitHubIssueFinder.MacOS.csproj
-dotnet run --project src/GitHubIssueFinder.Win32Skia/GitHubIssueFinder.Win32Skia.csproj
+dotnet run --project src/GitHubIssueFinder.Windows/GitHubIssueFinder.Windows.csproj
 ```
 
-Build the Android head, and install it on a device or emulator. The install target needs
+The Linux head is one program for both kinds of session: it is a Wayland client in a Wayland
+session and an X11 client in an X11 session.
+
+Once the Android projects are enabled again, build the Android head, and install it on a
+device or emulator. The install target needs
 the device's runtime identifier on the command line - `android-arm64` for most phones and
 tablets, `android-x64` for an emulator or an x86-64 Android laptop - and it works per
 project, not on the solution. Add `-p:AdbTarget="-s <serial>"` when more than one device is
@@ -152,13 +160,12 @@ with fast deployment, so install it with the `Install` target rather than copyin
 
 `global.json` in this folder contains nothing but a test-runner selection - it sets the
 runner to `Microsoft.Testing.Platform`. Every test project is a self-executing binary
-built as `Exe`, so a plain `dotnet test` on the solution can report that no tests were
-found. Build the solution and run each library test binary directly instead:
+built as `Exe`. Name the project to run with `--project`; running the built binary
+directly works too:
 
 ```text
-dotnet build GitHubIssueFinder.slnx
-./tests/libs/GitHubIssueFinder.GitHub.Tests/bin/Debug/net10.0/GitHubIssueFinder.GitHub.Tests
-./tests/libs/GitHubIssueFinder.Settings.Tests/bin/Debug/net10.0/GitHubIssueFinder.Settings.Tests
+dotnet test --project tests/libs/GitHubIssueFinder.GitHub.Tests/GitHubIssueFinder.GitHub.Tests.csproj -c Release
+dotnet test --project tests/libs/GitHubIssueFinder.Settings.Tests/GitHubIssueFinder.Settings.Tests.csproj -c Release
 ```
 
 The library tests need nothing but a filesystem: no display, no network. Every HTTP call in them
@@ -205,7 +212,7 @@ excluded, and the "System default" color scheme.
 ```text
 GitHubIssueFinder/
   GitHubIssueFinder.slnx                  Everything but Android; needs only the .NET 10 SDK
-  GitHubIssueFinder.WithAndroid.slnx      The same plus the Android head and the .Android twins
+  GitHubIssueFinder.WithAndroid.slnx      The same plus the Android head and the .Android twins, disabled for now
   global.json                             Selects the Microsoft.Testing.Platform test runner
   THIRD-PARTY-NOTICES.txt                 Attribution record for this application
   src/
@@ -216,11 +223,10 @@ GitHubIssueFinder/
       ViewModels/                         MainViewModel, the group, row, label and picker view models
       GitHubIssueFinder.Core.csproj       The net10.0 build for the desktop heads
       GitHubIssueFinder.Core.Android.csproj  The Android twin: same sources, own obj.android/ and bin.android/
-    GitHubIssueFinder.LinuxX11/           Head: Program.cs plus one runtime package
-    GitHubIssueFinder.LinuxWayland/       Head: Program.cs plus one runtime package
+    GitHubIssueFinder.Linux/              Head: Program.cs plus one runtime package; X11 and Wayland
     GitHubIssueFinder.MacOS/              Head: Program.cs plus one runtime package
-    GitHubIssueFinder.Win32Skia/          Head: Program.cs plus one runtime package
-    GitHubIssueFinder.Android/            Head: the Android application and activity, the manifest, one runtime package
+    GitHubIssueFinder.Windows/            Head: Program.cs plus one runtime package
+    GitHubIssueFinder.Android/            Head (disabled for now): the Android application and activity, the manifest, one runtime package
     libs/
       GitHubIssueFinder.GitHub/           The whole GitHub conversation; no UI types at all
         Models/                           The public shapes: request, item, label, page, progress, snapshot
@@ -269,7 +275,7 @@ activity classes; `App.xaml`, `MainPage.xaml` and every view model run unchanged
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
 | CodeBrix.Platform | The framework itself: `Application`, `Window`, `Frame`, `Page`, the controls the page is built from, and the Simple MVVM toolkit (`SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`) | `src/GitHubIssueFinder.Core/GitHubIssueFinder.Core.csproj` |
-| CodeBrix.Platform runtime for each head | The per-platform runtime; exactly one package per head project | the four `src/GitHubIssueFinder.<Head>/*.csproj` |
+| CodeBrix.Platform runtime for each head | The per-platform runtime; exactly one package per head project | the `src/GitHubIssueFinder.<Head>/*.csproj` files |
 | CodeBrix.Platform Roboto font package | Supplies Roboto as the default text font, with the Noto Sans faces as fallbacks | `src/GitHubIssueFinder.UI/App.xaml.cs` |
 | CodeBrix.Platform.FlexPanel add-in | The header bar that wraps its scheme picker under the identity block on a narrow window, the search row that wraps the same way, and the label pills that flow after a row title | `src/GitHubIssueFinder.UI/Views/MainPage.xaml` |
 | CodeBrix.Platform.AppSettings add-in | The whole settings store - typed get and set, startup auto-backup and pruning, corruption recovery - wrapped by this application's own facade | `src/libs/GitHubIssueFinder.Settings/SettingsService.cs` |

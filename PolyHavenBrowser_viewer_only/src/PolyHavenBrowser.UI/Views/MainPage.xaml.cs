@@ -20,7 +20,7 @@ public sealed partial class MainPage : Page
             }
 
             //Give the view model's SimpleDialog helpers a XamlRoot to attach dialogs to
-            //(e.g. the "Vulkan rendering is not available on this platform." alert).
+            //(e.g. the "... rendering is not available on this platform." alert).
             (DataContext as IXamlRootGetter)?.SetXamlRootGetter(() => XamlRoot);
         };
 
@@ -32,7 +32,7 @@ public sealed partial class MainPage : Page
 
         #region | Wire the display canvas to the view model |
 
-        DisplayCanvas.PaintSurface += (_, e) => ViewModel?.PaintCanvas(e.Surface, e.Info);
+        DisplayCanvas.PaintScene += (canvas, info) => ViewModel?.PaintCanvas(canvas, info);
 
         DisplayCanvas.PointerPressed += (_, e) =>
         {
@@ -80,15 +80,10 @@ public sealed partial class MainPage : Page
     }
 
     // Maps a pointer position (in view/DIP units) to the canvas's pixel space, so pointer
-    // input stays aligned with the rendered pixels at any DPI and after any window resize -
-    // the coordinate robustness the PainDiagram sample demonstrates.
+    // input stays aligned with the rendered pixels at any DPI.
     private (double X, double Y) ToCanvasPixels(Point position)
     {
-        var canvasSize = DisplayCanvas.CanvasSize;
-        var scaleX = DisplayCanvas.ActualWidth > 0 && canvasSize.Width > 0
-            ? canvasSize.Width / DisplayCanvas.ActualWidth : 1.0;
-        var scaleY = DisplayCanvas.ActualHeight > 0 && canvasSize.Height > 0
-            ? canvasSize.Height / DisplayCanvas.ActualHeight : 1.0;
-        return (position.X * scaleX, position.Y * scaleY);
+        var scale = DisplayCanvas.PixelScale;
+        return (position.X * scale, position.Y * scale);
     }
 }

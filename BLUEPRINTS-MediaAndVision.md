@@ -301,7 +301,10 @@ private void SetPlayerSource(IMediaPlaybackSource source)
         (previous as IDisposable)?.Dispose();
     }
 }
-// ...
+```
+
+```csharp
+// From CodeBrix.Samples/MediaPlayerDemo/src/MediaPlayerDemo.Core/ViewModels/MainViewModel.cs
 public IMediaPlaybackSource PlayerSource
 {
     get;
@@ -312,6 +315,7 @@ public IMediaPlaybackSource PlayerSource
 ```xml
 <!-- From CodeBrix.Samples/MediaPlayerDemo/src/MediaPlayerDemo.UI/Views/MainPage.xaml -->
 <MediaPlayerElement Grid.Row="1" Margin="0,10,0,10"
+                    a:AutomationProperties.AutomationId="Player"
                     AutoPlay="True"
                     AreTransportControlsEnabled="True"
                     Source="{d:Binding PlayerSource, Mode=OneWay}"
@@ -413,9 +417,10 @@ private async Task OpenAudioAsync(AssetEntry entry)
     SetViewerMode(ViewerMode.Audio,
         LoadAudioSource == null ? "audio playback is not available on this head" : string.Empty);
 }
+```
 
-// ...
-
+```csharp
+// From CodeBrix.Samples/KenneyAssetBrowser/src/KenneyAssetBrowser.Core/ViewModels/MainViewModel.cs
 /// <summary>Whether a clip is loaded in the player (the transport buttons gate on this).</summary>
 [AffectsCommands(nameof(PlayAudioCommand), nameof(PauseAudioCommand),
     nameof(StopAudioCommand), nameof(ToggleAudioLoopCommand))]
@@ -1436,7 +1441,7 @@ internal sealed class MediaCache : IDisposable
 
     /// <summary>
     /// Fetches a URL to a local file, once per run. Failures (including
-    /// too-large content) return an unsuccessful result with a reason -
+    /// too-large content) return an unsuccessful result with a reason —
     /// they never throw, so a bad download can never fail the document.
     /// </summary>
     public async Task<CachedMedia> FetchAsync(
@@ -2488,7 +2493,8 @@ private void SwitchCamera(CameraOption camera)
 
 ```xml
 <!-- From CodeBrix.Samples/WebcamViewer/src/WebcamViewer.UI/Views/MainPage.xaml -->
-<ComboBox MinWidth="280" VerticalAlignment="Center"
+<ComboBox a:AutomationProperties.AutomationId="CameraList" a:AutomationProperties.Name="Camera"
+          MinWidth="280" VerticalAlignment="Center"
           ItemsSource="{d:Binding Cameras}"
           SelectedItem="{d:Binding SelectedCamera, Mode=TwoWay}" />
 ```
@@ -2528,7 +2534,7 @@ BGRA bytes plus its dimensions, and you want a file on disk without an
 intermediate bitmap, a Skia surface or a format registry in between. The
 registry-shaped use of the same library, with per-format factory methods behind
 an import and export interface, is
-[Add codec coverage beyond SkiaSharp with the CodeBrix Imaging library](BLUEPRINTS-DocumentsAndData.md#add-codec-coverage-beyond-skiasharp-with-the-codebrix-imaging-library);
+[Add codec coverage beyond Skia with the CodeBrix Imaging library](BLUEPRINTS-DocumentsAndData.md#add-codec-coverage-beyond-skia-with-the-codebrix-imaging-library);
 this is the one-call version, and the thing it teaches is buffer ownership.
 
 **The MVVM shape.** The command asks the session for the still on the UI thread,
@@ -2790,10 +2796,11 @@ public interface IWebcamCaptureService : IWebcamFrameSource, IDisposable
 
 ```csharp
 // From CodeBrix.Samples/PalmVisualizer/src/libs/PalmVisualizer.Camera/CameraCanvas.cs
-public void Render(SKSurface surface, SKImageInfo info, IWebcamFrameSource frameSource, bool mirror)
+public void Render(SKCanvas canvas, Size area, IWebcamFrameSource frameSource, bool mirror)
 {
-    SKCanvas canvas = surface.Canvas;
-    canvas.Clear(SKColors.Black);
+    float areaWidth = (float)area.Width;
+    float areaHeight = (float)area.Height;
+    canvas.DrawRect(0, 0, areaWidth, areaHeight, _background);
 
     if (frameSource == null
         || !frameSource.TryCopyLatestFrame(ref _frameBuffer, out int width, out int height)
@@ -2844,8 +2851,8 @@ _frameSource = DataContext as IWebcamFrameSource;
 
 // ...
 
-PreviewCanvas.PaintSurface += (_, e) =>
-    _previewRenderer.Render(e.Surface, e.Info, _frameSource, mirror: true);
+PreviewCanvas.Paint = (canvas, area) =>
+    _previewRenderer.Render(canvas, area, _frameSource, mirror: true);
 ```
 
 **Where to look.**
@@ -2867,7 +2874,7 @@ front of it, which is the smaller answer when only the service ever holds a fram
   should reach, and an explicit implementation says so in the code rather than in
   a comment.
 - Returning false rather than throwing when there is no session and no frame yet
-  is what lets the paint handler be one branch: clear to black and leave.
+  is what lets the paint handler be one branch: paint the area black and leave.
 - Deriving the capture service's interface from the frame source is what makes
   both ends interchangeable; a page that has the service needs no view model in
   its render path at all.

@@ -15,7 +15,7 @@ public static class ExrDecoder
         ArgumentNullException.ThrowIfNull(data);
 
         var result = Exr.LoadEXRFromMemory(data, out var rgba, out var width, out var height);
-        if (result != ResultCode.Success)
+        if (result != ExrResult.Success)
         {
             throw new InvalidDataException($"Failed to decode OpenEXR data: {result}.");
         }
@@ -30,7 +30,7 @@ public static class ExrDecoder
         ArgumentNullException.ThrowIfNull(stream);
 
         var result = Exr.LoadEXRFromStream(stream, out var rgba, out var width, out var height);
-        if (result != ResultCode.Success)
+        if (result != ExrResult.Success)
         {
             throw new InvalidDataException($"Failed to decode OpenEXR data: {result}.");
         }

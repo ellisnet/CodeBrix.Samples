@@ -411,15 +411,15 @@ public sealed partial class MainPage
 
     private static ImageSurface LoadImageSurface(string path)
     {
-        using SkiaSharp.SKBitmap decoded = SkiaSharp.SKBitmap.Decode(path);
+        using CodeBrix.GraphicsCore.Skia.SKBitmap decoded = CodeBrix.GraphicsCore.Skia.SKBitmap.Decode(path);
 
         if (decoded is null) { return null; }
 
         ImageSurface surface = new(Format.Argb32, decoded.Width, decoded.Height);
 
-        using (SkiaSharp.SKCanvas canvas = new(surface.Bitmap))
+        using (CodeBrix.GraphicsCore.Skia.SKCanvas canvas = new(surface.Bitmap))
         {
-            canvas.DrawBitmap(decoded, 0, 0, SkiaSharp.SKSamplingOptions.Default, null);
+            canvas.DrawBitmap(decoded, 0, 0, CodeBrix.GraphicsCore.Skia.SKSamplingOptions.Default, null);
             canvas.Flush();
         }
 

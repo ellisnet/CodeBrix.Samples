@@ -8,9 +8,9 @@ namespace PolyHavenBrowser.Rendering.Tests;
 /// <summary>
 /// Exercises <see cref="WebGpuSceneRenderer"/> against a real WebGPU device. Skips when no WebGPU
 /// device can be created (no GPU driver for Direct3D 12, Vulkan or Metal). Mirrors
-/// <see cref="VulkanSceneRendererTests"/>, <see cref="MetalSceneRendererTests"/> and
-/// <see cref="GlModelSceneRendererTests"/> so all four backends prove the same behaviors, plus a
-/// check of the top-down readback orientation the WebGPU engine reports.
+/// <c>VulkanSceneRendererTests</c>, <c>MetalSceneRendererTests</c> and
+/// <c>GlModelSceneRendererTests</c> (disabled for now, with their renderers) so every backend proves
+/// the same behaviors, plus a check of the top-down readback orientation the WebGPU engine reports.
 /// </summary>
 [Trait("Category", "RequiresWebGpu")]
 public class WebGpuSceneRendererTests
@@ -76,7 +76,7 @@ public class WebGpuSceneRendererTests
     [Fact]
     public void full_pipeline_from_glb_to_pixels()
     {
-        //Arrange - end to end: CodeBrix.Graphics3D.Gltf2-built .glb → loader → Metal renderer → pixels
+        //Arrange - end to end: CodeBrix.Graphics3D.Gltf2-built .glb → loader → WebGPU renderer → pixels
         RequireWebGpu();
         const int size = 64;
         var model = new GltfModelLoader().Load(new MemoryStream(TestAssets.BuildTriangleGlb()));

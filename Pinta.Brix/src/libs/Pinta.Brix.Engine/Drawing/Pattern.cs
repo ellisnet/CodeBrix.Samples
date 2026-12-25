@@ -2,11 +2,11 @@
 //
 // Pinta.Brix drawing-layer paint sources (surface patterns and gradients),
 // mirroring the pattern API the upstream Pinta code used; realized as
-// SkiaSharp shaders at draw time.
+// Skia shaders at draw time.
 
 using System;
 using System.Collections.Generic;
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 
 namespace Pinta.Brix.Engine.Drawing;
 
@@ -60,7 +60,7 @@ public sealed class SurfacePattern : Pattern
 		Extend.Reflect => SKShaderTileMode.Mirror,
 		Extend.Pad => SKShaderTileMode.Clamp,
 		// The original API's Extend.None samples transparent outside the
-		// surface; Decal is the SkiaSharp equivalent.
+		// surface; Decal is the Skia equivalent.
 		_ => SKShaderTileMode.Decal,
 	};
 

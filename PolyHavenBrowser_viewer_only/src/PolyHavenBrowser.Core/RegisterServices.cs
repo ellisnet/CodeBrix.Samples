@@ -25,9 +25,9 @@ public static class RegisterServices
 
         services.AddSingleton<SampleAssetService>();
 
-        //The 3D rendering backends. The selector owns the list of engines (WebGPU, OpenGL, Vulkan, Metal),
-        //knows which are supported on the running platform, and creates them on demand for
-        //the view model's rendering-engine dropdown.
+        //The 3D rendering backends. The selector owns the list of engines (WebGPU for now), knows
+        //which are supported on the running platform, and creates them on demand for the view
+        //model's rendering-engine dropdown.
         services.AddSingleton<IModelRenderEngineSelector, ModelRenderEngineSelector>();
 
         return services;

@@ -12,9 +12,11 @@ dialog, confirms a replace if the file already exists, and then offers to clear 
 for the next diagram.
 
 It is the reference application for the CodeBrix.Imaging.Drawing library, and the clearest
-example in this repository of one view model file driving nine heads: the six
+example in this repository of one view model file driving many heads: the
 CodeBrix.Platform Skia desktop heads and the Android head, plus native WinUI 3 and WPF
-heads that reuse the same view model source without the CodeBrix.Platform UI stack.
+heads that reuse the same view model source without the CodeBrix.Platform UI stack. The
+Android, WinUI 3 and WPF heads are switched off in the solutions for now; see
+[Building, running and testing](#building-running-and-testing).
 
 ## What this sample shows a CodeBrix.Platform developer
 
@@ -38,15 +40,14 @@ heads that reuse the same view model source without the CodeBrix.Platform UI sta
 - Disposing the commands, the bridge delegates and the library object the view model owns: [Dispose a view model its commands and its bridge delegates](../BLUEPRINTS-MVVM.md#dispose-a-view-model-its-commands-and-its-bridge-delegates).
 - Handing the view model a lazy getter for the XAML root so its dialogs have somewhere to show: [Give the view model a XamlRoot so its dialogs can show](../BLUEPRINTS-PlatformServices.md#give-the-view-model-a-xamlroot-so-its-dialogs-can-show).
 - Declaring the shared Skia page and binding it with the platform's `Binding` markup extension: [Declare a Skia page and bind with the platform Binding markup extension](../BLUEPRINTS-ViewsAndControls.md#declare-a-skia-page-and-bind-with-the-platform-binding-markup-extension).
-- Keeping one `App.xaml` and one page for all six Skia heads and the Android head in a shared project: [Share App xaml and the views across heads with a shared project](../BLUEPRINTS-ProjectLayoutAndPackaging.md#share-app-xaml-and-the-views-across-heads-with-a-shared-project).
+- Keeping one `App.xaml` and one page for all the Skia desktop heads and the Android head in a shared project: [Share App xaml and the views across heads with a shared project](../BLUEPRINTS-ProjectLayoutAndPackaging.md#share-app-xaml-and-the-views-across-heads-with-a-shared-project).
 - Giving the Core library the application's root namespace so linked source and XAML agree: [Set the Core library root namespace to the application namespace](../BLUEPRINTS-ProjectLayoutAndPackaging.md#set-the-core-library-root-namespace-to-the-application-namespace).
 - Starting a head from a `Program.Main()` that differs from its siblings only by the backend call: [Start each head from a Program Main and pick the platform backend](../BLUEPRINTS-AppStructureAndStartup.md#start-each-head-from-a-program-main-and-pick-the-platform-backend).
 - Doing the whole application bootstrap in the `App` constructor, including `SetIsDesignMode(false)`: [Bootstrap the application in the App constructor](../BLUEPRINTS-AppStructureAndStartup.md#bootstrap-the-application-in-the-app-constructor).
 - Supplying a generic host builder to `SimpleServiceResolver` from a tiny linked helper: [Supply a generic host builder to SimpleServiceResolver](../BLUEPRINTS-AppStructureAndStartup.md#supply-a-generic-host-builder-to-simpleserviceresolver).
 - Making a bundled font the default for all text on the Skia heads: [Set a bundled font as the default text font and register script fallbacks](../BLUEPRINTS-AppStructureAndStartup.md#set-a-bundled-font-as-the-default-text-font-and-register-script-fallbacks).
 - Wiring console logging that exists only in Debug builds: [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds).
-- Switching the WinWpfSkia head to the software render surface to avoid composition artifacts: [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
-- Letting the Windows-targeting heads compile inside the cross-platform solution on a Linux or macOS build host: [Let a Windows-targeting head build inside a cross-platform solution](../BLUEPRINTS-ProjectLayoutAndPackaging.md#let-a-windows-targeting-head-build-inside-a-cross-platform-solution).
+- Letting the native WPF head, which targets Windows, compile on a Linux or macOS build host: [Let a Windows-targeting head build inside a cross-platform solution](../BLUEPRINTS-ProjectLayoutAndPackaging.md#let-a-windows-targeting-head-build-inside-a-cross-platform-solution).
 - Restricting the Windows solution's platforms to the ones a WinUI 3 head declares: [Restrict the solution platforms to what a WinUI head declares](../BLUEPRINTS-ProjectLayoutAndPackaging.md#restrict-the-solution-platforms-to-what-a-winui-head-declares).
 - Shipping a second solution for the heads that cannot build everywhere: [Ship a separate solution where some heads cannot build everywhere](../BLUEPRINTS-ProjectLayoutAndPackaging.md#ship-a-separate-solution-where-some-heads-cannot-build-everywhere).
 
@@ -56,12 +57,17 @@ heads that reuse the same view model source without the CodeBrix.Platform UI sta
 
 | Solution | Open it on | Contains |
 | --- | --- | --- |
-| `PainDiagram.slnx` | Linux, macOS, Windows | `PainDiagram.UI`, `PainDiagram.Core`, the six CodeBrix.Platform Skia heads and `PainDiagram.PlayTests` |
-| `PainDiagram.WithAndroid.slnx` | Linux, macOS, Windows | Everything in the cross-platform solution, plus the Android head and `PainDiagram.Core.Android` |
-| `PainDiagram.Windows.slnx` | Windows | Everything in the cross-platform solution, plus the Android head, `PainDiagram.Core.Android` and the native `PainDiagram.WinUI` and `PainDiagram.Wpf` heads |
+| `PainDiagram.slnx` | Linux, macOS, Windows | `PainDiagram.UI`, `PainDiagram.Core`, the CodeBrix.Platform Skia desktop heads and `PainDiagram.PlayTests` |
+| `PainDiagram.WithAndroid.slnx` | Linux, macOS, Windows | Everything in the cross-platform solution, plus the Android head and `PainDiagram.Core.Android` (both disabled for now) |
+| `PainDiagram.Windows.slnx` | Windows | Everything in the cross-platform solution, plus the Android head, `PainDiagram.Core.Android` and the native `PainDiagram.WinUI` and `PainDiagram.Wpf` heads (all disabled for now) |
 
-Open `PainDiagram.slnx` if you only have the .NET 10 SDK; open
-`PainDiagram.WithAndroid.slnx` to also get the Android head. Each file carries a comment
+**The Android, WinUI 3 and WPF projects are disabled for now.** They still build on
+SkiaSharp-based packages, while the source they share with the CodeBrix.Platform desktop
+projects has moved to CodeBrix.GraphicsCore. Their files stay in the repository and their
+entries in the solutions above are commented out, to be brought back when their packages
+move. What this document says about them describes those projects as they are when enabled.
+
+Until then `PainDiagram.slnx` is the one to open. Each file carries a comment
 at the top saying which is which. `CodeBrixPlatform/PainDiagram.Core/` holds both
 `PainDiagram.Core.csproj` and its Android twin `PainDiagram.Core.Android.csproj`, so a bare
 `dotnet build` in that folder is ambiguous: build a solution, or name the project file.
@@ -78,14 +84,12 @@ CodeBrix.Platform Skia heads, all under `CodeBrixPlatform/`:
 
 | Project | Platform | Host builder call |
 | --- | --- | --- |
-| `PainDiagram.Win32Skia` | Windows, Win32 window | `UseWindowsWin32()` |
-| `PainDiagram.WinWpfSkia` | Windows, Skia hosted in a WPF application context | `UseWindowsWpf()` |
-| `PainDiagram.LinuxX11` | Linux desktop, X11 | `UseLinuxX11()` |
-| `PainDiagram.LinuxWayland` | Linux desktop, native Wayland | `UseLinuxWayland()` |
+| `PainDiagram.Windows` | Windows | `UseWindows()` |
+| `PainDiagram.Linux` | Linux desktop, in an X11 or a Wayland session | `UseLinux()` |
 | `PainDiagram.LinuxFrameBuffer` | Linux framebuffer, for embedded and kiosk devices with no desktop | `UseLinuxFrameBuffer()` |
 | `PainDiagram.MacOS` | macOS | `UseMacOS()` |
 
-The Android head, also under `CodeBrixPlatform/`:
+The Android head (disabled for now), also under `CodeBrixPlatform/`:
 
 | Project | Platform | Entry point |
 | --- | --- | --- |
@@ -95,7 +99,7 @@ It targets `net11.0-android37.1` and builds on Linux, macOS and Windows. It impo
 `PainDiagram.UI` shared project as the Skia heads and references `PainDiagram.Core.Android`,
 the `net11.0-android37.1` twin of the `net10.0` `PainDiagram.Core` they reference.
 
-Native, non-Skia heads at the application root:
+Native, non-Skia heads at the application root (disabled for now):
 
 | Project | UI stack |
 | --- | --- |
@@ -104,37 +108,35 @@ Native, non-Skia heads at the application root:
 
 ### Prerequisites
 
-- The .NET 10 SDK. Every Skia head targets `net10.0`, except `PainDiagram.WinWpfSkia`
-  which targets `net10.0-windows`; both native heads target a Windows platform TFM. The
-  cross-platform solution and the test run need nothing more.
-- For the Android head, which `PainDiagram.WithAndroid.slnx` and `PainDiagram.Windows.slnx`
-  include, the `android` workload (`dotnet workload install android`) and the Android SDK;
+- The .NET 10 SDK. Every Skia desktop head targets `net10.0`; both native heads target a
+  Windows platform TFM. The cross-platform solution and the test run need nothing more.
+- For the Android head, once it is enabled again, the `android` workload (`dotnet workload install android`) and the Android SDK;
   to run it, an Android device or emulator reachable with `adb`.
 - No accounts, tokens, network access, downloaded data or special hardware. The one asset
   the application needs, `Shared/Assets/body_map_master.png`, is in this folder and is
   embedded into every head assembly at build time.
-- The Linux desktop heads need the windowing stack their backend expects (X11 for
-  `PainDiagram.LinuxX11`, a Wayland compositor for `PainDiagram.LinuxWayland`); the
+- The Linux head needs a desktop session. It is one program for both kinds: a Wayland
+  client in a Wayland session and an X11 client in an X11 session. The
   framebuffer head needs access to the Linux framebuffer device.
-- `PainDiagram.WinWpfSkia` and `PainDiagram.Wpf` both set `EnableWindowsTargeting`, so
-  they compile on Linux and macOS build hosts inside the cross-platform solution. They
-  only run on Windows.
+- The Skia desktop heads all build on Linux, macOS and Windows; each runs only on the
+  platform it is named for. `PainDiagram.Wpf` sets `EnableWindowsTargeting`, so it
+  compiles on Linux and macOS build hosts too, and only runs on Windows.
 
 ### Running a head
 
 From the repository root:
 
 ```text
-dotnet run --project PainDiagram/CodeBrixPlatform/PainDiagram.LinuxX11/PainDiagram.LinuxX11.csproj
+dotnet run --project PainDiagram/CodeBrixPlatform/PainDiagram.Linux/PainDiagram.Linux.csproj
 ```
 
-Swap the project path for any of the other five Skia heads. The two native heads must be
-built and run on Windows from `PainDiagram.Windows.slnx` with an explicit platform, since
+Swap the project path for any of the other Skia desktop heads. The two native heads, once
+they are enabled again, must be built and run on Windows from `PainDiagram.Windows.slnx` with an explicit platform, since
 they have no Any CPU configuration. The WinUI head ships two launch profiles,
 `PainDiagram.WinUI (Package)` for the MSIX build and `PainDiagram.WinUI (Unpackaged)`.
 
-Build the Android head, and install it on a device or emulator. The install target needs
-the device's runtime identifier on the command line - `android-arm64` for most phones and
+Once the Android projects are enabled again, build the Android head, and install it on a
+device or emulator. The install target needs the device's runtime identifier on the command line - `android-arm64` for most phones and
 tablets, `android-x64` for an emulator or an x86-64 Android laptop - and it works per
 project, not on the solution. Add `-p:AdbTarget="-s <serial>"` when more than one device is
 attached. From this folder:
@@ -169,15 +171,15 @@ The drawing logic itself lives in the CodeBrix.Imaging.Drawing library and is te
 
 ```text
 PainDiagram/
-  PainDiagram.slnx                        Cross-platform solution: shared UI and Core, the six Skia heads and the PlayTests
-  PainDiagram.WithAndroid.slnx            The above plus the Android head and PainDiagram.Core.Android; needs the android workload
-  PainDiagram.Windows.slnx                Windows solution: the WithAndroid set plus the WinUI 3 and WPF heads
+  PainDiagram.slnx                        Cross-platform solution: shared UI and Core, the Skia desktop heads and the PlayTests
+  PainDiagram.WithAndroid.slnx            The above plus the Android head and PainDiagram.Core.Android, disabled for now
+  PainDiagram.Windows.slnx                Windows solution: the WithAndroid set plus the WinUI 3 and WPF heads, disabled for now
   global.json                             Selects the Microsoft.Testing.Platform test runner
   THIRD-PARTY-NOTICES.txt                 Provenance of the bundled body-map image
   Shared/                                 Source that is file-linked into every head assembly
     ViewModels/MainViewModel.cs           The whole application: state, commands, drawing session, bridge interfaces
     Drawing/DrawingCanvas.cs              One canvas type name that resolves per head by conditional compilation
-    Drawing/DrawingCanvasBinder.cs        Wires a canvas's paint and pointer events to the drawing session, per UI stack
+    Drawing/DrawingCanvasBinder.cs        Connects a canvas's painting and pointer events to the drawing session, per UI stack
     Helpers/HostHelper.cs                 IHostBuilderProvider wrapper handed to SimpleServiceResolver
     Helpers/FileDialogHelper.cs           Cleanup for the placeholder file the WinRT save picker leaves behind
     Assets/body_map_master.png            The body-map background image
@@ -186,19 +188,17 @@ PainDiagram/
     PainDiagram.Core/                     Library: links the Shared source, embeds the body map, carries the shared packages
       PainDiagram.Core.csproj             net10.0 build, CodeBrix.Platform packages, for the Skia heads and the PlayTests
       PainDiagram.Core.Android.csproj     net11.0-android37.1 twin, CodeBrix.Android packages, for the Android head; obj.android/, bin.android/
-    PainDiagram.Win32Skia/                Head: Program.cs plus one runtime package
-    PainDiagram.WinWpfSkia/               Head: Program.cs plus one runtime package, net10.0-windows
-    PainDiagram.LinuxX11/                 Head: Program.cs plus one runtime package
-    PainDiagram.LinuxWayland/             Head: Program.cs plus one runtime package
+    PainDiagram.Windows/                  Head: Program.cs plus one runtime package
+    PainDiagram.Linux/                    Head: Program.cs plus one runtime package; X11 and Wayland
     PainDiagram.LinuxFrameBuffer/         Head: Program.cs plus one runtime package
     PainDiagram.MacOS/                    Head: Program.cs plus one runtime package
-    PainDiagram.Android/                  Head: the Android application and activity, the manifest, one runtime package
+    PainDiagram.Android/                  Head (disabled for now): the Android application and activity, the manifest, one runtime package
     tests/PainDiagram.PlayTests/          PlayTest UI suite for the CodeBrix.Platform page
-  PainDiagram.WinUI/                      Native WinUI 3 head: own App and MainPage, Win32SaveFileDialog, MSIX assets and manifests
-  PainDiagram.Wpf/                        Native WPF head: own App and MainWindow, WPF SaveFileDialog
+  PainDiagram.WinUI/                      Native WinUI 3 head (disabled for now): own App and MainPage, Win32SaveFileDialog, MSIX assets and manifests
+  PainDiagram.Wpf/                        Native WPF head (disabled for now): own App and MainWindow, WPF SaveFileDialog
 ```
 
-Nothing depends on a head. Each of the six Skia heads has a `ProjectReference` to
+Nothing depends on a head. Each of the Skia desktop heads has a `ProjectReference` to
 `PainDiagram.Core`, the Android head has one to `PainDiagram.Core.Android`, and every one of
 them has an `Import` of `PainDiagram.UI/PainDiagram.UI.projitems`, so the
 shared XAML is compiled into the head assembly while the view model and the canvas type
@@ -220,8 +220,8 @@ PlayTests; `PainDiagram.Core.Android.csproj` targets `net11.0-android37.1`, refe
 CodeBrix.Android counterparts and serves the Android head. The twin compiles the same linked
 source and embeds the same image, keeps the same assembly name and root namespace, and
 uses its own `obj.android/` and `bin.android/` folders so the two builds never share
-output. `HAS_CODEBRIXPLATFORM` is defined by both, so the canvas is an `SKXamlCanvas` on
-Android too; `HAS_CODEBRIX` and `HAS_CODEBRIX_WINUI` are defined by
+output. `HAS_CODEBRIXPLATFORM` is defined by both, so the canvas source takes the same
+branch on Android; `HAS_CODEBRIX` and `HAS_CODEBRIX_WINUI` are defined by
 `PainDiagram.Core.csproj` and, for the twin, by the CodeBrix.Android package.
 The Android head adds no code of its own beyond its application and
 activity classes; `App.xaml`, `MainPage.xaml` and the view model run unchanged.
@@ -230,11 +230,12 @@ activity classes; `App.xaml`, `MainPage.xaml` and the view model run unchanged.
 
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
-| CodeBrix.Imaging.Drawing | The subject of the sample. The view model creates a `DrawingSession`, adds three named color layers to it, hands it the body map as a `byte[]` background, and calls `ExportPng()` for the saved image; the shared canvas binder calls `Render()` in the paint handler and forwards pointer events to the session | `Shared/ViewModels/MainViewModel.cs` and `Shared/Drawing/DrawingCanvasBinder.cs`; referenced by `PainDiagram.Core`, `PainDiagram.WinUI` and `PainDiagram.Wpf` |
+| CodeBrix.Imaging.Drawing | The subject of the sample. The view model creates a `DrawingSession`, adds three named color layers to it, hands it the body map as a `byte[]` background, and calls `ExportPng()` for the saved image; the shared canvas calls `Render()` when it is painted, and its binder forwards pointer events to the session. `PainDiagram.Core` uses the library's CodeBrix.GraphicsCore flavor, the native heads its SkiaSharp one | `Shared/ViewModels/MainViewModel.cs`, `Shared/Drawing/DrawingCanvas.cs` and `Shared/Drawing/DrawingCanvasBinder.cs`; referenced by `PainDiagram.Core`, `PainDiagram.WinUI` and `PainDiagram.Wpf` |
 | CodeBrix.Platform | The XAML framework and the Simple MVVM toolkit: `SimpleViewModel`, `SimpleCommand`, `[AffectsCommands]`, `SimpleServiceResolver`, `IHostBuilderProvider`, `IXamlRootGetter`, the `ConfirmDialog()` and `ShowError()` helpers, and `CodeBrixPlatformHostBuilder` | `CodeBrixPlatform/PainDiagram.Core`, `CodeBrixPlatform/PainDiagram.UI`, every head `Program.cs`; the Simple toolkit is used by the two native heads as well |
-| CodeBrix.Platform SkiaSharp views | Supplies `SKXamlCanvas`, the Skia surface hosted in CodeBrix.Platform XAML, which `DrawingCanvas` derives from on the Skia heads | `Shared/Drawing/DrawingCanvas.cs`, `CodeBrixPlatform/PainDiagram.Core/PainDiagram.Core.csproj` |
+| CodeBrix.Platform `SKCanvasElement` | The Skia surface hosted in CodeBrix.Platform XAML, which `DrawingCanvas` derives from on the Skia heads. It is part of the CodeBrix.Platform package | `Shared/Drawing/DrawingCanvas.cs` |
+| CodeBrix.GraphicsCore | The Skia that `SKCanvasElement` and the drawing library draw with (`SKCanvas`, `SKSize`, `SKPoint`); the PlayTests decode their screenshots with it. It arrives with CodeBrix.Platform, and no project here names it | `Shared/Drawing/DrawingCanvas.cs`, `CodeBrixPlatform/tests/PainDiagram.PlayTests/` |
 | CodeBrix.Platform Open Sans font | The bundled UI font, set both as the page `FontFamily` resource and as the platform default text font | `CodeBrixPlatform/PainDiagram.UI/App.xaml`, `CodeBrixPlatform/PainDiagram.UI/App.xaml.cs` |
-| CodeBrix.Platform Skia runtime for each head | One backend package per head (Win32, WPF-hosted, X11, Wayland, framebuffer, macOS). Nothing else is added at head level | each head csproj under `CodeBrixPlatform/PainDiagram.*/` |
+| CodeBrix.Platform Skia runtime for each head | One backend package per head (Linux, Windows, macOS, framebuffer). Nothing else is added at head level | each head csproj under `CodeBrixPlatform/PainDiagram.*/` |
 | CodeBrix.Platform WinUI support | Lets the native WinUI 3 head use the Simple MVVM toolkit and the shared view model | `PainDiagram.WinUI/PainDiagram.WinUI.csproj` |
 | CodeBrix.Platform WPF support | The same for the native WPF head | `PainDiagram.Wpf/PainDiagram.Wpf.csproj` |
 | CodeBrix.Android | The Android implementation of the same framework, with the Android form of the SkiaSharp views add-in; the Android head and `PainDiagram.Core.Android` reference these instead of the CodeBrix.Platform packages | `CodeBrixPlatform/PainDiagram.Android/PainDiagram.Android.csproj`, `CodeBrixPlatform/PainDiagram.Core/PainDiagram.Core.Android.csproj` |
@@ -255,17 +256,17 @@ the package ships under is part of its identifier.
 
 ## Worth studying in this application
 
-### One view model file, nine heads
+### One view model file, many heads
 
 `Shared/ViewModels/MainViewModel.cs` holds every piece of state, every command and the
-drawing session. It is not shipped as a library: `PainDiagram.Core` links it for the six
-Skia heads and its Android twin for the Android head, and `PainDiagram.WinUI` and `PainDiagram.Wpf` link the same file directly, so
-the identical source is compiled into three different assemblies. Everything a head can do
+drawing session. It is not shipped as a library: `PainDiagram.Core` links it for the
+Skia desktop heads and its Android twin for the Android head, and `PainDiagram.WinUI` and `PainDiagram.Wpf` link the same file directly, so
+the identical source is compiled into an assembly per UI stack. Everything a head can do
 that the view model cannot is expressed as a small interface the view model implements -
 `IFileSaveBridge` and `ICanvasInvalidator`, both declared in the same file - and each
 head's page assigns the delegate in one place. The only conditional compilation inside the
 view model is a single `[Bindable]` attribute guarded by `HAS_CODEBRIX`, a symbol
-`PainDiagram.Core` and the six Skia heads define (on Android the CodeBrix.Android package
+`PainDiagram.Core` and the Skia desktop heads define (on Android the CodeBrix.Android package
 defines it) and the native heads do not.
 
 Read `Shared/ViewModels/MainViewModel.cs` first, then the `<Compile Include>` block in
@@ -306,11 +307,12 @@ All of that wiring lives in one linked file,
 `DrawCanvas.BindToSession(() => ViewModel?.Session);` after `InitializeComponent()`. The
 binder is an extension method on `DrawingCanvas` that takes a getter rather than a session,
 so the canvas can be wired before the page's `DataContext` has arrived and keeps working
-after the view model is disposed. Its two branches are chosen by the same
-`#if (HAS_CODEBRIXPLATFORM || HAS_WINUI)` test that picks the canvas base class: pointer
-events and a `SizeChanged` repaint on the Skia and WinUI heads,
-`MouseDown`/`MouseMove`/`MouseUp`/`LostMouseCapture` and `CaptureMouse()` on the WPF head,
-which repaints itself when it is resized.
+after the view model is disposed. Its branches are chosen by the same symbols that pick
+the canvas base class. For painting, the Skia heads hand the getter to the canvas, whose
+`RenderOverride()` renders the session, and the two native heads handle `PaintSurface`. For
+input, it subscribes to pointer events and repaints on `SizeChanged` on the Skia and WinUI
+heads, and uses `MouseDown`/`MouseMove`/`MouseUp`/`LostMouseCapture` and `CaptureMouse()` on
+the WPF head, which repaints itself when it is resized.
 
 Two details are worth copying. Every point is passed together with the current view size
 from the canvas's `GetViewSize()`, which is how the session keeps strokes in its own logical
@@ -367,7 +369,7 @@ easy to remove by mistake. And `DoSave()` catches `NotSupportedException` separa
 reporting "File dialogs are not supported on this head" - that is the arm a head reaches
 when its page did assign a delegate but the underlying dialog cannot run there. The `GetDefaultSavePath()` branch above
 it runs only when `PickSavePngPathAsync` is still null, which is the case for a head that
-deliberately leaves the delegate unset; the shared `MainPage` used by all six Skia heads
+deliberately leaves the delegate unset; the shared `MainPage` used by all the Skia desktop heads
 and the Android head always sets it. On Android the same `WinRtFileSavePicker` shows the
 system document picker; the path it returns is a working copy in the application's cache
 folder, which is what the "Image saved" message shows, and the PNG written there is copied
@@ -417,15 +419,22 @@ construction, and the image reaches the session as a `byte[]`, so the same code 
 head with no file system access to the asset. See
 [Embed an asset with an explicit logical name and load it by reflection](../BLUEPRINTS-ProjectLayoutAndPackaging.md#embed-an-asset-with-an-explicit-logical-name-and-load-it-by-reflection).
 
-### One canvas element name, two base classes
+### One canvas element name, a base class per UI stack
 
 All three XAML files write `<drawing:DrawingCanvas x:Name="DrawCanvas" />`, but the Skia
-and WinUI heads need a `SKXamlCanvas` and the WPF head needs an `SKElement`.
-`Shared/Drawing/DrawingCanvas.cs` resolves that with one linked file: an empty subclass
-chosen by `#if (HAS_CODEBRIXPLATFORM || HAS_WINUI)`, plus `DrawCanvasHelper` extension
+heads need an `SKCanvasElement`, the WinUI head an `SKXamlCanvas` and the WPF head an
+`SKElement`. `Shared/Drawing/DrawingCanvas.cs` resolves that with one linked file: a subclass
+chosen by `HAS_CODEBRIXPLATFORM` and `HAS_WINUI`, plus `DrawCanvasHelper` extension
 methods that hide the per-stack `Point` type behind `GetPointFromPosition()`.
-`Shared/Drawing/DrawingCanvasBinder.cs` beside it uses the same test for the same reason,
-because the events the two base classes raise are named differently too.
+`Shared/Drawing/DrawingCanvasBinder.cs` beside it uses the same symbols for the same reason,
+because the base classes are painted differently and name their events differently too.
+
+On the two native heads the subclass is empty. On the Skia heads it overrides
+`RenderOverride()`, which receives the canvas of the window's own frame. That canvas is in
+device-independent units, while a drawing session renders through a bitmap of the size it is told, so the override tells the session
+the size in screen pixels and scales the canvas back by the same factor; without that the
+drawing would be blurred on a scaled display. It passes `clearCanvas: false`, because the
+canvas belongs to the window and the session's picture covers the whole area anyway.
 
 The file declares its type in the drawing library's namespace even though it compiles into
 the application assembly, which is what lets every head use one `xmlns` prefix - but the
@@ -548,20 +557,17 @@ and
 
 ### Build details that only bite once
 
-`PainDiagram.WinWpfSkia` is the only head whose `Program.cs` differs from the common shape:
-after `Build()` and before `Run()` it casts the host - defensively, with
-`if (host is WpfHost wpfHost)` - and sets `RenderSurfaceType.Software`, because the WPF
-host's default renderer draws onto WPF's own composited window and produces composition
-conflicts on many systems.
+`PainDiagram.Windows` is the only Skia head that sets a `RootNamespace`, one that ends in
+`WindowsHead`. With the default, the code generated for the XAML would create a namespace
+`PainDiagram.Windows`, and `Windows.UI` in the application's own code would then mean that
+one; the comment in the project file says so.
 
-That same head targets `net10.0-windows` but must not set `UseWPF`, or the WPF build targets
-claim the platform's XAML `Page` items; the genuinely native WPF head does set `UseWPF`, and
+The native WPF head
 must carry a Windows platform version in its TFM because the SkiaSharp WPF views package
-only ships assets for that platform. Both set `EnableWindowsTargeting` so the cross-platform
-solution still builds on a Linux or macOS host. The native WPF head also rewrites its own
+only ships assets for that platform. It sets `EnableWindowsTargeting` so it
+still builds on a Linux or macOS host, and it rewrites its own
 `RootNamespace` by stripping `.Wpf` from the project name, so its linked shared source lands
 in the namespace the XAML expects. See
-[Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head),
 [Let a Windows-targeting head build inside a cross-platform solution](../BLUEPRINTS-ProjectLayoutAndPackaging.md#let-a-windows-targeting-head-build-inside-a-cross-platform-solution),
 [Restrict the solution platforms to what a WinUI head declares](../BLUEPRINTS-ProjectLayoutAndPackaging.md#restrict-the-solution-platforms-to-what-a-winui-head-declares)
 and

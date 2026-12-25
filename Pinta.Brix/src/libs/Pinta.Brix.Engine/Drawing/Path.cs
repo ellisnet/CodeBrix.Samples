@@ -4,7 +4,7 @@
 // current path, mirroring the path-object API the upstream Pinta code used.
 
 using System;
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 
 namespace Pinta.Brix.Engine.Drawing;
 

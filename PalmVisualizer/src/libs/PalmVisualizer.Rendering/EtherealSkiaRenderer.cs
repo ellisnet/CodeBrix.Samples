@@ -1,10 +1,10 @@
 using System;
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 
 namespace PalmVisualizer.Rendering;
 
 /// <summary>
-/// Draws the Ethereal visual with SkiaSharp - the "Ethereal - OpenGL" renderer: an animated
+/// Draws the Ethereal visual with Skia - the "Ethereal - OpenGL" renderer: an animated
 /// SkSL plasma (<see cref="SKRuntimeEffect"/>) under a drifting starfield, both taken from an
 /// <see cref="EtherealScene"/>. Wherever an open palm is held up, the plasma's coordinate field
 /// is bent toward it (a soft gravitational pull plus a slow vortex), rings of color drift

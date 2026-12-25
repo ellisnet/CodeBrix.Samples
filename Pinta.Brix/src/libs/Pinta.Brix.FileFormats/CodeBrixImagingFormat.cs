@@ -1,7 +1,7 @@
 // CodeBrixImagingFormat.cs
 //
 // Pinta.Brix importer/exporter backed by CodeBrix.Imaging, covering the
-// formats SkiaSharp cannot encode (BMP, GIF, TIFF). Pixels are bridged
+// formats Skia cannot encode (BMP, GIF, TIFF). Pixels are bridged
 // between CodeBrix.Imaging's straight-alpha Bgra32 and the engine's
 // premultiplied-alpha ColorBgra surfaces.
 

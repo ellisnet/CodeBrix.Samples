@@ -1,10 +1,10 @@
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using CodeBrix.GraphicsCore.Skia;
 using CodeBrix.Platform.PlayTest;
 using Pinta.Brix.Engine;
 using SilverAssertions;
-using SkiaSharp;
 using Xunit;
 
 namespace Pinta.Brix.PlayTests;

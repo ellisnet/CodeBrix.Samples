@@ -39,7 +39,7 @@ public sealed partial class MainPage : Page
 
         InitializeComponent();
 
-        VideoView.PaintSurface += (_, e) => VideoCanvasHelper.RenderFrame(e.Surface, e.Info, FrameSource);
+        VideoView.Paint += (canvas, area) => VideoCanvasHelper.RenderFrame(canvas, area, FrameSource);
         VideoView.SizeChanged += (_, _) => VideoView.Invalidate();
     }
 

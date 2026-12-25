@@ -4,25 +4,26 @@
 // document's layers (via the ported CanvasRenderer) into an unscaled
 // offscreen surface, draws it zoomed with the appropriate resampling, and
 // overlays the selection outline. Mirrors the role of the upstream GTK
-// canvas widget, hosted on SKXamlCanvas.
+// canvas widget, hosted on SKCanvasElement.
 
 using System;
+using CodeBrix.GraphicsCore.Skia;
+using CodeBrix.Platform.UI.Graphics;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 using Pinta.Brix.Engine;
 using Pinta.Brix.Engine.Drawing;
-using SkiaSharp;
-using SkiaSharp.Views.Windows;
 using Drawing = Pinta.Brix.Engine.Drawing;
 
 namespace Pinta.Brix.Controls;
 
-public sealed class PintaCanvas : SKXamlCanvas, ICanvasView
+public sealed class PintaCanvas : SKCanvasElement, ICanvasView
 {
 	private Document? document;
 	private CanvasRenderer? renderer;
 	private Drawing.ImageSurface? canvas_surface;
+	private SKImage? canvas_image; // snapshot of canvas_surface; kept while the composite is unchanged
 	private RectangleI? pending_dirty; // union of invalidated canvas rects; null = everything
 	private bool surface_stale = true;
 	private ToolCursor? tool_cursor;
@@ -37,7 +38,6 @@ public sealed class PintaCanvas : SKXamlCanvas, ICanvasView
 
 	public PintaCanvas ()
 	{
-		PaintSurface += OnPaintSurface;
 		IsTabStop = true;
 
 		//A drawing surface opts out of the scroll viewer's touch panning, so a
@@ -84,6 +84,8 @@ public sealed class PintaCanvas : SKXamlCanvas, ICanvasView
 			document = value;
 			canvas_surface?.Dispose ();
 			canvas_surface = null;
+			canvas_image?.Dispose ();
+			canvas_image = null;
 			renderer = null;
 			surface_stale = true;
 
@@ -139,17 +141,13 @@ public sealed class PintaCanvas : SKXamlCanvas, ICanvasView
 		Height = document.Workspace.ViewSize.Height;
 	}
 
-	private void OnPaintSurface (object? sender, SKPaintSurfaceEventArgs e)
+	//The canvas is the window's own, already scaled to the element's logical
+	//space: the space the pointer input and the view size are measured in.
+	//It runs whenever the window is composed again, not only after Invalidate.
+	protected override void RenderOverride (SKCanvas canvas, Windows.Foundation.Size area)
 	{
-		SKCanvas canvas = e.Surface.Canvas;
-		canvas.Clear (SKColors.Transparent);
-
-		if (document is null || renderer is null || ActualWidth <= 0 || ActualHeight <= 0)
+		if (document is null || renderer is null || area.Width <= 0 || area.Height <= 0)
 			return;
-
-		//The surface is physical pixels; draw in the element's logical space,
-		//the space the pointer input and the view size are measured in.
-		canvas.Scale (e.Info.Width / (float) ActualWidth, e.Info.Height / (float) ActualHeight);
 
 		Size imageSize = document.ImageSize;
 		Size viewSize = document.Workspace.ViewSize;
@@ -164,6 +162,8 @@ public sealed class PintaCanvas : SKXamlCanvas, ICanvasView
 				? new RectangleI (0, 0, imageSize.Width, imageSize.Height)
 				: pending_dirty!.Value;
 			renderer.Render (layers, canvas_surface, new PointI (0, 0), dirty);
+			canvas_image?.Dispose ();
+			canvas_image = null;
 			surface_stale = false;
 			pending_dirty = null;
 		}
@@ -177,8 +177,9 @@ public sealed class PintaCanvas : SKXamlCanvas, ICanvasView
 		SKSamplingOptions sampling = scale >= 1
 			? new SKSamplingOptions (SKFilterMode.Nearest)
 			: new SKSamplingOptions (SKFilterMode.Linear);
-		canvas.DrawBitmap (
-			canvas_surface.Bitmap,
+		canvas_image ??= SKImage.FromBitmap (canvas_surface.Bitmap);
+		canvas.DrawImage (
+			canvas_image,
 			new SKRect (0, 0, viewSize.Width, viewSize.Height),
 			sampling);
 

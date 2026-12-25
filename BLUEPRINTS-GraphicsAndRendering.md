@@ -2,7 +2,7 @@
 
 These recipes cover everything a sample draws for itself, from a
 hardware-accelerated 3D scene hosted in an ordinary page to two-dimensional
-painting on a canvas surface. They keep renderers, cameras and decoders in
+painting on a canvas element. They keep renderers, cameras and decoders in
 a headless library behind small interfaces, so the view model owns a painter
 and never a graphics API, and they show how to select or gate a GPU backend
 per head, render off screen, and composite the resulting pixels back with
@@ -30,17 +30,17 @@ conventions the code blocks follow.
 - [Generate scene set dressing as ordinary geometry](#generate-scene-set-dressing-as-ordinary-geometry)
 - [Swap the 3D graphics backend at run time from a dropdown](#swap-the-3d-graphics-backend-at-run-time-from-a-dropdown)
 - [Gate an optional graphics backend to specific heads with an allow list](#gate-an-optional-graphics-backend-to-specific-heads-with-an-allow-list)
-- [Render an OpenGL scene off screen and composite it onto an SKXamlCanvas](#render-an-opengl-scene-off-screen-and-composite-it-onto-an-skxamlcanvas)
+- [Render an OpenGL scene off screen and composite it onto a Skia canvas](#render-an-opengl-scene-off-screen-and-composite-it-onto-a-skia-canvas)
 - [Add a self contained Vulkan renderer that needs no shader toolchain](#add-a-self-contained-vulkan-renderer-that-needs-no-shader-toolchain)
 - [Add a direct to Metal renderer with no NuGet package or Apple bindings](#add-a-direct-to-metal-renderer-with-no-nuget-package-or-apple-bindings)
 - [Composite engine pixels onto Skia with the right vertical orientation](#composite-engine-pixels-onto-skia-with-the-right-vertical-orientation)
 - [Paint a CPU ray traced panorama into an SKBitmap](#paint-a-cpu-ray-traced-panorama-into-an-skbitmap)
 - [Decode HDR images and tone map them for display](#decode-hdr-images-and-tone-map-them-for-display)
 - [Build a textured cube mesh from a bitmap for previewing a flat material](#build-a-textured-cube-mesh-from-a-bitmap-for-previewing-a-flat-material)
-- [Paint a zoomable image on an SKXamlCanvas from the view model](#paint-a-zoomable-image-on-an-skxamlcanvas-from-the-view-model)
+- [Paint a zoomable image on an SKCanvasElement from the view model](#paint-a-zoomable-image-on-an-skcanvaselement-from-the-view-model)
 - [Spotlight one region of an image on the canvas](#spotlight-one-region-of-an-image-on-the-canvas)
 - [Play a baked animation clip in a preview canvas](#play-a-baked-animation-clip-in-a-preview-canvas)
-- [Rasterize SVG art with the CodeBrix SkiaSvg library](#rasterize-svg-art-with-the-codebrix-skiasvg-library)
+- [Rasterize SVG art with the CodeBrix GraphicsCore Svg library](#rasterize-svg-art-with-the-codebrix-graphicscore-svg-library)
 - [Decode raster images with the CodeBrix Imaging library into a Skia bitmap](#decode-raster-images-with-the-codebrix-imaging-library-into-a-skia-bitmap)
 - [Normalize a downloaded image before embedding it in a document](#normalize-a-downloaded-image-before-embedding-it-in-a-document)
 - [Create a drawing session with named color layers](#create-a-drawing-session-with-named-color-layers)
@@ -49,7 +49,7 @@ conventions the code blocks follow.
 - [Keep a mirrored preview and a mirrored drawing consistent](#keep-a-mirrored-preview-and-a-mirrored-drawing-consistent)
 - [Draw a brush sized cursor over a rendered drawing session](#draw-a-brush-sized-cursor-over-a-rendered-drawing-session)
 - [Draw an animated SkSL shader onto a GPU or raster Skia canvas](#draw-an-animated-sksl-shader-onto-a-gpu-or-raster-skia-canvas)
-- [Rasterize Skia frames on the GPU with SkiaGpuContext and present them on an SKXamlCanvas](#rasterize-skia-frames-on-the-gpu-with-skiagpucontext-and-present-them-on-an-skxamlcanvas)
+- [Animate Skia drawing on the GPU with an SKCanvasElement subclass](#animate-skia-drawing-on-the-gpu-with-an-skcanvaselement-subclass)
 - [Draw a scene with WebGpuRenderView and raw WGSL](#draw-a-scene-with-webgpurenderview-and-raw-wgsl)
 - [Run a WebGPU compute pass over ping-ponged storage buffers before the render pass](#run-a-webgpu-compute-pass-over-ping-ponged-storage-buffers-before-the-render-pass)
 - [Ray-march an SDF solid in a full-screen WGSL fragment shader](#ray-march-an-sdf-solid-in-a-full-screen-wgsl-fragment-shader)
@@ -61,15 +61,15 @@ conventions the code blocks follow.
 - [Keep a pipeline and a renderer decoupled by a normalized seam](#keep-a-pipeline-and-a-renderer-decoupled-by-a-normalized-seam)
 - [Offer a CPU fallback for a GPU rendering path behind one switch](#offer-a-cpu-fallback-for-a-gpu-rendering-path-behind-one-switch)
 - [Choose the render resolution from the zoom level](#choose-the-render-resolution-from-the-zoom-level)
-- [Draw a zoomable document canvas on an SKXamlCanvas subclass](#draw-a-zoomable-document-canvas-on-an-skxamlcanvas-subclass)
+- [Draw a zoomable document canvas on an SKCanvasElement subclass](#draw-a-zoomable-document-canvas-on-an-skcanvaselement-subclass)
 - [Repaint only the dirty rectangle of a cached composite](#repaint-only-the-dirty-rectangle-of-a-cached-composite)
 - [Animate an overlay with a timer that stops when unloaded](#animate-an-overlay-with-a-timer-that-stops-when-unloaded)
 - [Host a canvas in a scroll viewer and drive zoom and scroll from an interface](#host-a-canvas-in-a-scroll-viewer-and-drive-zoom-and-scroll-from-an-interface)
-- [Scale a Skia drawn control from surface pixels to logical units](#scale-a-skia-drawn-control-from-surface-pixels-to-logical-units)
+- [Draw in physical pixels on a canvas that works in logical units](#draw-in-physical-pixels-on-a-canvas-that-works-in-logical-units)
 - [Turn raw pixel surfaces into XAML image sources](#turn-raw-pixel-surfaces-into-xaml-image-sources)
-- [Honor EXIF orientation when decoding with SkiaSharp codecs](#honor-exif-orientation-when-decoding-with-skiasharp-codecs)
+- [Honor EXIF orientation when decoding with Skia codecs](#honor-exif-orientation-when-decoding-with-skia-codecs)
 - [Combine selection polygons with the CodeBrix PolygonTools library](#combine-selection-polygons-with-the-codebrix-polygontools-library)
-- [Give a headless library a drawing facade over SkiaSharp](#give-a-headless-library-a-drawing-facade-over-skiasharp)
+- [Give a headless library a drawing facade over Skia](#give-a-headless-library-a-drawing-facade-over-skia)
 - [Play a Lottie animation on a Skia head and on native WinUI](#play-a-lottie-animation-on-a-skia-head-and-on-native-winui)
 - [Decimate incoming samples to a fixed point budget so redraw cost stays flat](#decimate-incoming-samples-to-a-fixed-point-budget-so-redraw-cost-stays-flat)
 - [Settle between a GPU canvas and a CPU canvas and tell the view model which one started](#settle-between-a-gpu-canvas-and-a-cpu-canvas-and-tell-the-view-model-which-one-started)
@@ -136,7 +136,7 @@ public sealed class ModelSceneGlCanvas : GLCanvasElement
     }
 
     /// <summary>
-    /// Identifies the <see cref="Model"/> dependency property - the 3D model to preview, or
+    /// Identifies the <see cref="Model"/> dependency property — the 3D model to preview, or
     /// <see langword="null"/> to clear it.
     /// </summary>
     public static readonly DependencyProperty ModelProperty =
@@ -193,7 +193,7 @@ public sealed class ModelSceneGlCanvas : GLCanvasElement
         // here too (idempotent) keeps the control robust against any host lifecycle ordering.
         EnsureInitialized(gl);
 
-        // Both this preview and the head's own Skia renderer share the GL context, so save the
+        // Every OpenGL element of the window shares this GL context, so save the
         // state we touch and restore it afterwards (the GLCanvasElement contract). The base has
         // already bound the off-screen framebuffer and set the viewport before calling us.
         var depthWasEnabled = gl.IsEnabled(EnableCap.DepthTest);
@@ -274,11 +274,11 @@ private async Task OpenModelViewAsync(PolyHavenAsset asset, DownloadedModel down
 - Initialization must be idempotent and called from both `Init` and
   `RenderOverride`, because the base does not guarantee `Init` runs first on every
   head. A canvas that starts collapsed is the case the code calls out.
-- The head's own Skia renderer shares the GL context, so every state the render
-  touches - depth test, face culling, the bound vertex array, the program - is
-  saved and restored in a `finally`. That is the element's contract, and the
-  `finally` matters so a renderer exception cannot leave the head's context in a
-  state it did not choose.
+- All the OpenGL elements of a window share one GL context, so every state the
+  render touches - depth test, face culling, the bound vertex array, the program -
+  is saved and restored in a `finally`. That is the element's contract, and the
+  `finally` matters so a renderer exception cannot leave the context in a state the
+  next element did not choose. The head's own drawing does not use this context.
 - The base binds the off-screen framebuffer and sets the viewport before calling
   the render override; do not do it again. `RenderSize` is the size to render at.
 - The base constructor takes a window accessor that only matters on WinUI; pass
@@ -415,8 +415,8 @@ public void Initialize(GL gl)
 
 **Also shown by.**
 `KenneyAssetBrowser/src/libs/KenneyAssetBrowser.Rendering/GL/GlModelSceneRenderer.cs`
-(whose class summary names the mapping: the Win32 and WPF hosts and X11 give
-desktop GL, while ANGLE, Wayland EGL and the framebuffer wrapper give GLES)
+(whose class summary names the mapping: WGL and GLX give desktop GL, while ANGLE,
+Wayland EGL and the framebuffer wrapper give GLES)
 
 **Sharp edges.**
 - Open the fragment shader body with a precision qualifier, which desktop GL
@@ -465,7 +465,7 @@ public void FitToBounds(Vector3 boundsMin, Vector3 boundsMax)
 `PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Core/Display/RENDERING-PIPELINE.md`
 
 **Sharp edges.**
-- Do not add a transpose. GLSL, SPIR-V and MSL all read a four-by-four matrix
+- Do not add a transpose. GLSL, WGSL, SPIR-V and MSL all read a four-by-four matrix
   column-major, which already applies the transpose that .NET's row-major storage
   needs. Transposing again silently flattens the depth axis, and only for rotated
   cameras, so an axis-aligned test view hides the bug entirely.
@@ -473,8 +473,8 @@ public void FitToBounds(Vector3 boundsMin, Vector3 boundsMax)
   draw orders; it exists once per renderer. See the testing area.
 - There is no per-node model matrix in these samples: the loader bakes node world
   transforms into the vertex data, so one shared matrix draws everything.
-- The projection maps depth to the zero-to-one range, which is Vulkan's and
-  Metal's native range; desktop GL merely wastes half of its own range on it.
+- The projection maps depth to the zero-to-one range, which is the native range of
+  WebGPU, Vulkan and Metal; desktop GL merely wastes half of its own range on it.
 
 ### Frame the camera automatically on each newly bound model
 
@@ -619,7 +619,7 @@ var scenes = await Task.Run(() => (
     Dark: ShotSceneBuilder.Build(model, stages.Dark)));
 
 //Stage 3: the product shots, on this head's off-screen GL context. GL work must
-//  stay on the UI thread; MakeCurrent saves/restores the head's own context.
+//  stay on the UI thread; MakeCurrent saves/restores the context that was current.
 //  With no GL available the sheet still composes, led by the catalog thumbnail.
 DocumentStatusText = "Rendering product shots…";
 byte[] heroShot = null;
@@ -662,8 +662,8 @@ private static unsafe byte[] EncodePng(byte[] pixels, int frameWidth, int frameH
 
 **Sharp edges.**
 - GL work must stay on the UI thread; the context's `MakeCurrent()` returns a
-  disposable that saves and restores the head's own context, so the head is
-  untouched afterwards.
+  disposable that saves the context that was current and restores it, so other GL
+  code on the same thread is untouched afterwards.
 - Read-back pixels are bottom-up. Flip them before encoding.
 - A compatibility-first GL context may offer no multisampling, so supersample and
   downscale instead, with a conservative framebuffer-size ceiling.
@@ -819,20 +819,13 @@ public readonly struct RenderedFrame
 // From CodeBrix.Samples/PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Core/Display/IModelRenderEngineSelector.cs
 public sealed class ModelRenderEngineSelector : IModelRenderEngineSelector
 {
-    private static readonly RenderEngineKind[] Kinds =
-        [RenderEngineKind.OpenGL, RenderEngineKind.Vulkan, RenderEngineKind.Metal];
+    private static readonly RenderEngineKind[] Kinds = [RenderEngineKind.WebGpu];
 
     /// <inheritdoc />
     public IReadOnlyList<RenderEngineKind> AvailableKinds => Kinds;
 
     /// <inheritdoc />
-    public bool IsSupported(RenderEngineKind kind) => kind switch
-    {
-        RenderEngineKind.OpenGL => true,
-        RenderEngineKind.Vulkan => VulkanPlatformSupport.IsCurrentPlatformSupported,
-        RenderEngineKind.Metal => MetalPlatformSupport.IsCurrentPlatformSupported,
-        _ => false,
-    };
+    public bool IsSupported(RenderEngineKind kind) => Kinds.Contains(kind);
 
     /// <inheritdoc />
     public IModelRenderEngine Create(RenderEngineKind kind, Func<XamlRoot> getXamlRoot)
@@ -844,18 +837,22 @@ public sealed class ModelRenderEngineSelector : IModelRenderEngineSelector
 
         return kind switch
         {
-            RenderEngineKind.OpenGL => new OpenGlModelRenderEngineFactory(getXamlRoot).Create(),
-            RenderEngineKind.Vulkan => new VulkanModelRenderEngineFactory().Create(),
-            RenderEngineKind.Metal => new MetalModelRenderEngineFactory().Create(),
+            RenderEngineKind.WebGpu => new WebGpuModelRenderEngineFactory().Create(),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }
 }
 ```
 
+The WebGPU engine is the one in the build. The enum also names OpenGL, Vulkan and
+Metal: their engines are kept in the repository, left out of the build by the
+project file, and implement the same interface. Offering one is an entry in `Kinds`,
+an arm in `Create` and, for an engine that is not for every head, a condition in
+`IsSupported` (see the allow-list recipe below); nothing above the selector changes.
+
 ```csharp
 // From CodeBrix.Samples/PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Core/ViewModels/MainViewModel.cs
-/// <summary>The rendering engines shown in the dropdown (OpenGL first - the default).</summary>
+/// <summary>The rendering engines shown in the dropdown (WebGPU first - the default).</summary>
 public IReadOnlyList<RenderEngineKind> RenderEngineKinds =>
     _engineSelector?.AvailableKinds ?? Array.Empty<RenderEngineKind>();
 
@@ -882,6 +879,8 @@ public RenderEngineKind SelectedRenderEngine
 ```xml
 <!-- From CodeBrix.Samples/PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.UI/Views/MainPage.xaml -->
 <ComboBox Width="130" Height="36" VerticalAlignment="Center"
+          a:AutomationProperties.AutomationId="RenderEngine"
+          a:AutomationProperties.Name="Rendering engine"
           ItemsSource="{d:Binding RenderEngineKinds}"
           SelectedItem="{d:Binding SelectedRenderEngine, Mode=TwoWay}"
           IsEnabled="{d:Binding IsNotBusy}"
@@ -910,23 +909,26 @@ at once - see
   selector.
 - Creation hands back a fresh engine and the caller owns and disposes it. Dispose
   the old painter, which disposes its engine, only after the new one is built.
-- The list is deliberately not filtered to supported kinds, so the user learns why
-  an option is unavailable; see the alert-and-revert blueprint in the view-model
-  area, and pre-warm the new backend off the UI thread before swapping.
+- An unsupported kind may still be listed: the view model alerts and snaps back
+  rather than hiding the option, so the user learns why it is unavailable; see the
+  alert-and-revert blueprint in the view-model area, and pre-warm the new backend off
+  the UI thread before swapping.
 - The setter shows the new selection at once and the switch reverts it on failure,
   so the revert writes the backing field and raises the notification by hand -
   going back through the setter would start a second switch.
 
 ### Gate an optional graphics backend to specific heads with an allow list
 
-**When you want this.** A capability works only on some of the six heads and you
-want a predictable, testable policy rather than a driver probe that might
-half-succeed on a head you never validated.
+**When you want this.** A capability works only on some heads and you want a
+predictable, testable policy rather than a driver probe that might half-succeed on a
+head you never validated.
 
 **The MVVM shape.** The policy lives in the headless library as a static class
 with a pure support function plus a cached detection of the running head. The view
 model never sniffs the platform itself; it asks the selector, which asks the
-policy.
+policy. In PolyHavenBrowser_viewer_only the Vulkan engine behind this gate is not part
+of the build, so the selector does not consult the list; the policy itself is built
+and tested.
 
 **Code.**
 
@@ -934,10 +936,8 @@ policy.
 // From CodeBrix.Samples/PolyHavenBrowser_viewer_only/src/libs/PolyHavenBrowser.Rendering/Vulkan/VulkanPlatformSupport.cs
 public static class VulkanPlatformSupport
 {
-    // Head runtime assembly names (exactly one is loaded per app), checked as prefixes so
-    // satellite assemblies such as CodeBrix.Platform.UI.Runtime.Skia.Win32.Support match
-    // their head too. Longer names are listed before their prefixes (FrameBuffer before
-    // X11/Wayland ordering doesn't matter, but Wpf/Win32 are distinct).
+    // Head runtime assembly names (exactly one is loaded per app) all start like this. What follows
+    // is compared as a whole: "Linux" is also the start of "Linux.FrameBuffer", which is another head.
     private const string HeadAssemblyPrefix = "CodeBrix.Platform.UI.Runtime.Skia.";
 
     private static readonly Lazy<PlatformHead> DetectedHead = new(DetectCurrentHead);
@@ -945,10 +945,8 @@ public static class VulkanPlatformSupport
     /// <summary>Whether Vulkan rendering is okayed for the given platform head.</summary>
     public static bool IsSupported(PlatformHead head) => head switch
     {
-        PlatformHead.LinuxX11 => true,
-        PlatformHead.LinuxWayland => true,
-        PlatformHead.Win32Skia => true,
-        PlatformHead.WinWpfSkia => true,
+        PlatformHead.Linux => true,
+        PlatformHead.Windows => true,
         _ => false,
     };
 
@@ -960,7 +958,7 @@ public static class VulkanPlatformSupport
 
     /// <summary>
     /// Classifies a CodeBrix.Platform head runtime assembly name (e.g.
-    /// <c>CodeBrix.Platform.UI.Runtime.Skia.X11</c>), returning
+    /// <c>CodeBrix.Platform.UI.Runtime.Skia.Linux</c>), returning
     /// <see cref="PlatformHead.Unknown"/> for anything that is not a head runtime.
     /// </summary>
     public static PlatformHead ClassifyAssemblyName(string? assemblyName)
@@ -970,18 +968,14 @@ public static class VulkanPlatformSupport
             return PlatformHead.Unknown;
         }
 
-        var head = assemblyName[HeadAssemblyPrefix.Length..];
-        if (head == "X11") { return PlatformHead.LinuxX11; }
-        if (head == "Wayland") { return PlatformHead.LinuxWayland; }
-        if (head == "Linux.FrameBuffer") { return PlatformHead.LinuxFrameBuffer; }
-        if (head == "MacOS") { return PlatformHead.MacOS; }
-        if (head == "Wpf") { return PlatformHead.WinWpfSkia; }
-        if (head == "Win32" || head.StartsWith("Win32.", StringComparison.Ordinal))
+        return assemblyName[HeadAssemblyPrefix.Length..] switch
         {
-            return PlatformHead.Win32Skia;
-        }
-
-        return PlatformHead.Unknown;
+            "Linux" => PlatformHead.Linux,
+            "Linux.FrameBuffer" => PlatformHead.LinuxFrameBuffer,
+            "MacOS" => PlatformHead.MacOS,
+            "Windows" => PlatformHead.Windows,
+            _ => PlatformHead.Unknown,
+        };
     }
     // ...
 }
@@ -995,23 +989,29 @@ public static class VulkanPlatformSupport
 - The class comments call this out as a deliberate policy list, not a driver
   probe: an API is never even attempted on a platform that has not been okayed.
 - Detection is a one-time scan of loaded assemblies for a head runtime assembly
-  name, so the library needs no reference to any head. Prefix matching is used so
-  satellite assemblies still classify to their head.
+  name, so the library needs no reference to any head. What follows the common
+  prefix is compared as a whole, because `Linux` is also the beginning of
+  `Linux.FrameBuffer`, which is another head. X11 and Wayland are one head and
+  cannot be told apart this way.
 - An unrecognized host classifies as unknown and is conservatively unsupported,
   which is also what a unit-test host is; there is a test asserting exactly that.
 - The Metal gate adds a process-architecture condition, keyed off the process
   rather than the machine so a translated process is classified correctly.
 
-### Render an OpenGL scene off screen and composite it onto an SKXamlCanvas
+### Render an OpenGL scene off screen and composite it onto a Skia canvas
 
 **When you want this.** You want real GPU 3D inside an ordinary XAML page on every
-head, without writing any platform GL loader code and without fighting the head's
-own renderer for the context.
+head, without writing any platform GL loader code and without disturbing any other
+code that uses OpenGL on the same thread.
 
 **The MVVM shape.** The engine is a plain class behind the engine interface; it is
 created by the view model and driven from a painter, which the page calls from its
 paint handler. The only thing the page supplies is a XAML root, and it supplies it
-as an accessor.
+as an accessor. In PolyHavenBrowser_viewer_only this engine is kept in the repository
+but is not part of the build: the application draws through the same interface with
+WebGPU, which owns its device and needs no XAML root (see
+`Display/WebGpuModelRenderEngine.cs`). PolyHavenBrowser's product shots use the same
+`OffscreenGLContext` in a running application.
 
 **Code.**
 
@@ -1072,7 +1072,12 @@ public RenderedFrame RenderFrame(int width, int height, (float R, float G, float
 
 **Where to look.**
 `PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Core/Display/OpenGlModelRenderEngine.cs`
+`PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Core/Display/WebGpuModelRenderEngine.cs`
 `PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Core/Display/RENDERING-PIPELINE.md`
+
+**Also shown by.**
+`PolyHavenBrowser/src/PolyHavenBrowser.Core/ViewModels/MainViewModel.cs`
+(see [Render off screen product shots on the head own GL context](#render-off-screen-product-shots-on-the-head-own-gl-context))
 
 **Sharp edges.**
 - A GL context must be created and used on the thread that renders. That is why
@@ -1095,7 +1100,9 @@ prerequisite.
 
 **The MVVM shape.** The whole Vulkan stack lives in the headless rendering
 library. The display layer contributes only a thin adapter that implements the
-engine interface and reports the frame's orientation.
+engine interface and reports the frame's orientation. The renderer and its adapter are
+kept in the repository but are not part of the application's build, which draws with
+WebGPU.
 
 **Code.**
 
@@ -1167,7 +1174,8 @@ Objective-C runtime yourself than take on a managed Apple binding dependency.
 
 **The MVVM shape.** Identical to the Vulkan case: the whole stack is in the
 headless library, and the display layer contributes a thin adapter plus its
-factory.
+factory. Here too the source is kept in the repository and is not part of the
+application's build.
 
 **Code.**
 
@@ -1238,7 +1246,7 @@ public RenderedFrame RenderFrame(int width, int height, (float R, float G, float
 ### Composite engine pixels onto Skia with the right vertical orientation
 
 **When you want this.** You read pixels back from a GPU API and draw them on a
-Skia surface, and you need one compositing path that is correct for backends with
+Skia canvas, and you need one compositing path that is correct for backends with
 different framebuffer origins.
 
 **The MVVM shape.** The painter is API-agnostic. It asks the engine for a frame,
@@ -1249,7 +1257,7 @@ engine declares its orientation; nothing else in the application knows about it.
 
 ```csharp
 // From CodeBrix.Samples/PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Core/Display/ModelScenePainter.cs
-public void Paint(SKSurface surface, SKImageInfo info)
+public void Paint(SKCanvas canvas, SKImageInfo info)
 {
     if (_disposed || info.Width <= 0 || info.Height <= 0)
     {
@@ -1264,14 +1272,13 @@ public void Paint(SKSurface surface, SKImageInfo info)
     // The engine does all the API-specific work and hands back RGBA pixels.
     var frame = _engine.RenderFrame(info.Width, info.Height, background);
 
-    DrawFrame(surface, info, frame);
+    DrawFrame(canvas, info, frame);
 }
 
 // Composites one engine frame onto the Skia canvas: the darkened background texture first,
 // then the rendered model (flipped if the engine's pixels are bottom-up, as OpenGL's are).
-private void DrawFrame(SKSurface surface, SKImageInfo info, RenderedFrame frame)
+private void DrawFrame(SKCanvas canvas, SKImageInfo info, RenderedFrame frame)
 {
-    var canvas = surface.Canvas;
     var sampling = new SKSamplingOptions(SKFilterMode.Linear);
 
     DrawBackground(canvas, info, sampling);
@@ -1300,8 +1307,8 @@ private void DrawFrame(SKSurface surface, SKImageInfo info, RenderedFrame frame)
 **Sharp edges.**
 - OpenGL's first pixel row is the image bottom. Vulkan's clip-space Y points down,
   which with the same matrices makes its read-back come out inverted too, so it
-  shares the flip. Metal's clip-space Y points up while its framebuffer origin is
-  top-left, so it is the exception.
+  shares the flip. The clip-space Y of WebGPU and of Metal points up while their
+  framebuffer origin is top-left, so their read-back is already the right way up.
 - Use unpremultiplied alpha, or the transparent clear used behind a background
   texture will not composite correctly.
 - This painter always renders at full canvas resolution; smoothness under load
@@ -1313,9 +1320,11 @@ private void DrawFrame(SKSurface surface, SKImageInfo info, RenderedFrame frame)
 even on a head with no GPU, or a fallback path that is entirely CPU-side.
 
 **The MVVM shape.** A second painter implementation behind the same interface. The
-page and the view model treat it exactly like the GPU painter; only the view model
+page and the view model treat it exactly like the 3D painter; only the view model
 knows which one is current, and it hides the backend dropdown while this one is
-active.
+active. The painter holds two renderers with one job: a WebGPU one it prefers, and the
+CPU ray tracer it falls back to when WebGPU cannot start or a frame fails. Both fill
+the same bitmap, so nothing after that line knows which one ran.
 
 **Code.**
 
@@ -1327,7 +1336,7 @@ active.
 private const int MaxRenderDimension = 1440;
 private const int DragRenderDimension = 960;
 // ...
-public void Paint(SKSurface surface, SKImageInfo info)
+public void Paint(SKCanvas canvas, SKImageInfo info)
 {
     if (_disposed || info.Width <= 0 || info.Height <= 0)
     {
@@ -1343,8 +1352,21 @@ public void Paint(SKSurface surface, SKImageInfo info)
         _bufferHeight = renderHeight;
     }
 
-    _renderer.RenderTo(_buffer);
-    surface.Canvas.DrawBitmap(_buffer, new SKRect(0, 0, info.Width, info.Height), new SKSamplingOptions(SKFilterMode.Linear));
+    if (_gpuRenderer != null)
+    {
+        try
+        {
+            _gpuRenderer.RenderTo(_buffer);
+        }
+        catch (Exception ex)
+        {
+            //Stay on screen: drop to the CPU renderer for the rest of this panorama.
+            FallBackToCpu(ex.Message);
+        }
+    }
+    _cpuRenderer?.RenderTo(_buffer);
+
+    canvas.DrawBitmap(_buffer, new SKRect(0, 0, info.Width, info.Height), new SKSamplingOptions(SKFilterMode.Linear));
 }
 ```
 
@@ -1354,10 +1376,14 @@ public void Paint(SKSurface surface, SKImageInfo info)
 
 **Sharp edges.**
 - The bitmap is reused across frames and only reallocated on a size change; the
-  renderer writes into it in place, in parallel over the rows.
-- Two resolution caps - a lower one while dragging, the full one once the drag
-  stops - make this a dynamic-quality strategy, the opposite of the GPU painter's
-  drop-frames strategy.
+  CPU renderer writes into it in place, in parallel over the rows.
+- The fallback is one way for the life of the painter: a failed WebGPU frame swaps
+  the renderer, carries the camera over, and the same paint call then draws the frame
+  on the CPU, so the picture never goes blank.
+- On the CPU, two resolution caps - a lower one while dragging, the full one once the
+  drag stops - make this a dynamic-quality strategy, the opposite of the 3D painter's
+  drop-frames strategy. The WebGPU renderer needs no drag cap, only a ceiling on what
+  is read back on a very large display.
 - The renderer rejects a bitmap whose color type is not the one it writes.
 - The panorama camera clamps pitch to avoid the poles and clamps the field of
   view.
@@ -1383,7 +1409,12 @@ public static SKBitmap LoadForDisplay(byte[] data, string fileExtension)
     switch (NormalizeExtension(fileExtension))
     {
         case "exr":
+#if HAS_CODEBRIX_ANDROID
+            //The OpenEXR decoder (TinyEXR.NET) is not built for Android.
+            throw new NotSupportedException("OpenEXR images are not supported on Android.");
+#else
             return NormalizeToBitmap(ExrDecoder.Decode(data));
+#endif
         case "hdr":
             return ToneMapper.ToBitmap(RadianceHdrDecoder.Decode(data));
         default:
@@ -1490,16 +1521,17 @@ _modelPainter.Camera.VerticalFramingBias = 0f;
 - The model's texture is a plain byte array, so nothing GPU-specific leaks into
   the mesh data.
 
-### Paint a zoomable image on an SKXamlCanvas from the view model
+### Paint a zoomable image on an SKCanvasElement from the view model
 
 **When you want this.** You need a drawing surface whose content and zoom come
 from the view model, repainted on demand from view-model code that has no access
 to the control.
 
 **The MVVM shape.** The painting logic is a plain Skia class, with no UI types,
-that the view model owns as a property; the page's paint handler forwards the
-canvas and size to it in one line. Repaint requests travel the other way through a
-bridge whose single delegate the page fills in and marshals onto the UI thread.
+that the view model owns as a property. A small `SKCanvasElement` subclass takes that
+painter as a bindable property and hands it the canvas and size, so the page binds it
+in XAML and has no paint handler at all. Repaint requests travel the other way through
+a bridge whose single delegate the page fills in and marshals onto the UI thread.
 
 **Code.**
 
@@ -1507,7 +1539,7 @@ bridge whose single delegate the page fills in and marshals onto the UI thread.
 // From CodeBrix.Samples/KenneyAssetBrowser/src/KenneyAssetBrowser.Core/ViewModels/IImageCanvasBridge.cs
 /// <summary>
 /// The head-capability bridge for the 2D image viewer: the page fills in how the
-/// SkiaSharp canvas is repainted (marshalled to the UI thread). The view model must
+/// Skia canvas is repainted (marshalled to the UI thread). The view model must
 /// behave sensibly when the delegate is <c>null</c>.
 /// </summary>
 public interface IImageCanvasBridge { Action InvalidateImageCanvas { get; set; } }
@@ -1515,7 +1547,7 @@ public interface IImageCanvasBridge { Action InvalidateImageCanvas { get; set; }
 
 ```csharp
 // From CodeBrix.Samples/KenneyAssetBrowser/src/KenneyAssetBrowser.Core/ViewModels/MainViewModel.cs
-/// <summary>The 2D canvas painter the page's SkiaSharp canvas paints with.</summary>
+/// <summary>The 2D canvas painter the page's image canvas paints with.</summary>
 public ImageCanvasPainter ImagePainter { get; } = new();
 
 /// <inheritdoc />
@@ -1569,11 +1601,8 @@ IImageCanvasBridge canvasBridge = viewModel;
         //Marshal 2D-canvas invalidations from the view model onto the UI thread
         canvasBridge.InvalidateImageCanvas = () => DispatcherQueue?.TryEnqueue(() => ImageCanvas?.Invalidate());
 // ...
-//The 2D viewer: the view model's painter draws images and spritesheets (checkerboard,
-//zoom, sprite spotlight) onto this SkiaSharp surface.
-ImageCanvas.PaintSurface += (_, e) =>
-    ViewModel?.ImagePainter.Paint(e.Surface.Canvas, e.Info.Width, e.Info.Height);
-ImageCanvas.SizeChanged += (_, _) => ImageCanvas.Invalidate();
+//The 2D viewer: the view model's painter, bound to this canvas in XAML, draws images and
+//spritesheets (checkerboard, zoom, sprite spotlight); the page forwards the wheel.
 ImageCanvas.PointerWheelChanged += (_, e) =>
 {
     var delta = e.GetCurrentPoint(ImageCanvas).Properties.MouseWheelDelta;
@@ -1582,15 +1611,74 @@ ImageCanvas.PointerWheelChanged += (_, e) =>
 };
 ```
 
+The element between the two is short, because all it does is hand its painter the
+canvas:
+
+```csharp
+// From CodeBrix.Samples/KenneyAssetBrowser/src/libs/KenneyAssetBrowser.Rendering/Images/ImagePainterCanvas.cs
+/// <summary>
+/// The 2D viewer's drawing surface: a <see cref="SKCanvasElement"/> that paints whatever its
+/// bound <see cref="Painter"/> holds, straight into the window's frame. All drawing lives in the
+/// painter; call <c>Invalidate()</c> after changing the painter's state.
+/// </summary>
+public sealed class ImagePainterCanvas : SKCanvasElement
+{
+    /// <summary>Identifies the <see cref="Painter"/> dependency property.</summary>
+    public static readonly DependencyProperty PainterProperty =
+        DependencyProperty.Register(
+            nameof(Painter),
+            typeof(ImageCanvasPainter),
+            typeof(ImagePainterCanvas),
+            new PropertyMetadata(null, OnPainterChanged));
+
+    /// <summary>The painter to draw with, or <see langword="null"/> to draw nothing.</summary>
+    public ImageCanvasPainter? Painter
+    {
+        get => (ImageCanvasPainter?)GetValue(PainterProperty);
+        set => SetValue(PainterProperty, value);
+    }
+
+    private static void OnPainterChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((ImagePainterCanvas)d).Invalidate();
+
+    /// <inheritdoc />
+    protected override void RenderOverride(SKCanvas canvas, Size area)
+    {
+        if (Painter is not { } painter) { return; }
+
+        // The canvas is in the page's units, but the painter works in screen pixels (an image at
+        // 100% covers one screen pixel per image pixel), so undo the display scale and tell the
+        // painter the size in screen pixels.
+        var scale = XamlRoot?.RasterizationScale ?? 1.0;
+        canvas.Scale((float)(1 / scale));
+        painter.Paint(canvas, (int)(area.Width * scale), (int)(area.Height * scale));
+    }
+}
+```
+
+```xml
+<!-- From CodeBrix.Samples/KenneyAssetBrowser/src/KenneyAssetBrowser.UI/Views/MainPage.xaml -->
+<render:ImagePainterCanvas x:Name="ImageCanvas"
+                           Painter="{d:Binding ImagePainter}"
+                           Visibility="{d:Binding ImageViewerVisibility}" />
+```
+
 **Where to look.**
 `KenneyAssetBrowser/src/KenneyAssetBrowser.Core/ViewModels/IImageCanvasBridge.cs`
+`KenneyAssetBrowser/src/libs/KenneyAssetBrowser.Rendering/Images/ImagePainterCanvas.cs`
 `KenneyAssetBrowser/src/libs/KenneyAssetBrowser.Rendering/Images/ImageCanvasPainter.cs`
 `KenneyAssetBrowser/src/KenneyAssetBrowser.UI/Views/MainPage.xaml.cs`
 
 **Sharp edges.**
 - The invalidation delegate wraps its call in the dispatcher, because the view
   model raises it from continuations that may not be on the UI thread.
-- A resize alone does not repaint, so the size-changed handler must invalidate.
+- The canvas arrives in the page's units while this painter counts screen pixels, so
+  the element undoes the display scale first; see
+  [Draw in physical pixels on a canvas that works in logical units](#draw-in-physical-pixels-on-a-canvas-that-works-in-logical-units).
+- The canvas is the window's own, so the painter fills its backdrop with a rectangle
+  rather than a clear.
+- Changing the painter's state repaints nothing by itself. Setting the bound property
+  invalidates; everything after that goes through the bridge.
 - The painter's layout helpers are public so the mapping between canvas and image
   space is unit-testable without a canvas, and the test project exercises exactly
   that.
@@ -1762,9 +1850,9 @@ private void PushAnimationFrame()
 - Animated models are built from an evaluated rest pose rather than a static node
   walk, so the primitive layout matches the per-frame evaluations exactly.
 
-### Rasterize SVG art with the CodeBrix SkiaSvg library
+### Rasterize SVG art with the CodeBrix GraphicsCore Svg library
 
-**When you want this.** You have vector art to display in a raster surface, at a
+**When you want this.** You have vector art to display as a bitmap, at a
 display size and again at a thumbnail size, or you ship an icon set and want it
 available at any size.
 
@@ -2139,9 +2227,10 @@ passes a getter rather than the session itself:
 DrawCanvas.BindToSession(() => ViewModel?.Session);
 ```
 
-The helper holds the wiring that used to be repeated in every code-behind: the
-paint handler renders the session, and a resize invalidates because the canvas
-does not repaint itself.
+The helper holds the wiring that would otherwise be repeated in every code-behind. On
+the CodeBrix.Platform heads the canvas renders the session itself, so the helper only
+gives it the getter; the other branch is for the native heads that share the file,
+whose canvas raises a paint event:
 
 ```csharp
 // From CodeBrix.Samples/PainDiagram/Shared/Drawing/DrawingCanvasBinder.cs
@@ -2149,10 +2238,38 @@ public static void BindToSession(this DrawingCanvas canvas, Func<DrawingSession>
 {
     if (canvas == null || sessionGetter == null) { return; }
 
+#if HAS_CODEBRIXPLATFORM
+    //An SKCanvasElement has no paint event: it renders the session itself
+    canvas.SessionGetter = sessionGetter;
+#else
     canvas.PaintSurface += (_, e) => sessionGetter()?.Render(e.Surface, e.Info);
+#endif
     // ...
-    //SKXamlCanvas does not repaint itself when it is resized
+    //Repaint when resized (SKXamlCanvas does not do that by itself)
     canvas.SizeChanged += (_, _) => canvas.Invalidate();
+```
+
+```csharp
+// From CodeBrix.Samples/PainDiagram/Shared/Drawing/DrawingCanvas.cs
+protected override void RenderOverride(SKCanvas canvas, Windows.Foundation.Size area)
+{
+    var session = SessionGetter?.Invoke();
+    if (session == null) { return; }
+
+    //The canvas is in the page's units, but a session renders through a bitmap of the size it
+    //  is told: tell it the size in screen pixels, so the drawing stays sharp on a scaled display
+    var scale = XamlRoot?.RasterizationScale ?? 1.0;
+    var info = new SKImageInfo(
+        Math.Max(1, (int)Math.Round(area.Width * scale)),
+        Math.Max(1, (int)Math.Round(area.Height * scale)));
+
+    canvas.Save();
+    canvas.Scale((float)(1 / scale));
+    //clearCanvas: false - this canvas is the window's own; the session's picture covers the
+    //  whole area in its SurfaceClearColor anyway
+    session.Render(canvas, info, clearCanvas: false);
+    canvas.Restore();
+}
 ```
 
 A session built over a captured photograph looks the same, with the background
@@ -2178,7 +2295,7 @@ public static PaintingSession Create(byte[] bgraPixels, int width, int height, b
     if (height < 1) { throw new ArgumentOutOfRangeException(nameof(height)); }
 
     //The raw-BGRA factory copies the pixels, optionally mirrors, and owns the bitmap -
-    //  no SkiaSharp decode/mirror round-trip lives here anymore.
+    //  no Skia decode/mirror round-trip lives here anymore.
     DrawingSession session = DrawingSession.CreateForImage(
         bgraPixels, width, height,
         CalibrationSizing.DeriveFromBackgroundImage,
@@ -2209,8 +2326,8 @@ public bool SelectColor(string colorName)
 ```
 
 **Where to look.**
-`PainDiagram/Shared/ViewModels/MainViewModel.cs` and
-`Shared/Drawing/DrawingCanvasBinder.cs`
+`PainDiagram/Shared/ViewModels/MainViewModel.cs`,
+`Shared/Drawing/DrawingCanvasBinder.cs` and `Shared/Drawing/DrawingCanvas.cs`
 `WebcamPainter/src/libs/WebcamPainter.Painting/PaintingSession.cs`
 `WebcamPainter/src/libs/WebcamPainter.Painting/HighlighterPalette.cs`
 
@@ -2226,6 +2343,8 @@ public bool SelectColor(string colorName)
   the on-canvas ink.
 - The background fill is opaque where the source format has no alpha, and the
   surface clear color is what shows in the letterbox bars around the image.
+- A session renders through a bitmap of the size it is told, so tell it the size in
+  screen pixels and scale the canvas back, or the drawing is soft on a scaled display.
 - The session can be null in the designer, because the view model skips
   construction in design mode, so every handler uses null-conditional access.
 - The helper is handed a getter rather than the session, and calls it on every
@@ -2407,12 +2526,20 @@ model.
 
 ```csharp
 // From CodeBrix.Samples/WebcamPainter/src/libs/WebcamPainter.Painting/PaintCanvas.cs
-public static void Render(SKSurface surface, SKImageInfo info, PaintingSession session,
+public static void Render(SKCanvas canvas, Size area, PaintingSession session,
     float? crosshairNormX, float? crosshairNormY, bool isPainting)
 {
-    if (surface == null || session == null) { return; }
+    if (canvas == null || session == null) { return; }
 
-    session.Session.Render(surface, info);
+    //The drawing session composes its picture in a bitmap of the size it is given, so work in
+    //  physical pixels: the display scale the canvas carries would magnify a smaller bitmap
+    float displayScale = GetDisplayScale(canvas.TotalMatrix);
+    var info = new SKImageInfo(
+        (int)Math.Round(area.Width * displayScale), (int)Math.Round(area.Height * displayScale));
+    using var restore = new SKAutoCanvasRestore(canvas);
+    canvas.Scale(1f / displayScale);
+
+    session.Session.Render(canvas, info);
 
     if (!crosshairNormX.HasValue || !crosshairNormY.HasValue) { return; }
 
@@ -2421,7 +2548,6 @@ public static void Render(SKSurface surface, SKImageInfo info, PaintingSession s
     float radius = session.GetBrushRadiusInView(info.Width, info.Height);
     if (radius <= 0) { return; }
 
-    SKCanvas canvas = surface.Canvas;
     SKColor ringColor = isPainting ? new SKColor(80, 255, 80) : SKColors.White;
 
     //A dark halo behind the ring keeps the cursor visible over any photo content
@@ -2450,6 +2576,14 @@ public static void Render(SKSurface surface, SKImageInfo info, PaintingSession s
         canvas.DrawLine(center.X - arm, center.Y, center.X + arm, center.Y, ring);
         canvas.DrawLine(center.X, center.Y - arm, center.X, center.Y + arm, ring);
     }
+}
+
+//The length of the transformed x unit vector: ScaleX alone is 0 on a canvas turned by 90
+//  degrees and negative on one turned by 180 (a rotated frame buffer, a render transform)
+private static float GetDisplayScale(SKMatrix matrix)
+{
+    float scale = MathF.Sqrt((matrix.ScaleX * matrix.ScaleX) + (matrix.SkewY * matrix.SkewY));
+    return float.IsFinite(scale) && scale > 0f ? scale : 1f;
 }
 ```
 
@@ -2488,17 +2622,17 @@ binding:
 
 ```csharp
 // From CodeBrix.Samples/WebcamPainter/src/WebcamPainter.Core/ViewModels/MainViewModel.cs
-public void RenderMainCanvas(SKSurface surface, SKImageInfo info)
+public void RenderMainCanvas(SKCanvas canvas, Size area)
 {
     var session = _paintSession;
     if (IsPaintMode && session != null)
     {
-        PaintCanvasHelper.Render(surface, info, session,
+        PaintCanvasHelper.Render(canvas, area, session,
             CrosshairNormX, CrosshairNormY, IsBrushPainting);
     }
     else
     {
-        _mainRenderer.Render(surface, info, _captureService, mirror: true);
+        _mainRenderer.Render(canvas, area, _captureService, mirror: true);
     }
 }
 ```
@@ -2520,7 +2654,11 @@ public void RenderMainCanvas(SKSurface surface, SKImageInfo info)
   small on screen.
 - Which of the two pictures the canvas shows is application state, so that
   decision belongs on the view model, not in the paint handler; the bridge carries
-  the surface into the view model rather than carrying the state out.
+  the canvas into the view model rather than carrying the state out.
+- The session composes its picture in a bitmap, so the helper works in physical pixels
+  and scales the canvas back. It takes the display scale as the length of the
+  transformed unit vector, never as `ScaleX` alone, which is zero or negative on a
+  rotated canvas.
 
 ### Draw an animated SkSL shader onto a GPU or raster Skia canvas
 
@@ -2603,6 +2741,7 @@ half4 main(float2 fragCoord) {
             canvas.DrawCircle(stars[s], stars[s + 1], stars[s + 2], _starPaint);
         }
     }
+    // ...
 }
 ```
 
@@ -2629,7 +2768,7 @@ var uniforms = new SKRuntimeEffectUniforms(effect)
 - Drawn onto a GPU-backed canvas the shader executes on the GPU; drawn onto a
   raster canvas Skia evaluates the same shader on the CPU. The renderer does not
   know which, and should not - see
-  [Rasterize Skia frames on the GPU with SkiaGpuContext and present them on an SKXamlCanvas](#rasterize-skia-frames-on-the-gpu-with-skiagpucontext-and-present-them-on-an-skxamlcanvas).
+  [Animate Skia drawing on the GPU with an SKCanvasElement subclass](#animate-skia-drawing-on-the-gpu-with-an-skcanvaselement-subclass).
 - The draw allocates nothing: the uniform arrays and both paints are fields
   created once. Only the shader produced per frame is transient, and it is disposed
   by its `using`.
@@ -2645,20 +2784,20 @@ var uniforms = new SKRuntimeEffectUniforms(effect)
   fails the test run rather than rendering black. The compile step is an
   `internal static` factory for the same reason - the tests call it directly.
 
-### Rasterize Skia frames on the GPU with SkiaGpuContext and present them on an SKXamlCanvas
+### Animate Skia drawing on the GPU with an SKCanvasElement subclass
 
-**When you want this.** Your SkiaSharp drawing is heavy enough - a full-screen
-shader, thousands of primitives - that the raster backend cannot keep up, but the
-result still has to be ordinary XAML content that clips, overlaps and lays out like
-any other element, on every head.
+**When you want this.** Your Skia drawing is heavy enough - a full-screen shader,
+thousands of primitives - that the raster backend cannot keep up, and it has to
+animate, but the result still has to be ordinary XAML content that clips, overlaps and
+lays out like any other element, on every head.
 
-**The MVVM shape.** A self-contained `SKXamlCanvas` subclass in a library. A UI-thread
-timer drives it; each tick draws one frame into an off-screen GPU surface from the
-platform's backend-neutral `SkiaGpuContext` (Graphics3DGL: OpenGL or OpenGL ES on
-every head except macOS, where it is Metal), reads it back once, and invalidates the
-canvas, whose paint handler presents the copy. Callers handle one `RenderFrame`
-event and draw on the canvas it hands them. Nothing above it knows a GPU is
-involved.
+**The MVVM shape.** A self-contained `SKCanvasElement` subclass in a library. A
+UI-thread timer asks for frames by calling `Invalidate()`; the platform answers with
+`RenderOverride` and the canvas of the frame the window is being composed from, so the
+drawing goes straight into that frame, on the GPU whenever the window is. There is no
+surface of its own, no read-back and no context to create or release. Callers handle
+one `RenderFrame` event and draw on the canvas it hands them. Nothing above it knows a
+GPU is involved.
 
 **Code.**
 
@@ -2667,75 +2806,62 @@ involved.
 public SkiaGpuCanvas()
 {
     _timer = new DispatcherTimer { Interval = FrameInterval(_targetFrameRate) };
-    _timer.Tick += (_, _) => RenderOneFrame();
+    _timer.Tick += (_, _) => Invalidate();
 
-    PaintSurface += OnPaintSurface;
     Loaded += (_, _) => UpdateTimer();
     Unloaded += (_, _) =>
     {
         _timer.Stop();
-        ReleaseGpu();
+        _isOnGpu = null;
+        _frame?.Dispose();
+        _frame = null;
     };
 }
 // ...
-private void RenderOneFrame()
+protected override void RenderOverride(SKCanvas canvas, Size area)
 {
     double scale = XamlRoot?.RasterizationScale ?? 1.0;
-    int width = (int)Math.Round(ActualWidth * scale);
-    int height = (int)Math.Round(ActualHeight * scale);
+    int width = (int)Math.Round(area.Width * scale);
+    int height = (int)Math.Round(area.Height * scale);
     if (width <= 0 || height <= 0 || RenderFrame == null) { return; }
-    // ...
-        if (UseGpu && EnsureGpu())
-        {
-            using (_gpu.BeginFrame())
-            {
-                if (_gpuSurface == null || _gpuSurfaceInfo.Width != width || _gpuSurfaceInfo.Height != height)
-                {
-                    _gpuSurface?.Dispose();
-                    _gpuSurface = SKSurface.Create(_gpu.GrContext, false, info)
-                        ?? throw new InvalidOperationException($"Could not create a {width}x{height} GPU surface.");
-                    _gpuSurfaceInfo = info;
-                }
 
-                DrawFrame(_gpuSurface.Canvas, info, scale);
-                _gpuSurface.Flush();
+    NoteWhereFramesAreDrawn(UseGpu && GraphiteRecorder != null);
 
-                //The one GPU -> processor copy per frame (needs the context current)
-                if (!_gpuSurface.ReadPixels(info, _frame.GetPixels(), _frame.RowBytes, 0, 0))
-                {
-                    Debug.WriteLine("SkiaGpuCanvas: the GPU frame could not be read back.");
-                    return;
-                }
-            }
-        }
-    // ...
-    Invalidate();
-}
-```
+    //The canvas works in layout units; the frame is drawn in pixels
+    canvas.Scale((float)(area.Width / width), (float)(area.Height / height));
 
-```csharp
-// From CodeBrix.Samples/PalmVisualizer/src/libs/PalmVisualizer.Rendering/SkiaGpuCanvas.cs
-//Creates the GPU context once the canvas is in a window; false means draw on the CPU
-private bool EnsureGpu()
-{
-    if (_gpuInitAttempted) { return _gpuAvailable; }
-
-    //TryCreate needs a live XamlRoot; before that, draw this frame on the CPU and retry
-    if (!IsLoaded || XamlRoot == null) { return false; }
-
-    _gpuInitAttempted = true;
-    string reason;
+    var info = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
     try
     {
-        if (SkiaGpuContext.TryCreate(XamlRoot, out _gpu))
+        if (UseGpu)
         {
-            _gpuAvailable = true;
-            Debug.WriteLine($"SkiaGpuCanvas: GPU rendering initialized (backend: {_gpu.Backend}).");
-            return true;
+            DrawFrame(canvas, info, scale);
         }
-        reason = "this head provides no GPU context";
+        // ... else into a raster surface: see the CPU fallback recipe
     }
-    // ...
+    catch (Exception e)
+    {
+        Debug.WriteLine($"SkiaGpuCanvas: the frame failed: {e}");
+    }
+}
+// ...
+private void DrawFrame(SKCanvas canvas, SKImageInfo info, double scale)
+{
+    _frameArgs.Set(canvas, info, (float)scale);
+    RenderFrame?.Invoke(this, _frameArgs);
+    _frameArgs.Set(null, default, 1f);
+}
+
+//The first frame decides what is reported; it is reported after the paint, because a handler may
+//  change the page and this runs while the window is being painted
+private void NoteWhereFramesAreDrawn(bool onGpu)
+{
+    bool isFirstFrame = _isOnGpu == null;
+    _isOnGpu = onGpu;
+    if (isFirstFrame && UseGpu && !onGpu)
+    {
+        DispatcherQueue?.TryEnqueue(() => GpuUnavailable?.Invoke(this, "this window is not drawn on the GPU"));
+    }
 }
 ```
 
@@ -2753,28 +2879,23 @@ _canvas.RenderFrame += (_, e) =>
 **Where to look.**
 `PalmVisualizer/src/libs/PalmVisualizer.Rendering/SkiaGpuCanvas.cs`
 `PalmVisualizer/src/libs/PalmVisualizer.Rendering/EtherealOpenGLSession.cs`
-`PalmVisualizer/src/libs/PalmVisualizer.Rendering/PalmVisualizer.Rendering.csproj`
-(the Graphics3DGL package reference that supplies `SkiaGpuContext`)
+(the class keeps the name of its dropdown entry; nothing in it uses OpenGL)
 
 **Sharp edges.**
-- Frames are drawn at the canvas's physical pixel size (layout size times the
-  rasterization scale), so presenting one is a 1:1 copy; it is only rescaled
-  between a resize and the next frame.
-- Every GPU call - creating the surface, drawing, flushing, reading back - happens
-  inside one `BeginFrame()` scope on the UI thread, because that scope is what makes
-  the context current.
-- The read-back is synchronous: the UI thread waits for the GPU to finish each
-  frame. A dispatcher timer means a frame that overruns the interval only delays the
-  next tick - frame rate is lost, never a backlog built up - but on a head that
-  also re-composites the window on the CPU this path can cost more than it saves;
-  the WebGPU path in
-  [Draw a scene with WebGpuRenderView and raw WGSL](#draw-a-scene-with-webgpurenderview-and-raw-wgsl)
-  overlaps its copy with the next frame instead.
-- `SkiaGpuContext.TryCreate` needs a live `XamlRoot`. Until the canvas is loaded the
-  frame is drawn on the CPU and the attempt is retried on the next frame.
-- The context is released on `Unloaded`, while the window still exists (GL
-  teardown needs it), and the surface is disposed inside a frame scope first. Taking
-  the canvas out of the visual tree is therefore how its owner releases the GPU.
+- `RenderOverride` runs whenever the window composes the element again, not only after
+  an `Invalidate()`. Draw the current state; never advance it by one step per call.
+- The canvas works in layout units, so the class scales it back and draws in physical
+  pixels, which is what lets a shader think in pixels at every display scale.
+- `GraphiteRecorder` is null while the window is drawn on the CPU, and readable only
+  inside `RenderOverride`. That is how the class knows on its first frame that there is
+  no GPU.
+- Never raise an event that may change the page from inside the paint. The
+  GPU-unavailable report is queued on the dispatcher for that reason.
+- A dispatcher timer means a frame that overruns the interval only delays the next
+  tick - frame rate is lost, never a backlog built up. Stop the timer on `Unloaded` and
+  while the visual is paused, and an idle canvas costs nothing.
+- For a visual written against WebGPU itself rather than Skia, see
+  [Draw a scene with WebGpuRenderView and raw WGSL](#draw-a-scene-with-webgpurenderview-and-raw-wgsl).
 
 ### Draw a scene with WebGpuRenderView and raw WGSL
 
@@ -2864,8 +2985,8 @@ public void OnDeviceLost(string reason) => ReleasePasses();
 ```csharp
 // From CodeBrix.Samples/PalmVisualizer/src/libs/PalmVisualizer.Rendering/WgslPass.cs
 /// <summary>
-/// One WGSL draw, with nothing but the raw CodeBrix.WebGpu.Native binding: a shader module
-/// with a "vs" and an "fs" entry point, a render pipeline for the view's colour format (its
+/// One WGSL draw, with nothing but the raw CodeBrix.GraphicsCore.WebGpu.Native binding: a shader
+/// module with a "vs" and an "fs" entry point, a render pipeline for the view's colour format (its
 /// layout derived from the shader), and one uniform buffer bound at group 0, binding 0. Created
 /// in the view's DeviceReady and released at DeviceLost; the device and queue stay the view's.
 /// </summary>
@@ -2906,10 +3027,10 @@ position, radius and alpha come from the uniform block:
   `OnDeviceLost`; `OnDeviceReady` releases any previous set first, so a second
   device report never leaks a pipeline. The renderer never releases the device or
   the queue - the view owns those.
-- The view's `Continuous` driver runs the frames on the UI thread. On the Skia heads
-  the view presents through its Readback path, which reads each frame back one frame
-  behind, so the copy overlaps the next frame's GPU work instead of stalling the UI
-  thread the way a synchronous read-back does.
+- The view's `Continuous` driver runs the frames on the UI thread. By default the view
+  presents through its Readback path, which reads each frame back one frame behind, so
+  the copy overlaps the next frame's GPU work instead of stalling the UI thread the way
+  a synchronous read-back does.
 - Read `PreferredFormat` from the view and build every pipeline's colour target
   for it.
 - The uniform blocks are reused arrays and the layouts are written to match the
@@ -3415,6 +3536,7 @@ copies the spans into its own API's buffers.
 /// is what makes the two versions the same visual. Call <see cref="Advance"/> once per
 /// rendered frame, on the thread that renders, then read the spans.
 /// </summary>
+// ...
 public sealed class EtherealScene
 {
     /// <summary>The number of stars in the starfield.</summary>
@@ -3478,7 +3600,7 @@ public void The_stars_shader_holds_every_star_of_the_scene()
 
 **When you want this.** The user can choose between renderers that each need a
 different view element - a Skia canvas for one, a WebGPU view for another - and
-switching must release the outgoing renderer's GPU context or device, with neither
+switching must release whatever the outgoing renderer holds on the GPU, with neither
 the page nor the view model naming a view type.
 
 **The MVVM shape.** The rendering library declares a one-property host interface:
@@ -3794,10 +3916,9 @@ runnable on the CPU path for a head, a machine or a test that cannot use one, an
 you want the two to be the same scene rather than two code paths.
 
 **The MVVM shape.** One property on the canvas, set once before the first frame,
-chosen from an environment variable so no rebuild is needed. The same property is
-what the canvas falls back to on its own when the head cannot give it a GPU
-context, and it says so through an event. The drawing code is identical either
-way.
+chosen from an environment variable so no rebuild is needed. When the window itself is
+drawn on the CPU the canvas's frames are too, without the switch, and it says so
+through an event. The drawing code is identical either way.
 
 **Code.**
 
@@ -3805,10 +3926,10 @@ way.
 // From CodeBrix.Samples/PalmVisualizer/src/libs/PalmVisualizer.Rendering/EtherealOpenGLSession.cs
 /// <summary>
 /// "Ethereal - OpenGL": the Ethereal scene drawn by <see cref="EtherealSkiaRenderer"/> on a
-/// <see cref="SkiaGpuCanvas"/> - GPU-accelerated Skia through the platform's
-/// <c>SkiaGpuContext</c>, which is OpenGL (or OpenGL ES) on every head except macOS, where it
-/// is Metal. Without a GPU context the same frames are drawn on the CPU and
-/// <see cref="IVisualizerSession.Problem"/> says so. Set the environment variable
+/// <see cref="SkiaGpuCanvas"/> - Skia straight into the window's frame, on the GPU whenever the
+/// window is drawn on the GPU. When the window is drawn on the CPU the same frames are too and
+/// <see cref="IVisualizerSession.Problem"/> says so. The name is the visualizer's original one;
+/// nothing here goes through OpenGL any more. Set the environment variable
 /// <c>PALMVISUALIZER_USE_CPU=1</c> to draw on the CPU deliberately.
 /// </summary>
 // ...
@@ -3824,14 +3945,22 @@ _canvas.GpuUnavailable += (_, reason) =>
 
 ```csharp
 // From CodeBrix.Samples/PalmVisualizer/src/libs/PalmVisualizer.Rendering/SkiaGpuCanvas.cs
-if (UseGpu && EnsureGpu())
+if (UseGpu)
 {
-    // ... draw into the GPU surface and read it back
+    DrawFrame(canvas, info, scale);
 }
 else
 {
-    using var surface = SKSurface.Create(info, _frame.GetPixels(), _frame.RowBytes);
-    DrawFrame(surface.Canvas, info, scale);
+    if (_frame == null || _frame.Width != width || _frame.Height != height)
+    {
+        _frame?.Dispose();
+        _frame = new SKBitmap(info);
+    }
+    using (var surface = SKSurface.Create(info, _frame.GetPixels(), _frame.RowBytes))
+    {
+        DrawFrame(surface.Canvas, info, scale);
+    }
+    canvas.DrawBitmap(_frame, 0, 0, new SKSamplingOptions(SKFilterMode.Linear));
 }
 ```
 
@@ -3851,11 +3980,10 @@ the render tier cannot change once the engine's scene pipeline exists)
   canvas's host is read for the first time.
 - The default is the negative test, so an unset or garbage value keeps the GPU
   path.
-- The CPU frame goes into the same processor-memory bitmap the GPU frame is read
-  back into, so presenting it is the same code either way.
-- A head that cannot provide a GPU context gets the CPU path without the switch,
-  and the event's reason reaches the status line, so a slow frame rate on such a
-  head is explained rather than mysterious.
+- The CPU frame is drawn at the same pixel size as the GPU one, into a bitmap that is
+  reused until the size changes, and the window only shows the finished picture.
+- A window that is drawn on the CPU needs no switch, and the event's reason reaches
+  the status line, so a slow frame rate there is explained rather than mysterious.
 - Because the fallback is Skia's raster backend, the same shader can be tested
   headlessly on a raster surface with no window and no GPU, which is exactly what
   the shader tests do.
@@ -3926,7 +4054,7 @@ renderer; nothing about resolution lives in the page.
 - The resolution cap means the on-screen image at the top of the ladder is scaled
   up. That is a deliberate trade, and the comment says so.
 
-### Draw a zoomable document canvas on an SKXamlCanvas subclass
+### Draw a zoomable document canvas on an SKCanvasElement subclass
 
 **When you want this.** Any document editor - a drawing surface, a map, a score, a
 diagram - that has to composite content and repaint fast.
@@ -3939,11 +4067,12 @@ referencing any UI type, and it subscribes to the model's invalidation events.
 
 ```csharp
 // From CodeBrix.Samples/Pinta.Brix/src/libs/Pinta.Brix.Controls/PintaCanvas.cs
-public sealed class PintaCanvas : SKXamlCanvas, ICanvasView
+public sealed class PintaCanvas : SKCanvasElement, ICanvasView
 {
     private Document? document;
     private CanvasRenderer? renderer;
     private Drawing.ImageSurface? canvas_surface;
+    private SKImage? canvas_image; // snapshot of canvas_surface; kept while the composite is unchanged
     private RectangleI? pending_dirty; // union of invalidated canvas rects; null = everything
     private bool surface_stale = true;
     private ToolCursor? tool_cursor;
@@ -3958,9 +4087,8 @@ public sealed class PintaCanvas : SKXamlCanvas, ICanvasView
 
     public PintaCanvas ()
     {
-        PaintSurface += OnPaintSurface;
         IsTabStop = true;
-
+        // ...
         PointerPressed += OnCanvasPointerPressed;
         PointerMoved += OnCanvasPointerMoved;
         PointerReleased += OnCanvasPointerReleased;
@@ -3970,12 +4098,12 @@ public sealed class PintaCanvas : SKXamlCanvas, ICanvasView
         // ...
     }
 
-    private void OnPaintSurface (object? sender, SKPaintSurfaceEventArgs e)
+    //The canvas is the window's own, already scaled to the element's logical
+    //space: the space the pointer input and the view size are measured in.
+    //It runs whenever the window is composed again, not only after Invalidate.
+    protected override void RenderOverride (SKCanvas canvas, Windows.Foundation.Size area)
     {
-        SKCanvas canvas = e.Surface.Canvas;
-        canvas.Clear (SKColors.Transparent);
-
-        if (document is null || renderer is null)
+        if (document is null || renderer is null || area.Width <= 0 || area.Height <= 0)
             return;
 
         Size imageSize = document.ImageSize;
@@ -3983,6 +4111,15 @@ public sealed class PintaCanvas : SKXamlCanvas, ICanvasView
 
         // 1. Refresh the unscaled composite of all layers.
         canvas_surface ??= new Drawing.ImageSurface (Drawing.Format.Argb32, imageSize.Width, imageSize.Height);
+
+        if (surface_stale || pending_dirty is not null) {
+            // ...
+            renderer.Render (layers, canvas_surface, new PointI (0, 0), dirty);
+            canvas_image?.Dispose ();
+            canvas_image = null;
+            surface_stale = false;
+            pending_dirty = null;
+        }
         // ...
         // 3. The composite, scaled for zoom: nearest-neighbor when zoomed in,
         //    linear when zoomed out (matching upstream).
@@ -3990,8 +4127,9 @@ public sealed class PintaCanvas : SKXamlCanvas, ICanvasView
         SKSamplingOptions sampling = scale >= 1
             ? new SKSamplingOptions (SKFilterMode.Nearest)
             : new SKSamplingOptions (SKFilterMode.Linear);
-        canvas.DrawBitmap (
-            canvas_surface.Bitmap,
+        canvas_image ??= SKImage.FromBitmap (canvas_surface.Bitmap);
+        canvas.DrawImage (
+            canvas_image,
             new SKRect (0, 0, viewSize.Width, viewSize.Height),
             sampling);
         // ...
@@ -4009,6 +4147,12 @@ public sealed class PintaCanvas : SKXamlCanvas, ICanvasView
 - Nearest-neighbor above one-to-one and linear below is what keeps a zoomed-in
   pixel editor from looking blurred.
 - `IsTabStop = true` is needed or the canvas never receives key events.
+- `RenderOverride` runs whenever the window composes the element again, so nothing in
+  it may be expensive when the document has not changed: the composite and the image
+  made from it are kept, and both are renewed only after an edit.
+- The canvas is already in the element's logical units, the units pointer positions
+  arrive in, so the drawing code never sees the display scale. It is not cleared
+  either; the checkerboard is what covers the element's background.
 
 ### Repaint only the dirty rectangle of a cached composite
 
@@ -4200,42 +4344,90 @@ private void ZoomToScaleAroundViewPoint (double newScale, PointD center_point)
   one; the interface implementation shadows it deliberately.
 - The scroll viewer's own zoom is disabled: all zoom is the model's.
 
-### Scale a Skia drawn control from surface pixels to logical units
+### Draw in physical pixels on a canvas that works in logical units
 
-**When you want this.** Any Skia canvas whose drawing code is written in the
-element's own coordinates and must look right on a scaled display.
+**When you want this.** You draw with an `SKCanvasElement`, whose canvas is already
+scaled to the element's own coordinates, and part of the drawing counts pixels instead:
+a renderer that hands back a frame of an exact size, a drawing session that composes a
+bitmap, a shader that thinks in pixels.
 
-**The MVVM shape.** One line in the paint handler. It is a view concern entirely.
+**The MVVM shape.** A few lines in the element, and entirely a view concern. The
+element works out the size in pixels, scales the canvas back, and hands both on; the
+view model or its painter never learns that the display is scaled.
 
 **Code.**
 
 ```csharp
-// From CodeBrix.Samples/Pinta.Brix/src/libs/Pinta.Brix.Controls/Widgets/HistogramWidget.cs
-private void OnPaintSurface (object? sender, SKPaintSurfaceEventArgs e)
+// From CodeBrix.Samples/PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Core/Display/SceneCanvas.cs
+/// <summary>
+/// The app's drawing surface: an <see cref="SKCanvasElement"/>, which draws straight on the window,
+/// that hands its painting to whoever subscribed to <see cref="PaintScene"/>. An
+/// <see cref="IScenePainter"/> works in screen pixels (it renders a frame of exactly that size), so
+/// the canvas is scaled from the page's units to pixels for the handler, and the picture stays sharp
+/// on a scaled display.
+/// </summary>
+public sealed partial class SceneCanvas : SKCanvasElement
 {
-    SKCanvas canvas = e.Surface.Canvas;
-    canvas.Clear (SKColors.Transparent);
+    /// <summary>
+    /// Raised on the UI thread to paint the current scene, with the canvas and its size in pixels.
+    /// The canvas is the window's own: it is not cleared, and nothing is drawn outside the element.
+    /// </summary>
+    public event Action<SKCanvas, SKImageInfo> PaintScene;
 
-    if (ActualWidth <= 0 || ActualHeight <= 0)
+    /// <summary>How many screen pixels one of the page's units is, on each axis.</summary>
+    public double PixelScale => XamlRoot?.RasterizationScale ?? 1.0;
+
+    /// <inheritdoc />
+    protected override void RenderOverride(SKCanvas canvas, Size area)
+    {
+        var scale = PixelScale;
+        var info = new SKImageInfo(
+            (int)Math.Round(area.Width * scale),
+            (int)Math.Round(area.Height * scale));
+
+        canvas.Save();
+        canvas.Scale((float)(1 / scale));
+        PaintScene?.Invoke(canvas, info);
+        canvas.Restore();
+    }
+}
+```
+
+A control written in logical units needs none of this. It draws at the size it is
+handed:
+
+```csharp
+// From CodeBrix.Samples/Pinta.Brix/src/libs/Pinta.Brix.Controls/Widgets/HistogramWidget.cs
+//The canvas is already scaled to the element's logical space.
+protected override void RenderOverride (SKCanvas canvas, Windows.Foundation.Size area)
+{
+    if (area.Width <= 0 || area.Height <= 0)
         return;
 
-    //The surface is physical pixels; draw in the element's logical space.
-    canvas.Scale (e.Info.Width / (float) ActualWidth, e.Info.Height / (float) ActualHeight);
-
-    SKRect rect = SKRect.Create (0, 0, (float) ActualWidth, (float) ActualHeight);
+    SKRect rect = SKRect.Create (0, 0, (float) area.Width, (float) area.Height);
     // ... draw in logical units from here on
 }
 ```
 
 **Where to look.**
+`PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Core/Display/SceneCanvas.cs`
 `Pinta.Brix/src/libs/Pinta.Brix.Controls/Widgets/HistogramWidget.cs`
 `Pinta.Brix/src/libs/Pinta.Brix.Controls/Widgets/ColorGradientWidget.cs`
 
+**Also shown by.**
+`KenneyAssetBrowser/src/libs/KenneyAssetBrowser.Rendering/Images/ImagePainterCanvas.cs`,
+`PainDiagram/Shared/Drawing/DrawingCanvas.cs`,
+`PalmVisualizer/src/libs/PalmVisualizer.Rendering/SkiaGpuCanvas.cs` and
+`WebcamPainter/src/libs/WebcamPainter.Painting/PaintCanvas.cs`
+
 **Sharp edges.**
-- Guard the actual size against zero before dividing; a paint can arrive before
-  the first layout pass.
-- The gradient widget takes the opposite approach and computes everything from the
-  actual size directly, so the two show both options side by side.
+- Skipping the step is not an error, only soft: a bitmap made at the logical size is
+  magnified by the display scale the canvas carries.
+- Pointer positions arrive in logical units, so an element that draws in pixels has to
+  publish its scale for whoever turns a position into a pixel - here `PixelScale`.
+- Scale back by the same factor the size was multiplied by, and restore the canvas
+  afterwards if anything else is drawn on it.
+- Guard the size against zero; an element can be painted before it has any area.
 
 ### Turn raw pixel surfaces into XAML image sources
 
@@ -4300,7 +4492,7 @@ back to a text label rather than showing an empty square.
   least recently used entry keeps a caller that asks for arbitrary sizes from
   growing it forever.
 
-### Honor EXIF orientation when decoding with SkiaSharp codecs
+### Honor EXIF orientation when decoding with Skia codecs
 
 **When you want this.** You decode photographs and want them upright, the way
 every other image viewer shows them.
@@ -4412,7 +4604,7 @@ doc.Selection.SelectionClipper.AddPaths (doc.Selection.SelectionPolygons, PolyTy
 - Coordinates are integer paths, so the engine converts its own point type in both
   directions around every call.
 
-### Give a headless library a drawing facade over SkiaSharp
+### Give a headless library a drawing facade over Skia
 
 **When you want this.** A large body of drawing code, ported or original, that you
 want to keep independent of any one graphics API, or that expects an
@@ -4420,7 +4612,7 @@ immediate-mode vector API.
 
 **The MVVM shape.** A small drawing namespace in the model library - context,
 surface, path, pattern, matrix, region. Everything above draws through it; only
-the facade knows SkiaSharp.
+the facade knows Skia.
 
 **Code.**
 
@@ -4428,7 +4620,7 @@ the facade knows SkiaSharp.
 // From CodeBrix.Samples/Pinta.Brix/src/libs/Pinta.Brix.Engine/Drawing/ImageSurface.cs
 // Pinta.Brix drawing-layer bitmap surface: a premultiplied-BGRA32 pixel
 // buffer with span access, mirroring the surface API the upstream Pinta code
-// used. Backed by an SKBitmap so drawing Contexts and SkiaSharp interop share
+// used. Backed by an SKBitmap so drawing Contexts and Skia interop share
 // the same pixel memory with no copies.
 // ...
 public ImageSurface (Format format, int width, int height)
@@ -4495,7 +4687,7 @@ xmlns:lottie="clr-namespace:CommunityToolkit.WinUI.Lottie;assembly=CodeBrix.Plat
 ...
 <Button Grid.Row="4" Grid.Column="1" Width="80" Height="50"
         VerticalAlignment="Center" HorizontalAlignment="Left"
-        Command="{d:Binding ShowOsInfoCommand}">
+        a:AutomationProperties.Name="Operating system information" Command="{d:Binding ShowOsInfoCommand}">
     <StackPanel Orientation="Horizontal">
         <AnimatedVisualPlayer AutoPlay="True"
                               HorizontalAlignment="Center"
@@ -4532,9 +4724,8 @@ xmlns:lottie="using:CodeBrix.Platform.WinUI.Lottie"
 - The same animation file is loaded by the custom embedded-resource URI on the
   Skia heads and by a packaged content URI on WinUI, because the WinUI project
   ships it as content.
-- The Lottie player on the Skia heads needs the Lottie add-in and its animation
-  library, both referenced from the library that carries the application's
-  packages.
+- The Lottie player on the Skia heads needs the Lottie add-in and nothing else. It is
+  referenced once, from the library that carries the application's packages.
 
 ### Decimate incoming samples to a fixed point budget so redraw cost stays flat
 
@@ -4638,7 +4829,9 @@ not available. This is the two-element form of
 [Offer a CPU fallback for a GPU rendering path behind one switch](BLUEPRINTS-GraphicsAndRendering.md#offer-a-cpu-fallback-for-a-gpu-rendering-path-behind-one-switch):
 there the same canvas is told which backend to use before it starts, here two
 different canvas types share one cell and the page settles on whichever one
-actually came up.
+actually came up. It applies to SimpleCbxVideoPlayer, which draws through SkiaSharp
+and an OpenGL canvas; an application that draws on an `SKCanvasElement` has
+one canvas, which is on the GPU whenever its window is.
 
 **The MVVM shape.** The page owns the settling, because inserting an element and
 collapsing one is the one thing only a page can do. It ends in a single call that
@@ -4783,7 +4976,9 @@ model's picture of the world cannot flip underneath it.
 **When you want this.** A library of yours - a presenter, a renderer, an effect
 chain - needs the host's `GRContext` to do its work on the graphics device, and
 you have to give it one from somewhere. The only place the context is reliably
-current is inside the paint handler the canvas raised.
+current is inside the paint handler the canvas raised. It applies to
+SimpleCbxVideoPlayer, whose canvas hands out a `GRContext`; an `SKCanvasElement` offers
+its `GraphiteContext` inside `RenderOverride` instead.
 
 **The MVVM shape.** The page's paint handler passes the context straight through
 to the view model, which forwards it to the library and keeps no graphics state of

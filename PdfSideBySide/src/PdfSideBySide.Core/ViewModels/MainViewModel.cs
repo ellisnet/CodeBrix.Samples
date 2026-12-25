@@ -226,7 +226,7 @@ public class MainViewModel : SimpleViewModel, IPdfFileBridge
 
     /// <summary>
     /// Convenience for repeated comparisons: launching a head as
-    /// <c>PdfSideBySide.LinuxX11 left.pdf right.pdf</c> pre-loads the two documents, so the
+    /// <c>PdfSideBySide.Linux left.pdf right.pdf</c> pre-loads the two documents, so the
     /// user need not browse for them. Anything that goes wrong is reported in the status line.
     /// </summary>
     private async Task OpenStartupDocumentsAsync()

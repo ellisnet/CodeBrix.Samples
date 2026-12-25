@@ -1,5 +1,5 @@
+using CodeBrix.GraphicsCore.Skia;
 using CodeBrix.Platform.Simple;
-using SkiaSharp;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -10,6 +10,7 @@ using WebcamPainter.Bridges;
 using WebcamPainter.Painting;
 using WebcamPainter.Vision;
 using WebcamPainter.Webcam;
+using Windows.Foundation;
 
 namespace WebcamPainter.ViewModels;
 
@@ -101,19 +102,19 @@ public class MainViewModel : SimpleViewModel, IFileSaveBridge, ICanvasBridge
     /// hand crosshair in Paint Mode. The mode decision lives here, so the page's paint handler
     /// is a single forward (see <see cref="ICanvasBridge"/>) and stays out of application state.
     /// </summary>
-    /// <param name="surface">The Skia surface to render onto.</param>
-    /// <param name="info">The image info describing the surface.</param>
-    public void RenderMainCanvas(SKSurface surface, SKImageInfo info)
+    /// <param name="canvas">The Skia canvas to render onto.</param>
+    /// <param name="area">The size to fill, in device-independent pixels.</param>
+    public void RenderMainCanvas(SKCanvas canvas, Size area)
     {
         var session = _paintSession;
         if (IsPaintMode && session != null)
         {
-            PaintCanvasHelper.Render(surface, info, session,
+            PaintCanvasHelper.Render(canvas, area, session,
                 CrosshairNormX, CrosshairNormY, IsBrushPainting);
         }
         else
         {
-            _mainRenderer.Render(surface, info, _captureService, mirror: true);
+            _mainRenderer.Render(canvas, area, _captureService, mirror: true);
         }
     }
 

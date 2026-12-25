@@ -26,10 +26,10 @@
 
 using System;
 using System.Linq;
+using CodeBrix.GraphicsCore.Skia;
+using CodeBrix.Platform.UI.Graphics;
 using Microsoft.UI.Xaml.Input;
 using Pinta.Brix.Engine;
-using SkiaSharp;
-using SkiaSharp.Views.Windows;
 
 namespace Pinta.Brix.Controls;
 //was previously: namespace Pinta.Gui.Widgets;
@@ -39,7 +39,7 @@ namespace Pinta.Brix.Controls;
 /// the Levels dialog uses one for the input range and one for the output
 /// range. Upstream is a Gtk.DrawingArea; here it is a Skia-drawn control.
 /// </summary>
-public sealed class ColorGradientWidget : SKXamlCanvas
+public sealed class ColorGradientWidget : SKCanvasElement
 {
 	private const double X_pad = 0.15; // gradient horizontal padding
 	private const double Y_pad = 0.03; // gradient vertical padding
@@ -60,7 +60,6 @@ public sealed class ColorGradientWidget : SKXamlCanvas
 
 		ValueIndex = -1;
 
-		PaintSurface += OnPaintSurface;
 		PointerMoved += OnPointerMovedHandler;
 		PointerPressed += OnPointerPressedHandler;
 		PointerReleased += OnPointerReleasedHandler;
@@ -298,16 +297,11 @@ public sealed class ColorGradientWidget : SKXamlCanvas
 		}
 	}
 
-	private void OnPaintSurface (object? sender, SKPaintSurfaceEventArgs e)
+	//The canvas is already scaled to the element's logical space.
+	protected override void RenderOverride (SKCanvas canvas, Windows.Foundation.Size area)
 	{
-		SKCanvas canvas = e.Surface.Canvas;
-		canvas.Clear (SKColors.Transparent);
-
-		if (ActualWidth <= 0 || ActualHeight <= 0)
+		if (area.Width <= 0 || area.Height <= 0)
 			return;
-
-		//The surface is physical pixels; draw in the element's logical space.
-		canvas.Scale (e.Info.Width / (float) ActualWidth, e.Info.Height / (float) ActualHeight);
 
 		DrawGradient (canvas);
 		DrawTriangles (canvas);

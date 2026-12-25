@@ -50,12 +50,12 @@ public sealed partial class MainPage : Page
         InitializeComponent();
 
         //Which of the two things the main canvas shows is application state, so the handler
-        //  forwards the surface and lets the view model draw (see ICanvasBridge)
-        MainCanvas.PaintSurface += (_, e) =>
-            (DataContext as ICanvasBridge)?.RenderMainCanvas(e.Surface, e.Info);
+        //  forwards the canvas and lets the view model draw (see ICanvasBridge)
+        MainCanvas.Paint += (canvas, area) =>
+            (DataContext as ICanvasBridge)?.RenderMainCanvas(canvas, area);
 
-        SelfViewCanvas.PaintSurface += (_, e) =>
-            _selfViewRenderer.Render(e.Surface, e.Info, ViewModel?.CaptureService, mirror: true);
+        SelfViewCanvas.Paint += (canvas, area) =>
+            _selfViewRenderer.Render(canvas, area, ViewModel?.CaptureService, mirror: true);
 
         MainCanvas.SizeChanged += (_, _) => MainCanvas.Invalidate();
         SelfViewCanvas.SizeChanged += (_, _) => SelfViewCanvas.Invalidate();

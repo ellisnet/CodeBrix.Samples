@@ -16,15 +16,15 @@ It is the reference application for running real-time webcam capture and on-devi
 computer vision inside an ordinary CodeBrix.Platform XAML application, and for the
 "application plus extra library assemblies" project layout: three self-contained
 libraries under `src/libs`, each with a mirrored test project under `tests/libs`,
-composed by a single view model that the six heads share.
+composed by a single view model that the heads share.
 
 ## What this sample shows a CodeBrix.Platform developer
 
 - Enumerating the connected cameras and running a live capture session from a plain
   service, with no camera-library type reaching the view model: [Enumerate cameras and start a live capture session](../BLUEPRINTS-MediaAndVision.md#enumerate-cameras-and-start-a-live-capture-session).
 - Wrapping the device object so a `ComboBox` can bind straight to the collection: [Wrap a device library type so the view model never sees it](../BLUEPRINTS-MediaAndVision.md#wrap-a-device-library-type-so-the-view-model-never-sees-it).
-- Blitting live BGRA frames onto an `SKXamlCanvas` subclass, aspect-fit, letterboxed
-  and selfie-mirrored: [Show live video on an SKXamlCanvas subclass](../BLUEPRINTS-ViewsAndControls.md#show-live-video-on-an-skxamlcanvas-subclass).
+- Blitting live BGRA frames onto an `SKCanvasElement` subclass, aspect-fit, letterboxed
+  and selfie-mirrored: [Show live video on a canvas subclass](../BLUEPRINTS-ViewsAndControls.md#show-live-video-on-an-skcanvaselement-subclass).
 - Grabbing a still from one command and standing up a whole second pipeline behind
   it before the mode flag flips: [Capture a still and start a second pipeline from a command](../BLUEPRINTS-MVVM.md#capture-a-still-and-start-a-second-pipeline-from-a-command).
 - Running inference on a worker thread that drops stale frames instead of ever
@@ -95,7 +95,6 @@ composed by a single view model that the six heads share.
 - Setting a bundled font as the default for all text and exposing it as a resource
   key: [Set a bundled font as the default text font and register script fallbacks](../BLUEPRINTS-AppStructureAndStartup.md#set-a-bundled-font-as-the-default-text-font-and-register-script-fallbacks).
 - Wiring console logging that only exists in Debug builds, before the host is built: [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds).
-- Forcing the software render surface after `Build()` on the WinWpfSkia head: [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
 - Keeping implementation types internal while still testing them directly: [Expose library internals to its test project](../BLUEPRINTS-Testing.md#expose-library-internals-to-its-test-project).
 - Adding, in a test project, the native assets a head would normally have supplied: [Add the native assets a head would have supplied](../BLUEPRINTS-Testing.md#add-the-native-assets-a-head-would-have-supplied).
 - Reading a committed fixture image from beside the test binary: [Read a committed fixture from beside the test binary](../BLUEPRINTS-Testing.md#read-a-committed-fixture-from-beside-the-test-binary).
@@ -107,23 +106,19 @@ or .NET MAUI heads, so there is one solution and no Windows-only companion.
 
 | Solution | Open it on | Contains |
 | --- | --- | --- |
-| `WebcamPainter.slnx` | Linux, macOS, Windows | The shared UI project, `WebcamPainter.Core`, the six heads, a `Libraries` solution folder with the three side libraries, and a `Tests` solution folder with their three test projects and the PlayTests project |
+| `WebcamPainter.slnx` | Linux, macOS, Windows | The shared UI project, `WebcamPainter.Core`, the heads, a `Libraries` solution folder with the three side libraries, and a `Tests` solution folder with their three test projects and the PlayTests project |
 
 ### The heads
 
 | Project | Platform |
 | --- | --- |
-| `src/WebcamPainter.LinuxX11` | Linux desktop, X11 |
-| `src/WebcamPainter.LinuxWayland` | Linux desktop, Wayland |
+| `src/WebcamPainter.Linux` | Linux desktop, in an X11 or a Wayland session |
 | `src/WebcamPainter.LinuxFrameBuffer` | Linux framebuffer |
 | `src/WebcamPainter.MacOS` | macOS |
-| `src/WebcamPainter.Win32Skia` | Windows, native Win32 window |
-| `src/WebcamPainter.WinWpfSkia` | Windows, Skia hosted in WPF |
+| `src/WebcamPainter.Windows` | Windows |
 
-Every head is a `Program.cs` and a csproj. Five of them target `net10.0`; only
-`WebcamPainter.WinWpfSkia` targets `net10.0-windows`, and it sets
-`EnableWindowsTargeting` so it still restores and builds on Linux and macOS even
-though it runs only on Windows.
+Every head is a `Program.cs` and a csproj, and every head targets `net10.0`, so the
+whole solution restores and builds on Linux, macOS and Windows.
 
 ### Prerequisites
 
@@ -154,11 +149,13 @@ though it runs only on Windows.
 ### Running one head
 
 ```text
-dotnet run --project src/WebcamPainter.LinuxX11/WebcamPainter.LinuxX11.csproj
+dotnet run --project src/WebcamPainter.Linux/WebcamPainter.Linux.csproj
 ```
 
-Substitute any other head project. Building the Windows heads on Linux or macOS is
-supported; running them is not.
+Substitute any other head project. The Linux head is one program for both kinds of
+session: it is a Wayland client in a Wayland session and an X11 client in an X11
+session. Building the Windows head on Linux or macOS is supported; running it there is
+not.
 
 ### Tests
 
@@ -175,20 +172,18 @@ Microsoft.Testing.Platform runner:
 }
 ```
 
-Because of that, a plain `dotnet test` can report that zero tests were discovered.
-The way that always works is to build the test project and run its binary directly:
+Name the project to run with `--project`; running its built binary directly works too:
 
 ```text
-dotnet build tests/libs/WebcamPainter.Vision.Tests/WebcamPainter.Vision.Tests.csproj -c Release
-dotnet tests/libs/WebcamPainter.Vision.Tests/bin/Release/net10.0/WebcamPainter.Vision.Tests.dll
+dotnet test --project tests/libs/WebcamPainter.Vision.Tests/WebcamPainter.Vision.Tests.csproj -c Release
 ```
 
 Two of the projects need real native libraries, and their csproj files arrange it:
 `WebcamPainter.Painting.Tests` renders actual Skia raster surfaces and references the
-SkiaSharp native assets for Linux, macOS and Windows;
-`WebcamPainter.Vision.Tests` runs real inference and references the native OpenCV
-package for the build OS through `$([MSBuild]::IsOSPlatform('...'))` conditions, and
-copies its fixture photograph to the output folder. Neither the Vision nor the Webcam
+native CodeBrix.GraphicsCore packages, and `WebcamPainter.Vision.Tests` runs real
+inference and references the native OpenCV package; both pick the packages for the
+build OS through `$([MSBuild]::IsOSPlatform('...'))` conditions. The
+Vision tests also copy their fixture photograph to the output folder. Neither the Vision nor the Webcam
 tests need a camera: device enumeration talks straight to the OS and returns an empty
 list on a machine without one.
 
@@ -214,12 +209,10 @@ WebcamPainter/
                                           the highlighter button item), Bridges/ (the two page
                                           contracts), Converters/ColorToBrushConverter.cs,
                                           Helpers/HostHelper.cs, Helpers/FileDialogHelper.cs
-    WebcamPainter.LinuxX11/             Head: Program.cs and a csproj
-    WebcamPainter.LinuxWayland/         Head: Program.cs and a csproj
+    WebcamPainter.Linux/                Head: Program.cs and a csproj; X11 and Wayland
     WebcamPainter.LinuxFrameBuffer/     Head: Program.cs and a csproj
     WebcamPainter.MacOS/                Head: Program.cs and a csproj
-    WebcamPainter.Win32Skia/            Head: Program.cs and a csproj
-    WebcamPainter.WinWpfSkia/           Head: Program.cs and a csproj
+    WebcamPainter.Windows/              Head: Program.cs and a csproj
     libs/
       WebcamPainter.Webcam/             Capture service, camera wrapper, captured photo,
                                           CameraCanvas and the live-video renderer
@@ -238,8 +231,9 @@ WebcamPainter/
 
 Dependency direction is strictly one way and worth copying. The three `src/libs`
 libraries know nothing about each other, nothing about `WebcamPainter.Core` and
-nothing about the view model; each carries only the packages it needs, and none of
-them references the CodeBrix.Platform application framework.
+nothing about the view model; each carries only the packages it needs. The Webcam and
+Painting libraries reference CodeBrix.Platform for `SKCanvasElement`, the base class of
+their canvases; the Vision library does not reference it at all.
 `WebcamPainter.Core` project-references all three, adds CodeBrix.Platform and the
 bundled font, and contributes the view model, the two bridge contracts it implements,
 one value converter and two helpers. Each head
@@ -260,14 +254,14 @@ namespace differ, XAML that names the view model has to give both
 
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
-| CodeBrix.Platform | The XAML framework and the Simple MVVM toolkit: `SimpleViewModel`, `SimpleCommand`, `[AffectsCommands]`, `SimpleServiceResolver`, `IHostBuilderProvider`, `IXamlRootGetter`, `InvokeOnMainThread`, `ConfirmDialog`, `ShowError`, the `Binding` markup extension, `BoolToVisibilityConverter` and `CodeBrixPlatformHostBuilder` | `src/WebcamPainter.Core/`, `src/WebcamPainter.UI/` |
-| CodeBrix.Platform runtime backend (one package per head) | Supplies the windowing and render backend selected by the head's single `Use...()` call | the six `src/WebcamPainter.<head>/` projects |
+| CodeBrix.Platform | The XAML framework and the Simple MVVM toolkit: `SimpleViewModel`, `SimpleCommand`, `[AffectsCommands]`, `SimpleServiceResolver`, `IHostBuilderProvider`, `IXamlRootGetter`, `InvokeOnMainThread`, `ConfirmDialog`, `ShowError`, the `Binding` markup extension, `BoolToVisibilityConverter` and `CodeBrixPlatformHostBuilder`; and `SKCanvasElement`, subclassed twice so the XAML can name the two canvases | `src/WebcamPainter.Core/`, `src/WebcamPainter.UI/`, `src/libs/WebcamPainter.Webcam/CameraCanvas.cs`, `src/libs/WebcamPainter.Painting/PaintCanvas.cs` |
+| CodeBrix.Platform runtime backend (one package per head) | Supplies the windowing and render backend selected by the head's single `Use...()` call | the `src/WebcamPainter.<head>/` projects |
 | CodeBrix.Platform Fonts.Roboto | Bundles Roboto, set as the application's default text font and exposed as a `FontFamily` resource key | `src/WebcamPainter.Core/`, `src/WebcamPainter.UI/App.xaml` |
-| CodeBrix.Platform SkiaSharp Views | Supplies `SKXamlCanvas`, subclassed twice so the XAML can name the two canvases | `src/libs/WebcamPainter.Webcam/CameraCanvas.cs`, `src/libs/WebcamPainter.Painting/PaintCanvas.cs` |
+| CodeBrix.GraphicsCore | The Skia canvas, bitmaps and paints used by the two renderers, plus the native packages the painting tests need; in the application it arrives with CodeBrix.Platform, which draws with it | `src/libs/WebcamPainter.Webcam/CameraCanvas.cs`, `src/libs/WebcamPainter.Painting/PaintCanvas.cs`, `tests/libs/WebcamPainter.Painting.Tests/` |
 | CodeBrix.Webcam | Camera enumeration, the live capture session with its latest-frame cache, and in-memory stills | `src/libs/WebcamPainter.Webcam/` |
-| CodeBrix.Imaging.Drawing (brings CodeBrix.Imaging) | The drawing session created from raw BGRA, one layer per highlighter color, normalized-coordinate stroke input, letterbox and scaling math, clear and JPEG export | `src/libs/WebcamPainter.Painting/` |
+| CodeBrix.Imaging.Drawing, its CodeBrix.GraphicsCore package (brings CodeBrix.Imaging) | The drawing session created from raw BGRA, one layer per highlighter color, normalized-coordinate stroke input, letterbox and scaling math, clear and JPEG export | `src/libs/WebcamPainter.Painting/` |
 | CodeBrix.VideoProcessing.OpenCV5 (managed binding) | Reads both TFLite models through the DNN module and does the frame preparation, letterboxing, affine warp and tensor reads | `src/libs/WebcamPainter.Vision/` |
-| CodeBrix.VideoProcessing.OpenCV5 native packages (per runtime identifier) | The native OpenCV library, fanned out across the heads: both Linux identifiers on the three Linux heads, both macOS identifiers on the macOS head, both Windows identifiers on both Windows heads | the six head csproj files, and `tests/libs/WebcamPainter.Vision.Tests/` for the build OS |
+| CodeBrix.VideoProcessing.OpenCV5 native packages (per runtime identifier) | The native OpenCV library, fanned out across the heads: both Linux identifiers on the Linux and framebuffer heads, both macOS identifiers on the macOS head, both Windows identifiers on the Windows head | the head csproj files, and `tests/libs/WebcamPainter.Vision.Tests/` for the build OS |
 | SilverAssertions | The assertion style in all three test projects | `tests/libs/` |
 
 Third-party libraries:
@@ -276,7 +270,6 @@ Third-party libraries:
 | --- | --- | --- |
 | Microsoft.Extensions.Hosting | The generic host behind the `IHostBuilderProvider` that `SimpleServiceResolver` is created with | `src/WebcamPainter.Core/Helpers/HostHelper.cs` |
 | Microsoft.Extensions.Logging.Console | The Debug-only console logger factory installed before the host is built | `src/WebcamPainter.UI/App.xaml.cs` |
-| SkiaSharp | The surfaces, bitmaps and paints used by the two renderers, plus the native assets the painting tests need | `src/libs/WebcamPainter.Webcam/CameraCanvas.cs`, `src/libs/WebcamPainter.Painting/PaintCanvas.cs`, `tests/libs/WebcamPainter.Painting.Tests/` |
 | xUnit | The test framework in all three test projects, run as self-executing binaries | `tests/libs/` |
 
 ## Worth studying in this application
@@ -430,18 +423,22 @@ in the exported image. See [Keep a mirrored preview and a mirrored drawing consi
 
 The main viewer is a `PaintCanvas`; it shows the mirrored live preview in Capture
 Mode and the painting plus the crosshair in Paint Mode. The small self-view beside
-the color buttons in Paint Mode is a `CameraCanvas`. Both are empty `SKXamlCanvas`
-subclasses that exist purely so the XAML can name the element; the drawing lives in
+the color buttons in Paint Mode is a `CameraCanvas`. Both are `SKCanvasElement`
+subclasses that exist purely so the XAML can name the element, with a `Paint` event as
+their only member; the drawing lives in
 `WebcamFrameRenderer` and in the painting render helper, both declared alongside
 their canvas class. The crosshair helper takes the session plus three primitive
 values and draws a ring sized by the drawing session's own view scaling, with a dark
-halo underneath so it stays readable over bright and dark photo content.
+halo underneath so it stays readable over bright and dark photo content. The canvas
+works in device-independent pixels and carries the display scale; the drawing session
+composes its picture in a bitmap, so that helper takes the scale off the canvas and
+renders in physical pixels, which keeps the photo sharp on a scaled display.
 
 `ICanvasBridge`, in `src/WebcamPainter.Core/Bridges/`, carries both directions of
 that arrangement. Page to view model: two `Action` delegates the page assigns on
 `DataContextChanged`, which the view model invokes to ask for a repaint and which
 marshal onto the UI thread themselves. View model to page: `RenderMainCanvas`, which
-the main canvas's `PaintSurface` handler forwards its surface to in one line, because
+the main canvas's `Paint` handler forwards its canvas to in one line, because
 which of the two things that canvas shows is application state rather than a view
 decision. The view model therefore owns the main canvas's `WebcamFrameRenderer` and
 the page owns the self-view's. Read `src/WebcamPainter.UI/Views/MainPage.xaml`, then
@@ -449,7 +446,7 @@ the page owns the self-view's. Read `src/WebcamPainter.UI/Views/MainPage.xaml`, 
 renderer per canvas, because each caches its own pixel buffer and bitmap; invalidate
 on `SizeChanged` or the frame keeps its old letterbox after a resize; and subscribe
 `DataContextChanged` before `InitializeComponent()`, because that call may be what
-sets the data context. See [Show live video on an SKXamlCanvas subclass](../BLUEPRINTS-ViewsAndControls.md#show-live-video-on-an-skxamlcanvas-subclass),
+sets the data context. See [Show live video on a canvas subclass](../BLUEPRINTS-ViewsAndControls.md#show-live-video-on-an-skcanvaselement-subclass),
 [Draw a brush sized cursor over a rendered drawing session](../BLUEPRINTS-GraphicsAndRendering.md#draw-a-brush-sized-cursor-over-a-rendered-drawing-session),
 [Let the page invalidate a canvas through a bridge interface](../BLUEPRINTS-PlatformServices.md#let-the-page-invalidate-a-canvas-through-a-bridge-interface),
 [Send the paint call back to the view model through the canvas bridge](../BLUEPRINTS-PlatformServices.md#send-the-paint-call-back-to-the-view-model-through-the-canvas-bridge)
@@ -464,7 +461,7 @@ the shared picker method to it, through the interface, in the same
 the delegate when it is present, treats an empty result as a cancel, and falls back
 to a default path when the delegate is null, which is the pattern to copy for a head
 that genuinely cannot supply a picker. In this application the page is shared by all
-six heads and assigns the delegate unconditionally, so the fallback branch is the
+the heads and assigns the delegate unconditionally, so the fallback branch is the
 documented seam rather than an observed behavior; where a head's picker throws, the
 command's `NotSupportedException` catch reports that file dialogs are not supported
 on that head. Two further details are worth lifting. The picker creates an empty
@@ -538,18 +535,17 @@ and [Read a committed fixture from beside the test binary](../BLUEPRINTS-Testing
 
 The heads look interchangeable and are not. Each contains only logging
 initialization, a host built with one `Use...()` call and a factory for the shared
-`App`, and a run; `[STAThread]` is on `Main` in all six, including the Linux ones.
-But the LinuxX11 head is the only one that adds `UseDirectSkiaCanvasMode()`, and the
-WinWpfSkia head casts the built host and forces the software render surface before
-running. Its csproj is also the only one on a Windows-specific target framework.
+`App`, and a run; `[STAThread]` is on `Main` in all of them, including the Linux ones.
+But the Windows head's csproj sets a `RootNamespace` of its own, because the default,
+the project's name, would put a `Windows` namespace inside the application's and hide
+the platform's own `Windows.*` namespaces.
 Every head csproj carries the same comment stating the rule that keeps this
 manageable: exactly one platform head package, with all other packages coming from
 `WebcamPainter.Core`. The native OpenCV packages are the deliberate exception, and
 they are fanned out per platform, both architectures at a time, so a head builds for
 either without editing; putting them in the Vision library instead would drag one
-platform's binaries into every head. Read one Linux head, then
-`src/WebcamPainter.WinWpfSkia/Program.cs`, then any head csproj. See [Start each head from a Program Main and pick the platform backend](../BLUEPRINTS-AppStructureAndStartup.md#start-each-head-from-a-program-main-and-pick-the-platform-backend),
-[Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head),
+platform's binaries into every head. Read `src/WebcamPainter.Linux/Program.cs`, then
+`src/WebcamPainter.Windows/WebcamPainter.Windows.csproj`. See [Start each head from a Program Main and pick the platform backend](../BLUEPRINTS-AppStructureAndStartup.md#start-each-head-from-a-program-main-and-pick-the-platform-backend),
 [Fan native packages out across the heads](../BLUEPRINTS-ProjectLayoutAndPackaging.md#fan-native-packages-out-across-the-heads),
 [Bootstrap the application in the App constructor](../BLUEPRINTS-AppStructureAndStartup.md#bootstrap-the-application-in-the-app-constructor),
 [Supply a generic host builder to SimpleServiceResolver](../BLUEPRINTS-AppStructureAndStartup.md#supply-a-generic-host-builder-to-simpleserviceresolver),
