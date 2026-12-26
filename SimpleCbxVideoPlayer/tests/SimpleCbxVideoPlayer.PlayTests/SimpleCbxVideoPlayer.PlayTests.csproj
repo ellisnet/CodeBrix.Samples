@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- The CodeBrix.Platform version of this sample, for the PlayTest package the shared props reference; set before the import -->
+  <PropertyGroup>
+    <CodeBrixPlayTestPackageVersion>1.0.360.254</CodeBrixPlayTestPackageVersion>
+  </PropertyGroup>
   <Import Project="../../../PlayTestSupport/CodeBrix.Sample.PlayTests.props" />
   <PropertyGroup>
     <RootNamespace>SimpleCbxVideoPlayer.PlayTests</RootNamespace>
@@ -7,7 +11,6 @@
   </PropertyGroup>
   <Import Project="../../src/SimpleCbxVideoPlayer.UI/SimpleCbxVideoPlayer.UI.projitems" Label="Shared" />
   <ItemGroup>
-    <PackageReference Include="CodeBrix.Platform.PlayTest.OpenGL.ApacheLicenseForever" Version="1.0.291.1177" />
     <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
     <ProjectReference Include="../../src/SimpleCbxVideoPlayer.Core/SimpleCbxVideoPlayer.Core.csproj" />
   </ItemGroup>

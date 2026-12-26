@@ -28,7 +28,7 @@
          apps get the native library from their CodeBrix.Platform head). These
          tests boot the TkCanvas toolkit headless on Linux and need the native
          library directly. -->
-    <PackageReference Include="CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever" Version="1.0.355.1098" />
+    <PackageReference Include="CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever" Version="1.0.358.139" />
   </ItemGroup>
 
   <ItemGroup>

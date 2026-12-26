@@ -5,8 +5,17 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="CodeBrix.VideoPlayback.MitLicenseForever" Version="1.0.290.1224" />
-    <PackageReference Include="CodeBrix.VideoPlayback.Skia.MitLicenseForever" Version="1.0.290.1224" />
+    <PackageReference Include="CodeBrix.VideoPlayback.MitLicenseForever" Version="1.0.358.180" />
+    <PackageReference Include="CodeBrix.VideoPlayback.GraphicsCore.MitLicenseForever" Version="1.0.358.180" />
+  </ItemGroup>
+
+  <!--
+    Reads the ".cube" lookup tables for playback, registered once in SkiaVideoRuntime.Initialize(): the
+    playback library reads none on its own. It brings CodeBrix.Imaging, whose table classes compose and write
+    the baked file.
+  -->
+  <ItemGroup>
+    <PackageReference Include="CodeBrix.VideoPlayback.Authoring.MitLicenseForever" Version="1.0.358.180" />
   </ItemGroup>
 
   <!--
@@ -15,7 +24,7 @@
     every Matroska and WebM file in the corpus carries has none either.
   -->
   <ItemGroup>
-    <PackageReference Include="CodeBrix.VideoPlayback.Dav1d.BsdLicenseForever" Version="1.0.271.1206" />
+    <PackageReference Include="CodeBrix.VideoPlayback.Dav1d.BsdLicenseForever" Version="1.0.358.396" />
     <PackageReference Include="CodeBrix.Audio.Opus.BsdLicenseForever" Version="1.0.340.1342" />
   </ItemGroup>
 

@@ -631,8 +631,8 @@ public sealed class SampleMediaFixture : IAsyncLifetime
     public string Root { get; } = Path.Combine(
         Path.GetTempPath(), "CodeBrixVideoTool.Tests", Guid.NewGuid().ToString("N"));
 
-    // ... Mp4Path, CaptionsPath, ChaptersPath, RichMp4Path, Mode2Path, Mode1Path,
-    //     MasterPath, AlphaMovPath, AlphaMasterPath ...
+    // ... Mp4Path, CaptionsPath, ChaptersPath, RichMp4Path, Mode2Path, Mode1Path, MasterPath ...
+    // ... AlphaMovPath, AlphaMasterPath, and what probing found in the files ...
 
     public async ValueTask InitializeAsync()
     {
@@ -873,18 +873,17 @@ sources into a folder the caller names.
 
 ```csharp
 // From CodeBrix.Samples/CodeBrixVideoTool/src/libs/CodeBrixVideoTool.Processing/Samples/SampleClipFactory.cs
-var filterGraph = string.Create(CultureInfo.InvariantCulture,
-    $"testsrc2=size={width}x{height}:rate={frameRate}[out0]; sine=frequency=440:sample_rate=48000[out1]");
-
 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
 
 if (!ProcessingEngine.TryGetExternalTools(out var tools))
 {
-    //No FFmpeg test sources here (Android): draw the clip and write it through the engine's own writer.
     await Task.Run(() => DrawMp4(path, width, height, length, frameRate, cancellationToken), CancellationToken.None)
         .ConfigureAwait(false);
     return path;
 }
+
+var filterGraph = string.Create(CultureInfo.InvariantCulture,
+    $"testsrc2=size={width}x{height}:rate={frameRate}[out0]; sine=frequency={ToneFrequency}:sample_rate={ToneSampleRate}[out1]");
 
 var arguments = FfmpegLine.Start()
     .Add("-f lavfi").Add("-i").AddPath(filterGraph)

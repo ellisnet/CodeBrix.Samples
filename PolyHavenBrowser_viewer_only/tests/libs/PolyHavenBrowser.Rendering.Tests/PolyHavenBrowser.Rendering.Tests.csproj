@@ -19,12 +19,12 @@
     <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
     <!-- The GraphicsCore native libraries (drawing and WebGPU) for the machines the tests run on;
          an application gets them from its platform head -->
-    <PackageReference Include="CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever" Version="1.0.355.1098" />
-    <PackageReference Include="CodeBrix.GraphicsCore.LinuxArm64.ApacheLicenseForever" Version="1.0.355.1098" />
-    <PackageReference Include="CodeBrix.GraphicsCore.MacOSArm64.ApacheLicenseForever" Version="1.0.355.1098" />
-    <PackageReference Include="CodeBrix.GraphicsCore.MacOSX64.ApacheLicenseForever" Version="1.0.355.1098" />
-    <PackageReference Include="CodeBrix.GraphicsCore.WindowsX64.ApacheLicenseForever" Version="1.0.355.1098" />
-    <PackageReference Include="CodeBrix.GraphicsCore.WindowsArm64.ApacheLicenseForever" Version="1.0.355.1098" />
+    <PackageReference Include="CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever" Version="1.0.358.139" />
+    <PackageReference Include="CodeBrix.GraphicsCore.LinuxArm64.ApacheLicenseForever" Version="1.0.358.139" />
+    <PackageReference Include="CodeBrix.GraphicsCore.MacOSArm64.ApacheLicenseForever" Version="1.0.358.139" />
+    <PackageReference Include="CodeBrix.GraphicsCore.MacOSX64.ApacheLicenseForever" Version="1.0.358.139" />
+    <PackageReference Include="CodeBrix.GraphicsCore.WindowsX64.ApacheLicenseForever" Version="1.0.358.139" />
+    <PackageReference Include="CodeBrix.GraphicsCore.WindowsArm64.ApacheLicenseForever" Version="1.0.358.139" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

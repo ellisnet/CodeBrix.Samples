@@ -1,5 +1,6 @@
 using CodeBrix.Audio.Opus;
 using CodeBrix.Audio.Wave;
+using CodeBrix.VideoPlayback.Authoring;
 using CodeBrix.VideoPlayback.Dav1d;
 using CodeBrix.VideoPlayback.Decoding;
 using System;
@@ -8,12 +9,13 @@ using System.Text;
 namespace SimpleCbxVideoPlayer.SkiaVideo;
 
 /// <summary>
-/// Registers the decoders this application plays with - once, whichever head is running.
+/// Registers the decoders and the ".cube" reader this application plays with - once, whichever head is running.
 /// </summary>
 /// <remarks>
 /// Nothing in this family is discovered by reflection: an AV1 file with no decoder registered fails with a
-/// message naming the package to add, and so does an Opus soundtrack. Both registrations happen here, and
-/// this is the only place in the sample that names either package, so a WinUI or WPF version of the
+/// message naming the package to add, and so does an Opus soundtrack. A ".cube" file cannot be read either
+/// until a colour-grading provider is registered. Every registration happens here, and this is the only place
+/// in the sample that names the packages they come from, so a WinUI or WPF version of the
 /// application starts up by calling the same method.
 /// </remarks>
 public static class SkiaVideoRuntime
@@ -33,7 +35,7 @@ public static class SkiaVideoRuntime
     /// <summary>Why initialization failed, word for word, or an empty string when it did not.</summary>
     public static string ErrorMessage { get; private set; } = string.Empty;
 
-    /// <summary>Registers the AV1 decoder and the Opus audio decoder, once per process.</summary>
+    /// <summary>Registers the AV1 decoder, the Opus audio decoder and the ".cube" reader, once per process.</summary>
     /// <returns>True when everything registered; false when something did not, with the reason in ErrorMessage.</returns>
     /// <remarks>
     /// Safe to call from anywhere, as often as you like: the work happens on the first call and every later
@@ -60,6 +62,9 @@ public static class SkiaVideoRuntime
 
                 CodeBrixVideoPlaybackDav1d.Register();
                 summary.Append($"; dav1d {CodeBrixVideoPlaybackDav1d.NativeVersion} registered for av01");
+
+                CodeBrixVideoPlaybackAuthoring.RegisterColorGrading();
+                summary.Append("; .cube reading registered");
 
                 IsInitialized = VideoDecoders.IsCodecSupported(VideoCodecIds.Av1);
 

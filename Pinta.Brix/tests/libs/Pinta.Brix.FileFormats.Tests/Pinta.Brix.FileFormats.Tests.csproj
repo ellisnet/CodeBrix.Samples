@@ -19,9 +19,9 @@
     <!-- The engine's CodeBrix.GraphicsCore reference is managed-only: an application head brings the
          native libraries (the Skia renderer and HarfBuzz) itself, a bare test project names the
          platform package of the machine it runs on. -->
-    <PackageReference Include="CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever" Version="1.0.355.1098" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
-    <PackageReference Include="CodeBrix.GraphicsCore.MacOSArm64.ApacheLicenseForever" Version="1.0.355.1098" Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
-    <PackageReference Include="CodeBrix.GraphicsCore.WindowsX64.ApacheLicenseForever" Version="1.0.355.1098" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <PackageReference Include="CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever" Version="1.0.358.139" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
+    <PackageReference Include="CodeBrix.GraphicsCore.MacOSArm64.ApacheLicenseForever" Version="1.0.358.139" Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
+    <PackageReference Include="CodeBrix.GraphicsCore.WindowsX64.ApacheLicenseForever" Version="1.0.358.139" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
     <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
       <PrivateAssets>all</PrivateAssets>

@@ -1,7 +1,7 @@
 using CodeBrix.Platform.UI.Hosting;
 using System;
 
-namespace CodeBrixVideoTool;
+namespace SimpleCbxVideoPlayer;
 
 internal class Program
 {
@@ -12,8 +12,7 @@ internal class Program
 
         var host = CodeBrixPlatformHostBuilder.Create()
             .App(() => new App())
-            .UseLinuxX11()
-            .UseDirectSkiaCanvasMode() //Experimental - should be safe to leave enabled
+            .UseLinux()
             .Build();
 
         host.Run();

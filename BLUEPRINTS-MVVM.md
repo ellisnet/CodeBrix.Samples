@@ -1641,6 +1641,7 @@ public sealed class ConversionProgress
 ```xml
 <!-- From CodeBrix.Samples/CodeBrixVideoTool/src/CodeBrixVideoTool.UI/Views/MainPage.xaml -->
 <ProgressBar Grid.Column="0"
+             a:AutomationProperties.AutomationId="ConversionProgress"
              Height="6"
              Minimum="0"
              Maximum="100"
@@ -2977,7 +2978,9 @@ public SourceMediaInfo SelectedItem
         Style="{StaticResource TransportButton}"
         Command="{d:Binding Playback.PlayCommand}" />
 <!-- ... -->
-<ComboBox HorizontalAlignment="Stretch"
+<ComboBox a:AutomationProperties.AutomationId="Destination"
+          a:AutomationProperties.Name="Destination format"
+          HorizontalAlignment="Stretch"
           PlaceholderText="Choose a format"
           ItemsSource="{d:Binding Conversion.Destinations}"
           SelectedItem="{d:Binding Conversion.SelectedDestination, Mode=TwoWay}"
@@ -3594,6 +3597,13 @@ public static ConversionPlan Create(
         throw new VideoToolProcessingException("A conversion cannot write over the file it is reading.");
     }
 
+    if (resolution is { IsOriginal: false } && !MediaFormats.CanResize(source.Format, destination))
+    {
+        throw new VideoToolProcessingException(
+            $"{MediaFormats.DisplayName(source.Format)} is exported to {MediaFormats.DisplayName(destination)} " +
+            "at its own size, so a smaller size cannot be chosen for it.");
+    }
+
     var chosen = resolution ?? ResolutionOption.Original(
         ResolutionLadder.MakeEven(source.Width), ResolutionLadder.MakeEven(source.Height));
 
@@ -3634,6 +3644,8 @@ public bool RequiresMode2Extraction =>
 /// </summary>
 public bool ExportsThroughVideoExporter =>
     Source.Format == MediaFormatKind.CodeBrixMaster && Destination == MediaFormatKind.Mp4;
+
+// ... what becomes of an alpha channel ...
 
 /// <summary>True when the size is being reduced rather than kept.</summary>
 public bool IsResized => Resolution is { IsOriginal: false };
@@ -5812,29 +5824,48 @@ wrapped:
     }
 ```
 
-A page's `Loaded` is the other common one. Here the failure is a graphics API that
-would not start, and the handler deliberately falls through to the settling step
-that copes with exactly that:
+A control's own event is the other common one. Here the work is an awaitable method
+beside the handler, and the failure goes to the one method this page reports every
+escaped failure with, which guards its own reporting too:
 
 ```csharp
-// From CodeBrix.Samples/SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs
-    private async void OnLoaded(object sender, RoutedEventArgs args)
+// From CodeBrix.Samples/Pinta.Brix/src/Pinta.Brix.UI/Views/MainPage.xaml.cs
+    //An event handler, so it cannot return a task; the body is wrapped because
+    //an exception escaping an async void handler has nowhere to go but the
+    //process, and losing the application is worse than losing the close.
+    private async void DocumentTabs_TabCloseRequested(TabView sender, TabViewTabCloseRequestedEventArgs args)
     {
-        if (gpuCanvas != null) { return; }
+        try
+        {
+            Document document = documentTabs.FirstOrDefault(kv => kv.Value == args.Tab).Key;
+            if (document is null) { return; }
+
+            //Prompt before discarding unsaved work - the tab close is the most
+            //likely way to lose a document.
+            await CloseDocumentAsync(document);
+        }
+        catch (Exception ex)
+        {
+            await ReportHandlerFailure(ex);
+        }
+    }
+```
+
+```csharp
+// From CodeBrix.Samples/Pinta.Brix/src/Pinta.Brix.UI/Views/MainPage.Actions.cs
+    private static async Task ReportHandlerFailure(Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"Unhandled failure in a page event handler: {ex}");
 
         try
         {
-            // ... build the GPU canvas and give it a moment to report ...
+            await PintaCore.Chrome.ShowErrorDialog("Something went wrong", ex.Message, ex.ToString());
         }
-        catch (Exception exception)
+        catch (Exception)
         {
-            //Nothing may escape an async void handler. A graphics API that refused to start is not a
-            //  crash here either: the settle below collapses the canvas that did not start, and the
-            //  view model is told it is on the processor.
-            Debug.WriteLine($"SimpleCbxVideoPlayer: the GPU canvas could not be started - {exception.Message}");
+            //Nothing more can be done here, and a failed report must not be
+            //worse than the failure it was reporting.
         }
-
-        DispatcherQueue?.TryEnqueue(SettleVideoSurface);
     }
 ```
 
@@ -5861,7 +5892,8 @@ because the view model is what knows how this application reports a failure:
 **Where to look.**
 `CodeBrixVideoTool/src/CodeBrixVideoTool.Core/ViewModels/MainViewModel.cs` and
 `src/CodeBrixVideoTool.UI/Views/MainPage.xaml.cs` (`StartSmokeRun`)
-`SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs`
+`Pinta.Brix/src/Pinta.Brix.UI/Views/MainPage.xaml.cs` and
+`Views/MainPage.Actions.cs`
 `PicoScope.Brix/src/PicoScope.Brix.Core/ViewModels/MainViewModel.cs`
 
 **Also shown by.**

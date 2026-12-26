@@ -8,22 +8,18 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.13" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.13" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
     <PackageReference Include="CodeBrix.Platform.Fonts.Roboto.OflLicenseForever" Version="1.0.248.1219" />
   </ItemGroup>
 
-  <!-- The desktop heads: CodeBrix.Platform and its add-ins -->
+  <!--
+    The desktop heads: CodeBrix.Platform. SKCanvasElement - the canvas the video is drawn on, with the
+    graphics context the video presenter needs for its graphics path - is part of it, and CodeBrix.GraphicsCore,
+    whose Skia it draws with, arrives with it.
+  -->
   <ItemGroup>
-    <PackageReference Include="CodeBrix.Platform.ApacheLicenseForever" Version="1.0.291.1177" />
-    <!-- SKXamlCanvas - the CPU Skia drawing surface hosted in CodeBrix.Platform XAML -->
-    <PackageReference Include="CodeBrix.Platform.SkiaSharp.Views.MitLicenseForever" Version="4.153.1" />
-    <!--
-      SkiaGLCanvasElement - a GPU-backed Skia surface with the GRContext the video presenter needs for its
-      graphics path. SKXamlCanvas cannot supply one (SKSwapChainPanel is a non-functional placeholder on
-      these heads), so this package is what makes the GPU render path and its colour lookup tables real.
-    -->
-    <PackageReference Include="CodeBrix.Platform.Graphics3DGL.ApacheLicenseForever" Version="1.0.291.1177" />
+    <PackageReference Include="CodeBrix.Platform.ApacheLicenseForever" Version="1.0.360.254" />
   </ItemGroup>
 
   <!--

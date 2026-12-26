@@ -226,6 +226,7 @@ xmlns:video="clr-namespace:CodeBrix.Platform.UI.VideoPlayer.Skia;assembly=CodeBr
                        MediaOpened="Player_MediaOpened"
                        PlaybackEnded="Player_PlaybackEnded"
                        MediaFailed="Player_MediaFailed" />
+    <!-- ... the "no video open" text and the notice for a file that is not played here ... -->
 </Grid>
 ```
 
@@ -533,7 +534,7 @@ public interface IMediaProbe
 {
     /// <summary>
     /// Probes one file. A <c>.cbv</c> file is read by the playback core's own container readers; every
-    /// other file is probed with ffprobe through CodeBrix.VideoProcessing.
+    /// other file is described by the registered video-processing engine (ffprobe on the desktop).
     /// </summary>
     /// <param name="path">The file to look at.</param>
     /// <param name="cancellationToken">Stops the probe.</param>
@@ -558,9 +559,15 @@ public Task<SourceMediaInfo> ProbeAsync(string path, CancellationToken cancellat
             $"'{Path.GetFileName(path)}' is not a container this application recognises.");
     }
 
-    return MediaFormats.IsCodeBrixContainer(format)
-        ? Task.FromResult(ProbeCodeBrixContainer(path, format))
-        : ProbeWithFfProbeAsync(path, format, cancellationToken);
+    if (MediaFormats.IsCodeBrixContainer(format))
+    {
+        return Task.FromResult(ProbeWithContainerReader(path, format));
+    }
+
+    var engine = ProcessingEngine.Current;
+    return MediaFormats.IsSupportedFormat(format) && !engine.Supports(VideoProcessorCapabilities.Chapters)
+        ? Task.FromResult(ProbeWithContainerReader(path, format))
+        : ProbeWithEngineAsync(engine, path, format, cancellationToken);
 }
 ```
 
@@ -610,10 +617,12 @@ public async Task<SourceMediaInfo> AddAsync(string path, CancellationToken cance
 `CodeBrixVideoTool/src/CodeBrixVideoTool.Core/ViewModels/MainViewModel.cs`
 
 **Sharp edges.**
-- Two probing routes, and the class comment says why: an external prober cannot
-  read a bespoke container at all and would see a constrained standard container
-  as an ordinary one. Your own formats go to your own readers; everything else
-  goes to the external tool.
+- Two probing routes, and the class comment says why: no processing engine can
+  read a bespoke container at all, and an external prober would see a constrained
+  standard container as an ordinary one. Your own formats go to your own readers;
+  everything else goes to the registered engine - except where that engine reads
+  no chapters, because it would then report every Matroska and WebM file as having
+  none. Ask the engine what it supports rather than which platform it runs on.
 - The external call is wrapped in a filtered catch for the library's own exception
   types and for I/O failures, with cancellation rethrown before it so a cancel is
   not reported as a probe failure. That filtered catch is also the whole of this
@@ -920,7 +929,10 @@ internal static ExternalToolArguments Start() => new ExternalToolArguments()
 var command = new ExternalToolCommand(ToolName, arguments)
 {
     OnStandardOutputLine = line => ReportProgress(line, duration, percent),
-    OnStandardErrorLine = line => { /* keep the last few lines for a failure message */ },
+    OnStandardErrorLine = line =>
+    {
+        // ... keep the last few lines for a failure message ...
+    },
 };
 
 //The runner is synchronous and waits for the process, so it runs on a worker thread. Cancelling
@@ -981,7 +993,12 @@ the route line.
 // From CodeBrix.Samples/CodeBrixVideoTool/src/libs/CodeBrixVideoTool.Processing/Containers/Mode2Extractor.cs
 using (var reader = MediaContainers.Open(source.Path))
 {
-    if (reader is not CbvReader and not MatroskaReader) { /* ... refuse ... */ }
+    //A Matroska or WebM file is rewrapped the same way when the engine cannot time it as it stands -
+    //see ConversionRunner. Anything else is not this class's business.
+    if (reader is not CbvReader and not MatroskaReader)
+    {
+        // ... refuse ...
+    }
 
     //The picture, never a master's alpha plane: that is a second video track beside it.
     var video = reader.Tracks.FirstOrDefault(t => t.Kind == MediaTrackKind.Video && !t.IsAlphaPlane)
@@ -1145,7 +1162,7 @@ MatroskaMuxer.Write(new MatroskaAuthoringRequest
 input files, and your sources carry them embedded.
 
 **The MVVM shape.** A service with two routes - the container reader for the
-formats you own, the external tool for the rest - producing one value the runner
+formats you own, the registered engine for the rest - producing one value the runner
 hands on. Anything that could not be carried across becomes a sentence in the
 notes, which reaches the operation panel.
 
@@ -1161,7 +1178,7 @@ public async Task<MediaSidecars> ExtractAsync(
 
     return MediaFormats.IsSupportedFormat(source.Format)
         ? ExtractFromContainerReader(source, workingFolder)
-        : await ExtractWithFfmpegAsync(source, workingFolder, cancellationToken).ConfigureAwait(false);
+        : await ExtractThroughEngineAsync(source, workingFolder, cancellationToken).ConfigureAwait(false);
 }
 // ...
 private static MediaSidecars ExtractFromContainerReader(SourceMediaInfo source, string workingFolder)
@@ -1198,7 +1215,7 @@ private static readonly string[] TextCaptionCodecs =
     "subrip", "srt", "webvtt", "ass", "ssa", "mov_text", "text", "eia_608", "subviewer",
 ];
 
-// ... in the ffmpeg route, per subtitle stream:
+// ... in ExtractThroughEngineAsync, per subtitle stream:
 if (!TextCaptionCodecs.Contains(codec, StringComparer.OrdinalIgnoreCase))
 {
     notes.Add($"Caption track {index} is '{codec}', which has no text form, so it was not carried across.");
@@ -1378,6 +1395,8 @@ private static int H264RateFactor(QualityLevel quality) => quality switch
 <StackPanel Grid.Column="4">
     <TextBlock Text="Quality" Style="{StaticResource FieldLabel}" />
     <ComboBox x:Name="QualityBox"
+              a:AutomationProperties.AutomationId="Quality"
+              a:AutomationProperties.Name="Quality"
               HorizontalAlignment="Stretch"
               PlaceholderText="Choose a quality"
               ItemsSource="{d:Binding Conversion.QualityLevels}"
@@ -2292,20 +2311,20 @@ public static class BakeLocations
 /// <para>
 /// A bake is INDEPENDENT of the picture. The chain handed in here is read and composed from scratch;
 /// the presenter showing the video is not read and not touched, and NEITHER IS ANY OTHER PRESENTER.
-/// Composing a chain is arithmetic on the tables - <see cref="LutComposer" /> in the core package does
+/// Composing a chain is arithmetic on the tables - <see cref="LutComposer" /> in CodeBrix.Imaging does
 /// it with no video, no graphics context, no frame and no window anywhere in sight. So a chain can be
 /// baked that has never been played, and a chain that is playing can be baked while the panel above it
 /// holds something else entirely: the two are simply not connected.
 /// </para>
 /// <para>
-/// The output size is pinned to <see cref="SkiaVideoPresenter.DefaultEffectLutSize" /> - the size the
+/// The output size is pinned to <see cref="GraphicsCoreVideoPresenter.DefaultEffectLutSize" /> - the size the
 /// presenter composes at - rather than left to <c>LutComposer.GetOutputSize</c>. That is what keeps a
 /// baked file and a played chain agreeing to the last bit even though nothing connects them: same
 /// size, same tetrahedral sampling, same arithmetic.
 /// </para>
 /// <para>
 /// An application already holding <see cref="IVideoFrameEffect" />s rather than file paths wants
-/// <c>EffectComposer.Compose</c> instead, which is the same arithmetic reached from the Skia side.
+/// <c>EffectComposer.Compose</c> instead, which is the same arithmetic reached from the effect side.
 /// </para>
 /// </remarks>
 public BakedLut BakeChain(IReadOnlyList<LutChainEntry> entries, string cubeFilePath)
@@ -2332,7 +2351,7 @@ public BakedLut BakeChain(IReadOnlyList<LutChainEntry> entries, string cubeFileP
     {
         Lut3D table = LutComposer.Compose(
             layers,
-            new LutComposerOptions { OutputSize = SkiaVideoPresenter.DefaultEffectLutSize });
+            new LutComposerOptions { OutputSize = GraphicsCoreVideoPresenter.DefaultEffectLutSize });
 
         // ...
 
@@ -2399,6 +2418,9 @@ self-describing when it turns up on someone else's disk later.
 `SimpleCbxVideoPlayer/tests/libs/SimpleCbxVideoPlayer.SkiaVideo.Tests/BakeLocationsTests.cs`
 
 **Sharp edges.**
+- Reading a `.cube` file needs a color-grading provider, registered once at start-up
+  beside the decoders: `CodeBrixVideoPlaybackAuthoring.RegisterColorGrading()`, called
+  here from `SkiaVideoRuntime.Initialize()`.
 - Pin the composed size to the size the renderer composes at. Let the composer
   pick its own and a baked file and the live picture drift apart in ways nobody
   can see and everyone can measure.

@@ -1,6 +1,6 @@
+using CodeBrix.GraphicsCore.Skia;
 using SilverAssertions;
 using SimpleCbxVideoPlayer.SkiaVideo.Playback;
-using SkiaSharp;
 using Xunit;
 
 namespace SimpleCbxVideoPlayer.SkiaVideo.Tests;

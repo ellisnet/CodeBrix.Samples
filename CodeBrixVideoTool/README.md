@@ -175,8 +175,8 @@ codecs on Android.
 - Keep the scripted run in the Core library and let the page answer only what the
   screen knows, through one small interface:
   [Move a scripted run into the library behind a surface interface](../BLUEPRINTS-Testing.md#move-a-scripted-run-into-the-library-behind-a-surface-interface).
-- Set up an xUnit v3 test project the way the family does, and know how to run
-  it when a plain `dotnet test` finds nothing:
+- Set up an xUnit v3 test project the way the family does, and know the two
+  ways to run it:
   [Set up an xUnit v3 test project for a CodeBrix library](../BLUEPRINTS-Testing.md#set-up-an-xunit-v3-test-project-for-a-codebrix-library).
 - Give each library an `InternalsVisibleTo.cs` naming its own test assembly:
   [Expose library internals to its test project](../BLUEPRINTS-Testing.md#expose-library-internals-to-its-test-project).
@@ -201,24 +201,30 @@ There are two solution files.
 
 | Solution | Contains | Open on |
 | --- | --- | --- |
-| `CodeBrixVideoTool.slnx` | The shared UI project, the Core library, the four desktop heads, both libraries under a `Libraries` solution folder and the test projects under a `Tests` solution folder | Any OS - its own comment describes it as everything that builds with the plain .NET SDK on Linux, macOS and Windows |
-| `CodeBrixVideoTool.WithAndroid.slnx` | Everything in `CodeBrixVideoTool.slnx`, plus the Android head and the `.Android.csproj` twins of Core and both libraries | The .NET Android workload and the Android SDK as well |
+| `CodeBrixVideoTool.slnx` | The shared UI project, the Core library, the desktop heads, both libraries under a `Libraries` solution folder and the test projects under a `Tests` solution folder | Any OS - its own comment describes it as everything that builds with the plain .NET SDK on Linux, macOS and Windows |
+| `CodeBrixVideoTool.WithAndroid.slnx` | Everything in `CodeBrixVideoTool.slnx`, plus the Android head and the `.Android.csproj` twins of Core and both libraries, all disabled for now | The same; with the Android projects enabled, the .NET Android workload and the Android SDK as well |
 
-Four of the six CodeBrix.Platform heads are present, and an Android head. There
-is no WinWpfSkia head and no LinuxFrameBuffer head, and there are no native
-(non-Skia) heads: no WinUI 3, WPF or .NET MAUI project exists here.
+**The Android projects are disabled for now.** The Android head and the three
+`.Android.csproj` twins still build on SkiaSharp-based packages, while the source
+they share with the desktop projects has moved to CodeBrix.GraphicsCore. Their
+files stay in the repository and their entries in
+`CodeBrixVideoTool.WithAndroid.slnx` are commented out, to be brought back when
+their packages move. What this document says about Android describes those projects
+as they are when enabled.
+
+There is a CodeBrix.Platform head for each desktop system, and an Android head.
+There is no LinuxFrameBuffer head, and there are no native (non-Skia) heads: no
+WinUI 3, WPF or .NET MAUI project exists here.
 
 | Head project | Platform | Host-builder call |
 | --- | --- | --- |
-| `src/CodeBrixVideoTool.LinuxX11` | Linux, X11 | `UseLinuxX11()` |
-| `src/CodeBrixVideoTool.LinuxWayland` | Linux, Wayland | `UseLinuxWayland()` |
+| `src/CodeBrixVideoTool.Linux` | Linux, in an X11 or a Wayland session | `UseLinux()` |
 | `src/CodeBrixVideoTool.MacOS` | macOS | `UseMacOS()` |
-| `src/CodeBrixVideoTool.Win32Skia` | Windows, Win32 | `UseWindowsWin32()` |
-| `src/CodeBrixVideoTool.Android` | Android phones, tablets and Android laptops (Android 13, API level 33, and later; arm64 and x86-64) | none: `MainApplication` (a `CodeBrixApplication`) creates `App`, and `MainActivity` (a `CodeBrixActivity`) shows it |
+| `src/CodeBrixVideoTool.Windows` | Windows | `UseWindows()` |
+| `src/CodeBrixVideoTool.Android` | Android phones, tablets and Android laptops (Android 13, API level 33, and later; arm64 and x86-64); disabled for now | none: `MainApplication` (a `CodeBrixApplication`) creates `App`, and `MainActivity` (a `CodeBrixActivity`) shows it |
 
-All four `Program.cs` files are the same but for the head call; each one calls
-`App.InitializeLogging()` first, then `UseDirectSkiaCanvasMode()` before
-`Build()`.
+The desktop heads' `Program.cs` files are the same but for the head call; each one
+calls `App.InitializeLogging()` first, before the host is built.
 
 The Android head targets `net11.0-android37.1`. `CodeBrixVideoTool.Core` and the
 two libraries each have an `.Android.csproj` twin beside them that compiles the
@@ -232,7 +238,7 @@ picks the open dialog's start location the same way (see below).
 ### Prerequisites
 
 - The .NET 10 SDK. Every desktop project targets `net10.0`.
-- For `CodeBrixVideoTool.WithAndroid.slnx` and the Android head only, the
+- For the Android projects only, once they are enabled again, the
   `android` workload (`dotnet workload install android`) and the Android SDK, and
   an Android 13 or later device or emulator to run it on.
 - **On the desktop, FFmpeg and ffprobe on the path.** The desktop's engine,
@@ -272,13 +278,15 @@ picks the open dialog's start location the same way (see below).
 From this folder:
 
 ```text
-dotnet run --project src/CodeBrixVideoTool.LinuxX11
+dotnet run --project src/CodeBrixVideoTool.Linux
 ```
 
-Substitute `CodeBrixVideoTool.LinuxWayland`, `CodeBrixVideoTool.MacOS` or
-`CodeBrixVideoTool.Win32Skia` for the other heads.
+Substitute `CodeBrixVideoTool.MacOS` or `CodeBrixVideoTool.Windows` for the other
+heads. The Linux head is one program for both kinds of session: it is a Wayland
+client in a Wayland session and an X11 client in an X11 session.
 
-Build the Android head and install it on a device. The install target needs the
+Once the Android projects are enabled again, build the Android head and install it
+on a device. The install target needs the
 device's runtime identifier - `android-arm64` for most phones and tablets,
 `android-x64` for an emulator or an x86-64 Android laptop:
 
@@ -339,12 +347,11 @@ its own `README.md`).
 Microsoft.Testing.Platform runner. Each test csproj sets the same thing again
 for itself - `UseMicrosoftTestingPlatformRunner` and
 `TestingPlatformDotnetTestSupport`, alongside `OutputType` of `Exe`, because
-xUnit v3 test projects are self-executing binaries. The usual family caveat
-still applies: when `dotnet test` reports that zero tests ran, build the project
-and run the executable it produces directly.
+xUnit v3 test projects are self-executing binaries. Name the project to run
+with `--project`; running the built executable directly works too.
 
 ```text
-dotnet test tests/libs/CodeBrixVideoTool.Processing.Tests/CodeBrixVideoTool.Processing.Tests.csproj
+dotnet test --project tests/libs/CodeBrixVideoTool.Processing.Tests/CodeBrixVideoTool.Processing.Tests.csproj
 
 dotnet build tests/libs/CodeBrixVideoTool.Processing.Tests/CodeBrixVideoTool.Processing.Tests.csproj
 ./tests/libs/CodeBrixVideoTool.Processing.Tests/bin/Debug/net10.0/CodeBrixVideoTool.Processing.Tests
@@ -376,7 +383,7 @@ repository.
 ```text
 CodeBrixVideoTool/
   CodeBrixVideoTool.slnx                  Everything that builds with the plain .NET SDK
-  CodeBrixVideoTool.WithAndroid.slnx      The same plus the Android head and the three .Android.csproj twins
+  CodeBrixVideoTool.WithAndroid.slnx      The same plus the Android head and the three .Android.csproj twins, disabled for now
   global.json                             Selects the Microsoft.Testing.Platform test runner
   THIRD-PARTY-NOTICES.txt                 What is used at run time and what is never redistributed
   src/
@@ -395,11 +402,10 @@ CodeBrixVideoTool/
       Smoke/ISmokeSurface.cs              The little a scripted run can only read off the screen
       Smoke/SmokeFrameCounts.cs           The player element's frame counters at one moment
       Smoke/SmokeRun.cs                   The scripted run: the sequence of checks and what it prints
-    CodeBrixVideoTool.LinuxX11/           Head: Linux X11
-    CodeBrixVideoTool.LinuxWayland/       Head: Linux Wayland
+    CodeBrixVideoTool.Linux/              Head: Linux, X11 and Wayland
     CodeBrixVideoTool.MacOS/              Head: macOS
-    CodeBrixVideoTool.Win32Skia/          Head: Windows Win32
-    CodeBrixVideoTool.Android/            Head: the Android application and activity, the manifest, one runtime package
+    CodeBrixVideoTool.Windows/            Head: Windows
+    CodeBrixVideoTool.Android/            Head (disabled for now): the Android application and activity, the manifest, one runtime package
     libs/
       CodeBrixVideoTool.Playback/         The player half (and CodeBrixVideoTool.Playback.Android.csproj, its twin)
         Services/PlaybackCodecs.cs        RegisterOnce() for the AV1 and Opus decoders (Vorbis and FLAC are built in)
@@ -453,7 +459,7 @@ generated per-head resources class collide across assemblies.
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
 | CodeBrix.Platform | The framework itself: XAML, the Simple MVVM toolkit (SimpleViewModel, SimpleCommand, SimpleServiceResolver, `[AffectsCommands]`, `[AffectsAllCommands]`, `IXamlRootGetter`), the font configuration and the logging adapter | `src/CodeBrixVideoTool.Core`, and again in both libraries under `src/libs` |
-| CodeBrix.Platform runtime for each head | One head runtime package per head project - X11, Wayland, macOS, Win32 - and nothing else in that csproj | the four head `.csproj` files under `src/` |
+| CodeBrix.Platform runtime for each head | One head runtime package per head project - Linux, macOS, Windows - and nothing else in that csproj | the desktop heads' `.csproj` files under `src/` |
 | CodeBrix.Platform.VideoPlayer add-in | The `VideoPlayer` element the page hosts, with its source, position, duration, volume, mute, chapter and caption-track properties, `SeekToChapter()`, and its `MediaOpened`, `PlaybackEnded`, `MediaFailed` and `ChapterChanged` events | referenced once in `src/CodeBrixVideoTool.Core`; used in `src/CodeBrixVideoTool.UI/Views/MainPage.xaml` and `MainPage.xaml.cs` |
 | CodeBrix.Platform.Fonts.Roboto | The application font, plus the Noto fallback faces | `src/CodeBrixVideoTool.Core`, `src/CodeBrixVideoTool.UI/App.xaml`, `App.xaml.cs` |
 | CodeBrix.Platform UI toolkit converters | `BoolToObjectConverter`, declared in the page's resources to dim the row of a file the player cannot open | `src/CodeBrixVideoTool.UI/Views/MainPage.xaml` |
@@ -466,6 +472,7 @@ generated per-head resources class collide across assemblies.
 | CodeBrix.VideoProcessing.Android | Android's engine: MediaExtractor, MediaCodec and MediaMuxer behind the same contract, with no external tools. Referenced by the Android Core twin only, and registered in `App` | `src/CodeBrixVideoTool.Core/CodeBrixVideoTool.Core.Android.csproj`, `src/CodeBrixVideoTool.UI/App.xaml.cs` |
 | CodeBrix.Android, with its VideoPlayer add-in | The Android head's platform: the same XAML, the same `VideoPlayer` element in the same namespace, the Storage Access Framework pickers | the three `.Android.csproj` twins and `src/CodeBrixVideoTool.Android` |
 | CodeBrix.Audio.Core and CodeBrix.Audio.Vorbis | A master's FLAC sound where there is no FFmpeg to remux it: the managed FLAC packet decoder and the Vorbis encoder | `Containers/Mode2Extractor.cs` |
+| CodeBrix.GraphicsCore | Decodes a screenshot so that the theme test can read a pixel of it; it arrives with CodeBrix.Platform | `tests/CodeBrixVideoTool.PlayTests/ThemeTests.cs` |
 | SilverAssertions | The assertion style in every test project | the projects under `tests/` |
 
 Third-party libraries:

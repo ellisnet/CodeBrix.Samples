@@ -1,11 +1,10 @@
+using CodeBrix.GraphicsCore.Skia;
 using CodeBrix.Platform.Simple;
-using CodeBrix.Platform.WinUI.Graphics3DGL;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using SimpleCbxVideoPlayer.SkiaVideo.Playback;
 using SimpleCbxVideoPlayer.ViewModels;
-using SkiaSharp;
-using SkiaSharp.Views.Windows;
+using Windows.Foundation;
 using Windows.Storage;
 using Windows.Storage.Pickers;
 using System;
@@ -18,8 +17,8 @@ namespace SimpleCbxVideoPlayer.Views;
 
 public sealed partial class MainPage : Page
 {
-    private SkiaGLCanvasElement gpuCanvas;
-    private bool hasSettledVideoSurface;
+    //Null until the first paint, which is what finds out
+    private bool? isDrawnOnGpu;
 
     public MainPage()
     {
@@ -30,8 +29,13 @@ public sealed partial class MainPage : Page
 
             if (DataContext is ICanvasBridge canvasBridge)
             {
-                //Raised on the decoding thread: hop to the user-interface thread and mark the canvas dirty
-                canvasBridge.InvalidateVideoCanvas = () => DispatcherQueue?.TryEnqueue(InvalidateVideoCanvas);
+                //Asked for from whichever thread a command or the smoke run is on: marked dirty at once on the
+                //  user-interface thread, and after a hop to it from any other
+                canvasBridge.InvalidateVideoCanvas = () =>
+                {
+                    if (DispatcherQueue?.HasThreadAccess == true) { InvalidateVideoCanvas(); }
+                    else { DispatcherQueue?.TryEnqueue(InvalidateVideoCanvas); }
+                };
             }
 
             if (DataContext is IFileSaveBridge fileSave)
@@ -41,7 +45,8 @@ public sealed partial class MainPage : Page
             }
         };
 
-        Loaded += OnLoaded;
+        //The canvas hears nothing about its graphics device once it is unloaded, so the player lets go here:
+        //  this returns when its own thread is done with the device
         Unloaded += (_, _) => ViewModel?.Shutdown();
 
         this.InitializeComponent(); //Leave this line last
@@ -49,63 +54,32 @@ public sealed partial class MainPage : Page
 
     private MainViewModel ViewModel => DataContext as MainViewModel;
 
-    private async void OnLoaded(object sender, RoutedEventArgs args)
+    private void InvalidateVideoCanvas() => VideoSurface?.Invalidate();
+
+    private void OnVideoSurfaceSizeChanged(object sender, SizeChangedEventArgs args) => InvalidateVideoCanvas();
+
+    private void OnVideoSurfacePaint(SKCanvas canvas, Size area, SKGraphiteContext context)
     {
-        if (gpuCanvas != null) { return; }
+        //The context is there for the length of this call, and it is a different one, or none, after the
+        //  graphics device was lost - so the presenter is told on every paint, before anything is drawn.
+        ViewModel?.SetGraphicsContext(context);
+        SettleVideoSurface(context != null);
 
-        try
-        {
-            //The GPU canvas is built here rather than in XAML because constructing it is what starts the
-            //  graphics API, and that must not happen inside InitializeComponent().
-            gpuCanvas = new SkiaGLCanvasElement();
-            gpuCanvas.PaintSurface += OnGpuPaintSurface;
-            VideoHost.Children.Insert(0, gpuCanvas);
-
-            CpuCanvas.SizeChanged += (_, _) => CpuCanvas.Invalidate();
-
-            //IsGpuInitialized reads null until the element has loaded and tried to start OpenGL.
-            await Task.Delay(600);
-        }
-        catch (Exception exception)
-        {
-            //Nothing may escape an async void handler. A graphics API that refused to start is not a
-            //  crash here either: the settle below collapses the canvas that did not start, and the
-            //  view model is told it is on the processor.
-            Debug.WriteLine($"SimpleCbxVideoPlayer: the GPU canvas could not be started - {exception.Message}");
-        }
-
-        DispatcherQueue?.TryEnqueue(SettleVideoSurface);
+        //No Clear: this is the window's own canvas, and the black behind the picture is VideoHost's background.
+        ViewModel?.DrawVideo(canvas, new SKRect(0f, 0f, (float)area.Width, (float)area.Height));
     }
 
-    private void SettleVideoSurface()
+    //The player may be composing on a thread of its own; this returns when that thread is done with the device.
+    private void OnVideoSurfaceContextGoingAway(SKGraphiteContext context) => ViewModel?.ReleaseGraphicsContext(context);
+
+    private void SettleVideoSurface(bool isOnGpu)
     {
-        var hasGpuCanvas = gpuCanvas?.IsGpuInitialized == true;
+        if (isDrawnOnGpu == isOnGpu) { return; }
 
-        if (gpuCanvas != null)
-        {
-            gpuCanvas.Visibility = hasGpuCanvas ? Visibility.Visible : Visibility.Collapsed;
-        }
+        isDrawnOnGpu = isOnGpu;
 
-        CpuCanvas.Visibility = hasGpuCanvas ? Visibility.Collapsed : Visibility.Visible;
-
-        if (!hasSettledVideoSurface)
-        {
-            hasSettledVideoSurface = true;
-            ViewModel?.OnVideoSurfaceReady(hasGpuCanvas);
-        }
-
-        InvalidateVideoCanvas();
-    }
-
-    private void InvalidateVideoCanvas()
-    {
-        if (gpuCanvas is { Visibility: Visibility.Visible })
-        {
-            gpuCanvas.Invalidate();
-            return;
-        }
-
-        CpuCanvas?.Invalidate();
+        //The window is being painted right now, so what is bound to the view model may only change afterwards.
+        DispatcherQueue?.TryEnqueue(() => ViewModel?.OnVideoSurfaceReady(isOnGpu));
     }
 
     /// <summary>Asks where to write a baked lookup table, and returns null when the person cancels.</summary>
@@ -166,19 +140,5 @@ public sealed partial class MainPage : Page
             //Leaving it is harmless - the bake overwrites it either way.
             Debug.WriteLine($"SimpleCbxVideoPlayer: could not clear the placeholder - {exception.Message}");
         }
-    }
-
-    private void OnGpuPaintSurface(object sender, SkiaGLPaintSurfaceEventArgs args)
-    {
-        //The context is current for the length of this call, which is where the presenter wants it.
-        ViewModel?.SetGraphicsContext(args.Context);
-        args.Surface.Canvas.Clear(SKColors.Black);
-        ViewModel?.DrawVideo(args.Surface.Canvas, new SKRect(0f, 0f, args.Info.Width, args.Info.Height));
-    }
-
-    private void OnCpuPaintSurface(object sender, SKPaintSurfaceEventArgs args)
-    {
-        args.Surface.Canvas.Clear(SKColors.Black);
-        ViewModel?.DrawVideo(args.Surface.Canvas, new SKRect(0f, 0f, args.Info.Width, args.Info.Height));
     }
 }

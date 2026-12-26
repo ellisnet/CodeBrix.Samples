@@ -17,8 +17,8 @@
        brings the CodeBrix.Plotter engine in with it, so nothing in this sample
        references the Plotter package directly. -->
   <ItemGroup>
-    <PackageReference Include="CodeBrix.Platform.ApacheLicenseForever" Version="1.0.357.1306" />
-    <PackageReference Include="CodeBrix.Platform.PlotterView.ApacheLicenseForever" Version="1.0.357.1306" />
+    <PackageReference Include="CodeBrix.Platform.ApacheLicenseForever" Version="1.0.360.254" />
+    <PackageReference Include="CodeBrix.Platform.PlotterView.ApacheLicenseForever" Version="1.0.360.254" />
   </ItemGroup>
 
   <!-- The device-agnostic scope contract. The real device (PicoScope.Brix.ScopeData.Ps2000)

@@ -38,6 +38,22 @@ public class SmokeOptionsTests
         options.RenderPath.Should().Be(VideoRenderPathOption.Cpu);
     }
 
+    [Theory]
+    [InlineData("gpuauto", VideoRenderPathOption.GpuAuto)]
+    [InlineData("gpuoffthread", VideoRenderPathOption.GpuOffThread)]
+    [InlineData("gpu-off-thread", VideoRenderPathOption.GpuOffThread)]
+    [InlineData("gpunofallback", VideoRenderPathOption.GpuNoFallback)]
+    [InlineData("cpu", VideoRenderPathOption.Cpu)]
+    public void TryParse_reads_every_render_path(string name, VideoRenderPathOption expected)
+    {
+        //Act
+        var read = SmokeOptions.TryParse(["--smoke", "clip.mkv", "--render-path", name], out var options, out _);
+
+        //Assert
+        read.Should().BeTrue();
+        options.RenderPath.Should().Be(expected);
+    }
+
     [Fact]
     public void TryParse_reads_repeated_lookup_tables_in_order()
     {

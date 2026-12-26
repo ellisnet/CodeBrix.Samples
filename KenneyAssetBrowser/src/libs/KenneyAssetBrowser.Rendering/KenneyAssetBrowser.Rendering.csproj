@@ -22,7 +22,7 @@
     <PackageReference Include="CodeBrix.Graphics3D.Gltf2.MitLicenseForever" Version="1.0.340.1047" />
 
     <!-- Rasterizes the packs' SVG vector art for the 2D viewer -->
-    <PackageReference Include="CodeBrix.GraphicsCore.Svg.ApacheLicenseForever" Version="1.0.355.1098" />
+    <PackageReference Include="CodeBrix.GraphicsCore.Svg.ApacheLicenseForever" Version="1.0.358.139" />
   </ItemGroup>
 
   <!-- CodeBrix.Platform (base) supplies the FrameworkElement / DependencyProperty surface the
@@ -32,8 +32,8 @@
        `GL` type the shader renderer draws with. The app codes to Graphics3DGL and never references
        CodeBrix.Platform.OpenGL directly. -->
   <ItemGroup>
-    <PackageReference Include="CodeBrix.Platform.ApacheLicenseForever" Version="1.0.357.1306" />
-    <PackageReference Include="CodeBrix.Platform.Graphics3DGL.ApacheLicenseForever" Version="1.0.357.1306" />
+    <PackageReference Include="CodeBrix.Platform.ApacheLicenseForever" Version="1.0.360.254" />
+    <PackageReference Include="CodeBrix.Platform.Graphics3DGL.ApacheLicenseForever" Version="1.0.360.254" />
   </ItemGroup>
 
 </Project>

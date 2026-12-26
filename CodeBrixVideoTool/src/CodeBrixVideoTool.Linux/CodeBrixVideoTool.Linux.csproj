@@ -11,13 +11,13 @@
   </ItemGroup>
 
   <!-- Shared UI files (App.xaml + Views) -->
-  <Import Project="..\SimpleCbxVideoPlayer.UI\SimpleCbxVideoPlayer.UI.projitems" Label="Shared" />
+  <Import Project="..\CodeBrixVideoTool.UI\CodeBrixVideoTool.UI.projitems" Label="Shared" />
   <ItemGroup>
-    <ProjectReference Include="..\SimpleCbxVideoPlayer.Core\SimpleCbxVideoPlayer.Core.csproj" />
+    <ProjectReference Include="..\CodeBrixVideoTool.Core\CodeBrixVideoTool.Core.csproj" />
   </ItemGroup>
 
-  <!-- EXACTLY ONE platform head package; all other packages come from SimpleCbxVideoPlayer.Core -->
+  <!-- EXACTLY ONE platform head package; all other packages come from CodeBrixVideoTool.Core -->
   <ItemGroup>
-    <PackageReference Include="CodeBrix.Platform.Runtime.Skia.X11.ApacheLicenseForever" Version="1.0.291.1177" />
+    <PackageReference Include="CodeBrix.Platform.Runtime.Skia.Linux.ApacheLicenseForever" Version="1.0.360.254" />
   </ItemGroup>
 </Project>

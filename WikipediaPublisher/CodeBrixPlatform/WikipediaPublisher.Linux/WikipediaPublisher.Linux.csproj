@@ -24,7 +24,7 @@
     All other packages come from WikipediaPublisher.Core.
   -->
   <ItemGroup>
-    <PackageReference Include="CodeBrix.Platform.Runtime.Skia.Linux.ApacheLicenseForever" Version="1.0.357.1306" />
+    <PackageReference Include="CodeBrix.Platform.Runtime.Skia.Linux.ApacheLicenseForever" Version="1.0.360.254" />
   </ItemGroup>
 
 </Project>

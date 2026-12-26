@@ -914,6 +914,8 @@ dims together.
     </cv:BoolToObjectConverter.FalseValue>
 </cv:BoolToObjectConverter>
 
+<!-- ... -->
+
 <ui:DataTemplate x:Key="LibraryItemTemplate">
     <!-- One Opacity on the row dims the badge, the name and the summary together. The name is
          how the scripted run finds a row and reads the opacity it is really shown at. -->
@@ -1080,6 +1082,7 @@ public sealed class TimecodeConverter : IValueConverter
 <!-- From CodeBrix.Samples/CodeBrixVideoTool/src/CodeBrixVideoTool.UI/Views/MainPage.xaml -->
 <Page.Resources>
     <conv:TimecodeConverter x:Key="Timecode" />
+    <!-- ... -->
 </Page.Resources>
 ```
 
@@ -1205,6 +1208,7 @@ deliberately omits them.
 ```xml
 <!-- From CodeBrix.Samples/CodeBrixVideoTool/src/CodeBrixVideoTool.UI/Views/MainPage.xaml -->
 <TextBlock Grid.Column="0"
+           a:AutomationProperties.AutomationId="PositionText"
            Text="{d:Binding Position, ElementName=Player, Converter={StaticResource Timecode}}"
            Width="58"
            FontSize="12"
@@ -1212,6 +1216,8 @@ deliberately omits them.
            Foreground="{StaticResource AppTextBrush}" />
 
 <Slider Grid.Column="1"
+        a:AutomationProperties.AutomationId="Scrubber"
+        a:AutomationProperties.Name="Position"
         Maximum="{d:Binding DurationSeconds, ElementName=Player}"
         Value="{d:Binding PositionSeconds, ElementName=Player, Mode=TwoWay}"
         StepFrequency="0.1"
@@ -1220,10 +1226,17 @@ deliberately omits them.
 
 <!-- ... -->
 
-<CheckBox Content="Mute"
+<CheckBox a:AutomationProperties.AutomationId="Mute"
+          Content="Mute"
           IsChecked="{d:Binding IsMuted, ElementName=Player, Mode=TwoWay}"
           VerticalAlignment="Center" />
-<Slider Width="130"
+<TextBlock Text="Volume"
+           FontSize="12"
+           VerticalAlignment="Center"
+           Foreground="{StaticResource AppMutedTextBrush}" />
+<Slider a:AutomationProperties.AutomationId="Volume"
+        a:AutomationProperties.Name="Volume"
+        Width="130"
         Minimum="0"
         Maximum="1"
         StepFrequency="0.01"
@@ -1454,6 +1467,7 @@ private void SetLastRunNotes(IReadOnlyList<string> lines)
         Padding="20,6,20,10"
         Visibility="{d:Binding Conversion.LastRunNotesVisibility}">
     <ItemsControl x:Name="LastRunNotesList"
+                  a:AutomationProperties.AutomationId="LastRunNotes"
                   ItemsSource="{d:Binding Conversion.LastRunNotes}"
                   ItemTemplate="{StaticResource RunNoteTemplate}" />
 </Border>

@@ -9,8 +9,8 @@ Third-party CODE dependencies are consumed as NuGet packages. Each package
 carries its own license and third-party notices in its own repository/package
 (the CodeBrix.* packages ship their own THIRD-PARTY-NOTICES.txt), so those are
 not reproduced here. That includes the AV1 video decoder and the Opus audio
-decoder this application registers at start-up, and the Skia bindings and native
-Skia binaries the drawing surfaces are built on.
+decoder this application registers at start-up, and the native drawing libraries
+of the CodeBrix.GraphicsCore packages the application is drawn with.
 
 ------------------------------------------------------------------------
 Video corpus (bundled: src/SimpleCbxVideoPlayer.Core/Assets/authoring/**)

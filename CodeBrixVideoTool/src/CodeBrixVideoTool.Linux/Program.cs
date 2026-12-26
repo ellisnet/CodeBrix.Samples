@@ -12,8 +12,7 @@ internal class Program
 
         var host = CodeBrixPlatformHostBuilder.Create()
             .App(() => new App())
-            .UseWindowsWin32()
-            .UseDirectSkiaCanvasMode() //Experimental - should be safe to leave enabled
+            .UseLinux()
             .Build();
 
         host.Run();

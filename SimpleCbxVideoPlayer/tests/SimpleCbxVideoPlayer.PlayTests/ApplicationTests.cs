@@ -4,16 +4,16 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using CodeBrix.GraphicsCore.Skia;
 using CodeBrix.Platform.PlayTest;
 using CodeBrix.Samples.PlayTests;
 using SilverAssertions;
 using SimpleCbxVideoPlayer.SkiaVideo.Assets;
 using SimpleCbxVideoPlayer.SkiaVideo.Diagnostics;
 using SimpleCbxVideoPlayer.SkiaVideo.Playback;
+using SimpleCbxVideoPlayer.Video;
 using SimpleCbxVideoPlayer.ViewModels;
 using SimpleCbxVideoPlayer.Views;
-using SkiaSharp;
-using SkiaSharp.Views.Windows;
 using Xunit;
 
 namespace SimpleCbxVideoPlayer.PlayTests;
@@ -112,10 +112,10 @@ public sealed partial class ApplicationTests(AppFixture fixture) : SampleTest<Ap
     public async Task Render_path_settles_on_the_cpu_canvas()
     {
         await Expect(Page.GetByTestId("RenderPathText")).ToHaveTextAsync(CpuStatus);
-        await Expect(Page.GetByTestId("RenderPathList")).ToHaveValueAsync("GPU (auto)");
+        await Expect(Page.GetByTestId("RenderPathList")).ToHaveValueAsync("GPU (off the UI thread)");
         (await Page.EvaluateAsync(() => Fixture.Model.IsGpuCanvasAvailable)).Should().BeFalse();
         (await Page.EvaluateAsync(() => Fixture.Player.ActiveRenderPath)).Should().Be(VideoRenderBackendOption.Cpu);
-        await Expect(Page.GetByType<SKXamlCanvas>()).ToBeVisibleAsync();
+        await Expect(Page.GetByType<VideoCanvas>()).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -177,6 +177,7 @@ public sealed partial class ApplicationTests(AppFixture fixture) : SampleTest<Ap
 
     [Theory]
     [InlineData("GPU (auto)")]
+    [InlineData("GPU (off the UI thread)")]
     [InlineData("CPU")]
     public async Task Leaving_gpu_only_clears_its_failure_message(string choice)
     {
@@ -199,6 +200,20 @@ public sealed partial class ApplicationTests(AppFixture fixture) : SampleTest<Ap
         (await Page.EvaluateAsync(() => Fixture.Player.RenderPath)).Should().Be(VideoRenderPathOption.Cpu);
         await Expect(Page.GetByTestId("RenderPathText")).ToHaveTextAsync(CpuStatus);
         await Expect(Page.GetByTestId("LutPanelNote")).ToHaveTextAsync(LutPanelPolicy.CpuNote);
+        await Expect(Message).ToBeHiddenAsync();
+    }
+
+    [Theory]
+    [InlineData("GPU (auto)", VideoRenderPathOption.GpuAuto)]
+    [InlineData("GPU (off the UI thread)", VideoRenderPathOption.GpuOffThread)]
+    public async Task Gpu_choices_with_a_fallback_play_on_the_processor_and_say_so(string choice, VideoRenderPathOption option)
+    {
+        await ChooseAsync("RenderPathList", "CPU");
+        await ChooseAsync("RenderPathList", choice);
+        (await Page.EvaluateAsync(() => Fixture.Player.RenderPath)).Should().Be(option);
+        await PlayUntilAsync(LandscapeClip, 0.5);
+        await PauseAsync();
+        await Expect(Page.GetByTestId("RenderPathText")).ToHaveTextAsync(CpuStatus);
         await Expect(Message).ToBeHiddenAsync();
     }
 
@@ -300,7 +315,7 @@ public sealed partial class ApplicationTests(AppFixture fixture) : SampleTest<Ap
         await PauseAsync();
         (await Page.EvaluateAsync(() => Fixture.Player.HasAlpha)).Should().BeTrue();
         var box = await Page.GetByTestId("VideoHost").BoundingBoxAsync();
-        var picture = CodeBrix.VideoPlayback.Skia.SkiaVideoPresenter.ComputeDestinationRect(
+        var picture = CodeBrix.VideoPlayback.GraphicsCore.GraphicsCoreVideoPresenter.ComputeDestinationRect(
             SKRect.Create(box.X, box.Y, box.Width, box.Height), width, height, CodeBrix.VideoPlayback.Rendering.VideoStretch.Uniform);
         using var bitmap = SKBitmap.Decode(await Page.ScreenshotAsync());
         // The matte leaves the picture's corners fully transparent, so the checkerboard shows there - both of

@@ -72,8 +72,9 @@ conventions the code blocks follow.
 - [Give a headless library a drawing facade over Skia](#give-a-headless-library-a-drawing-facade-over-skia)
 - [Play a Lottie animation on a Skia head and on native WinUI](#play-a-lottie-animation-on-a-skia-head-and-on-native-winui)
 - [Decimate incoming samples to a fixed point budget so redraw cost stays flat](#decimate-incoming-samples-to-a-fixed-point-budget-so-redraw-cost-stays-flat)
-- [Settle between a GPU canvas and a CPU canvas and tell the view model which one started](#settle-between-a-gpu-canvas-and-a-cpu-canvas-and-tell-the-view-model-which-one-started)
-- [Hand a video presenter the graphics context inside the paint handler that makes it current](#hand-a-video-presenter-the-graphics-context-inside-the-paint-handler-that-makes-it-current)
+- [Tell the view model what its canvas is drawn on after the first paint](#tell-the-view-model-what-its-canvas-is-drawn-on-after-the-first-paint)
+- [Hand a video presenter the window's graphics context on every paint](#hand-a-video-presenter-the-windows-graphics-context-on-every-paint)
+- [Let go of the graphics context before its device goes away](#let-go-of-the-graphics-context-before-its-device-goes-away)
 - [Rebuild an expensive effect chain only when its signature changes](#rebuild-an-expensive-effect-chain-only-when-its-signature-changes)
 - [Deliver a frame capture from inside the paint handler to the command that asked for it](#deliver-a-frame-capture-from-inside-the-paint-handler-to-the-command-that-asked-for-it)
 
@@ -797,7 +798,16 @@ public interface IModelRenderEngine : IDisposable
 /// </summary>
 public readonly struct RenderedFrame
 {
-    public RenderedFrame(byte[] rgba, int width, int height, bool isBottomUp) { /* ... */ }
+    // ...
+    public RenderedFrame(byte[] rgba, int width, int height, bool isBottomUp)
+    {
+        Rgba = rgba;
+        Width = width;
+        Height = height;
+        IsBottomUp = isBottomUp;
+    }
+
+    /// <summary>The RGBA pixels (<see cref="Width"/> * <see cref="Height"/> * 4 bytes).</summary>
     public byte[] Rgba { get; }
 
     /// <summary>The frame width in pixels.</summary>
@@ -1474,7 +1484,12 @@ glTF loader produces, so the renderer path is identical for both sources.
 // From CodeBrix.Samples/PolyHavenBrowser_viewer_only/src/PolyHavenBrowser.Core/Display/CubeMeshBuilder.cs
 // Each face: four corners (CCW seen from outside) + its outward normal. UVs are the
 // same (0,0)-(1,0)-(1,1)-(0,1) per face so the whole texture shows on every face.
-private static readonly (Vector3 A, Vector3 B, Vector3 C, Vector3 D, Vector3 Normal)[] Faces = [ /* ... */ ];
+private static readonly (Vector3 A, Vector3 B, Vector3 C, Vector3 D, Vector3 Normal)[] Faces =
+[
+    // ...
+];
+
+// ...
 
 public static LoadedModel Build(SKBitmap texture, string name)
 {
@@ -2033,7 +2048,12 @@ public static unsafe SKBitmap Decode(Stream stream)
 /// Decodes an image from a byte buffer into a raw RGBA byte array (4 bytes per pixel,
 /// row-major, top-left origin) — the form GPU texture uploads want.
 /// </summary>
-public static (byte[] Rgba, int Width, int Height) DecodeToRgbaBytes(byte[] data) { /* ... */ }
+/// <exception cref="InvalidDataException">The data is not a decodable image.</exception>
+public static (byte[] Rgba, int Width, int Height) DecodeToRgbaBytes(byte[] data)
+{
+    ArgumentNullException.ThrowIfNull(data);
+    // ...
+}
 ```
 
 **Where to look.**
@@ -3964,10 +3984,72 @@ else
 }
 ```
 
+**Variant: a choice in the user interface.** SimpleCbxVideoPlayer lets a person choose the
+path from a drop-down while a clip plays, and one of the choices refuses to fall back. The
+library declares the choices as an enum of its own, so the view model names no type from the
+video packages, and the controller turns the choice into the presenter's settings and settles
+the path at once:
+
+```csharp
+// From CodeBrix.Samples/SimpleCbxVideoPlayer/src/libs/SimpleCbxVideoPlayer.SkiaVideo/VideoPlaybackController.cs
+/// <summary>Which render path the application is asking for. Re-applied the moment it is set.</summary>
+public VideoRenderPathOption RenderPath
+{
+    get => renderPath;
+    set
+    {
+        if (isDisposed || renderPath == value) { return; }
+
+        renderPath = value;
+        presenter.RenderPath = ToPresenterPath(value);
+        presenter.ComposeOffThread = value == VideoRenderPathOption.GpuOffThread;
+        ResolveRenderPath();
+    }
+}
+
+/// <summary>Which render path is actually running.</summary>
+public VideoRenderBackendOption ActiveRenderPath =>
+    isDisposed || presenter.ActiveRenderPath == VideoRenderBackend.Cpu
+        ? VideoRenderBackendOption.Cpu
+        : VideoRenderBackendOption.Gpu;
+// ...
+public VideoRenderBackendOption ResolveRenderPath()
+{
+    if (isDisposed) { return VideoRenderBackendOption.Cpu; }
+
+    try
+    {
+        presenter.ResolveRenderPath();
+        ClearError();
+    }
+    catch (VideoPlaybackException exception)
+    {
+        //GpuNoFallback on a machine with no usable graphics device. This is the whole point of that
+        //  setting: it says so instead of quietly degrading, and the application shows the message.
+        Report(exception.Message);
+    }
+
+    RaiseRenderPathStatus(null);
+    return ActiveRenderPath;
+}
+// ...
+private static VideoRenderPath ToPresenterPath(VideoRenderPathOption option) => option switch
+{
+    VideoRenderPathOption.Cpu => VideoRenderPath.Cpu,
+    VideoRenderPathOption.GpuNoFallback => VideoRenderPath.GpuNoFallback,
+    _ => VideoRenderPath.GpuAuto,
+};
+```
+
+The automatic choice falls back to the processor and says so; the insisting one makes the
+presenter throw, and its message goes to the status line word for word.
+
 **Where to look.**
 `PalmVisualizer/src/libs/PalmVisualizer.Rendering/EtherealOpenGLSession.cs`
 `PalmVisualizer/src/libs/PalmVisualizer.Rendering/SkiaGpuCanvas.cs`
 `PalmVisualizer/tests/libs/PalmVisualizer.Rendering.Tests/EtherealSkiaRendererTests.cs`
+`SimpleCbxVideoPlayer/src/libs/SimpleCbxVideoPlayer.SkiaVideo/VideoPlaybackController.cs` and
+`src/libs/SimpleCbxVideoPlayer.SkiaVideo/Playback/VideoRenderPathOption.cs`
 
 **Also shown by.**
 `BrixInvaders/src/libs/BrixInvaders.Game/Hosting/BrixInvadersGameHost.cs`
@@ -3976,8 +4058,10 @@ from `BRIXINVADERS_USE_CPU` before the first access to the canvas's host, becaus
 the render tier cannot change once the engine's scene pipeline exists)
 
 **Sharp edges.**
-- The choice must be made before the first frame; on an engine canvas, before the
-  canvas's host is read for the first time.
+- An environment switch is read once, before the first frame; on an engine canvas, before
+  the canvas's host is read for the first time. A choice that can change while the
+  application runs has to be settled the moment it is made, not at the next frame.
+- What was asked for and what is running are two properties. Show the second.
 - The default is the negative test, so an unset or garbage value keeps the GPU
   path.
 - The CPU frame is drawn at the same pixel size as the GPU one, into a bitmap that is
@@ -4819,104 +4903,65 @@ sample-to-volts and lost-data helpers the loop calls)
   already at budget, so a redraw costs the same at the fastest sample rate as at
   the slowest.
 
-### Settle between a GPU canvas and a CPU canvas and tell the view model which one started
+### Tell the view model what its canvas is drawn on after the first paint
 
-**When you want this.** Your drawing needs a real graphics context - a shader, a
-color grade, anything the raster backend cannot do - but the application still has
-to run on a machine or a head that has no graphics device, and the view model has
-to know which of the two it ended up with so it can say so and gray out what is
-not available. This is the two-element form of
-[Offer a CPU fallback for a GPU rendering path behind one switch](BLUEPRINTS-GraphicsAndRendering.md#offer-a-cpu-fallback-for-a-gpu-rendering-path-behind-one-switch):
-there the same canvas is told which backend to use before it starts, here two
-different canvas types share one cell and the page settles on whichever one
-actually came up. It applies to SimpleCbxVideoPlayer, which draws through SkiaSharp
-and an OpenGL canvas; an application that draws on an `SKCanvasElement` has
-one canvas, which is on the GPU whenever its window is.
+**When you want this.** Part of your application needs a graphics device - a shader, a
+color grade, anything the raster backend cannot do - but the application still has to
+run on a machine or a head whose window is drawn on the processor, and the view model
+has to know which of the two it ended up with so it can say so and gray out what is not
+available. An `SKCanvasElement` is one canvas for both cases: it is on the GPU whenever
+its window is. What it does not do is say so in advance.
 
-**The MVVM shape.** The page owns the settling, because inserting an element and
-collapsing one is the one thing only a page can do. It ends in a single call that
-tells the view model what it got, once; from then on the view model reasons about
-"GPU canvas or not" and never touches either control again. Both paint handlers
-call the same draw method on the view model, and one page-private invalidate
-method repaints whichever canvas is showing.
+**The MVVM shape.** The canvas is a small `SKCanvasElement` subclass that hands its page
+the window's graphics context at every paint, or null. The page turns that into a yes or
+no, remembers the last answer and makes one call to the view model when the answer is new.
+From then on the view model reasons about "on the GPU or not" and never touches the
+control. The call is queued, because a paint is the framework recording the window, and
+nothing bound may change in the middle of it.
 
 **Code.**
 
 ```xml
 <!-- From CodeBrix.Samples/SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml -->
-<!-- The canvases live here: the GPU one is added by the page when the graphics device starts -->
+<!-- One canvas: it is on the graphics device whenever the window is, and on the processor when it is not -->
 <Border Grid.Column="0" Background="Black" BorderBrush="{StaticResource HairlineBrush}"
         BorderThickness="1" CornerRadius="4">
-    <Grid x:Name="VideoHost" Background="Black">
-        <skia:SKXamlCanvas x:Name="CpuCanvas" PaintSurface="OnCpuPaintSurface" />
+    <Grid x:Name="VideoHost" a:AutomationProperties.AutomationId="VideoHost" Background="Black">
+        <video:VideoCanvas x:Name="VideoSurface" Paint="OnVideoSurfacePaint"
+                           GraphicsContextGoingAway="OnVideoSurfaceContextGoingAway"
+                           SizeChanged="OnVideoSurfaceSizeChanged" />
     </Grid>
 </Border>
 ```
 
 ```csharp
 // From CodeBrix.Samples/SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs
-private async void OnLoaded(object sender, RoutedEventArgs args)
+//Null until the first paint, which is what finds out
+private bool? isDrawnOnGpu;
+// ...
+private void OnVideoSurfacePaint(SKCanvas canvas, Size area, SKGraphiteContext context)
 {
-    if (gpuCanvas != null) { return; }
+    //The context is there for the length of this call, and it is a different one, or none, after the
+    //  graphics device was lost - so the presenter is told on every paint, before anything is drawn.
+    ViewModel?.SetGraphicsContext(context);
+    SettleVideoSurface(context != null);
+    // ...
+}
+// ...
+private void SettleVideoSurface(bool isOnGpu)
+{
+    if (isDrawnOnGpu == isOnGpu) { return; }
 
-    try
-    {
-        //The GPU canvas is built here rather than in XAML because constructing it is what starts the
-        //  graphics API, and that must not happen inside InitializeComponent().
-        gpuCanvas = new SkiaGLCanvasElement();
-        gpuCanvas.PaintSurface += OnGpuPaintSurface;
-        VideoHost.Children.Insert(0, gpuCanvas);
+    isDrawnOnGpu = isOnGpu;
 
-        CpuCanvas.SizeChanged += (_, _) => CpuCanvas.Invalidate();
-
-        //IsGpuInitialized reads null until the element has loaded and tried to start OpenGL.
-        await Task.Delay(600);
-    }
-    catch (Exception exception)
-    {
-        //Nothing may escape an async void handler. A graphics API that refused to start is not a
-        //  crash here either: the settle below collapses the canvas that did not start, and the
-        //  view model is told it is on the processor.
-        Debug.WriteLine($"SimpleCbxVideoPlayer: the GPU canvas could not be started - {exception.Message}");
-    }
-
-    DispatcherQueue?.TryEnqueue(SettleVideoSurface);
+    //The window is being painted right now, so what is bound to the view model may only change afterwards.
+    DispatcherQueue?.TryEnqueue(() => ViewModel?.OnVideoSurfaceReady(isOnGpu));
 }
 ```
 
-```csharp
-// From CodeBrix.Samples/SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs
-private void SettleVideoSurface()
-{
-    var hasGpuCanvas = gpuCanvas?.IsGpuInitialized == true;
-
-    if (gpuCanvas != null)
-    {
-        gpuCanvas.Visibility = hasGpuCanvas ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    CpuCanvas.Visibility = hasGpuCanvas ? Visibility.Collapsed : Visibility.Visible;
-
-    if (!hasSettledVideoSurface)
-    {
-        hasSettledVideoSurface = true;
-        ViewModel?.OnVideoSurfaceReady(hasGpuCanvas);
-    }
-
-    InvalidateVideoCanvas();
-}
-
-private void InvalidateVideoCanvas()
-{
-    if (gpuCanvas is { Visibility: Visibility.Visible })
-    {
-        gpuCanvas.Invalidate();
-        return;
-    }
-
-    CpuCanvas?.Invalidate();
-}
-```
+The view model stores the answer and rebuilds its status line. The line keeps two
+questions apart: what composes the pictures, which a person can choose, and what the
+canvas is drawn on, which nobody can.
 
 ```csharp
 // From CodeBrix.Samples/SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.Core/ViewModels/MainViewModel.cs
@@ -4925,92 +4970,116 @@ public void OnVideoSurfaceReady(bool gpuCanvasAvailable)
     IsGpuCanvasAvailable = gpuCanvasAvailable;
     isVideoSurfaceReady = true;
 
-    if (!gpuCanvasAvailable)
-    {
-        //Without a context the presenter cannot take the graphics path, whatever the drop-down says.
-        controller?.SetGraphicsContext(null);
-    }
-
     UpdateUiState();
+    // ...
+}
+// ...
+private void UpdateUiState()
+{
+    if (controller == null) { return; }
+
+    VideoRenderBackendOption backend = controller.ActiveRenderPath;
+    VideoTransportState transport = controller.TransportState;
+    var onGpu = backend == VideoRenderBackendOption.Gpu;
+    var canvas = IsGpuCanvasAvailable ? "GPU-Skia canvas" : "CPU canvas";
+
+    //What the canvas is drawn on is not known until the page reports it, so the line says so until then
+    //  rather than naming a canvas that may not be the one.
+    RenderPathText = isVideoSurfaceReady
+        ? $"Render path: {(onGpu ? "GPU" : "CPU")}{(controller.IsComposingOffThread ? " (off the UI thread)" : string.Empty)} · effects "
+            + $"{(controller.EffectsActive ? "applied" : "off")} · {canvas}"
+        : SettlingRenderPathText;
+
+    IsLutPanelEnabled = LutPanelPolicy.IsEditable(backend, transport);
+    LutPanelNote = LutPanelPolicy.GetNote(backend, transport);
     // ...
 }
 ```
 
-The settle is one-way and happens once: the guard flag means a later resize or a
-second pass through the same method repaints but never re-announces, so the view
-model's picture of the world cannot flip underneath it.
-
 **Where to look.**
-`SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs`
-`SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml` and
-`src/SimpleCbxVideoPlayer.Core/ViewModels/MainViewModel.cs`
+`SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs` and
+`Views/MainPage.xaml`
+`SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.Core/Video/VideoCanvas.cs`
+`SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.Core/ViewModels/MainViewModel.cs`
 
 **Sharp edges.**
-- The GPU element reports nothing about itself until it has loaded and tried to
-  start OpenGL, so the settle has to wait for it rather than read it in the loaded
-  handler. A delay is the crude form of that wait; an element that raises its own
-  "I am up" event is the better one where you have it.
-- Build the GPU element in code and insert it, rather than declaring it in XAML:
-  constructing it is what starts the graphics API, so a failure there is a failure
-  you can still catch instead of one that takes the whole page down inside
-  `InitializeComponent`.
-- The loaded handler is `async void`, because that is the signature the event has,
-  so nothing may escape it. Wrap the whole start-up in a try/catch and leave the
-  settle outside it: a graphics API that refused to start is then an ordinary
-  outcome - one canvas collapses, the view model is told, the application runs -
-  rather than an unobserved exception on the UI thread.
-- Insert it at index zero so the already-declared canvas sits above it; collapsing
-  the loser then leaves exactly one canvas painting.
-- Telling the view model "no GPU canvas" must also withdraw the context from
-  whatever is drawing, or the drawing code keeps believing in a device the page
-  has just collapsed.
-- The settle call reaches the view model by casting the data context to the
-  concrete view model type, while the two delegate seams this page fills in - the
-  canvas invalidate and the save-path picker - are assigned through their own
-  interfaces. A one-method bridge interface for the settle too, the way the
-  game-canvas recipes do it, would keep the page from naming the view model's type
-  at all.
+- Do not guess with a delay after `Loaded`. The first paint is the first moment the answer
+  exists, and it is the paint that brings it.
+- The field that remembers the answer is a `bool?`, null until the first paint, so the first
+  answer is reported even when it is "the processor".
+- The answer can change. A window whose graphics device was lost may go on with the software
+  renderer, so ask at every paint and report only what is new.
+- Until the first report the status line says it is settling. Naming a canvas that may not
+  be the one is worse than saying nothing yet.
+- Work that needs the answer starts from the report: this application's scripted run begins
+  there, not in the loaded handler. In a window that is never painted it does not begin.
+- The page reaches the view model by its concrete type here, while the canvas invalidate and
+  the save-path picker are assigned through their own interfaces. A one-method bridge
+  interface for this call too, the way the game-canvas recipes do it, would keep the page
+  from naming the view model's type at all.
+- A canvas class that reports only the disappointing case, through an event, is the shorter
+  form; see
+  [Animate Skia drawing on the GPU with an SKCanvasElement subclass](#animate-skia-drawing-on-the-gpu-with-an-skcanvaselement-subclass).
 
-### Hand a video presenter the graphics context inside the paint handler that makes it current
+### Hand a video presenter the window's graphics context on every paint
 
 **When you want this.** A library of yours - a presenter, a renderer, an effect
-chain - needs the host's `GRContext` to do its work on the graphics device, and
-you have to give it one from somewhere. The only place the context is reliably
-current is inside the paint handler the canvas raised. It applies to
-SimpleCbxVideoPlayer, whose canvas hands out a `GRContext`; an `SKCanvasElement` offers
-its `GraphiteContext` inside `RenderOverride` instead.
+chain - composes pictures of its own on the graphics device the window is drawn with, so it
+needs that window's `SKGraphiteContext`. An `SKCanvasElement` can read it from its
+`GraphiteContext` property, but only its own class can, and only inside `RenderOverride`.
 
-**The MVVM shape.** The page's paint handler passes the context straight through
-to the view model, which forwards it to the library and keeps no graphics state of
-its own. The library treats the call as idempotent, so a paint handler may make it
-on every single frame without thinking about it; the same handler then draws, so
+**The MVVM shape.** An `SKCanvasElement` subclass with no drawing of its own raises one
+event with the canvas, the size to fill and the context. The page's handler passes the
+context straight through to the view model, which forwards it to the library and keeps no
+graphics state of its own. The library treats the call as idempotent, so a paint handler may
+make it on every single frame without thinking about it; the same handler then draws, so
 supplying the context and using it are one beat.
 
 **Code.**
 
 ```csharp
-// From CodeBrix.Samples/SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs
-private void OnGpuPaintSurface(object sender, SkiaGLPaintSurfaceEventArgs args)
+// From CodeBrix.Samples/SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.Core/Video/VideoCanvas.cs
+public sealed partial class VideoCanvas : SKCanvasElement
 {
-    //The context is current for the length of this call, which is where the presenter wants it.
-    ViewModel?.SetGraphicsContext(args.Context);
-    args.Surface.Canvas.Clear(SKColors.Black);
-    ViewModel?.DrawVideo(args.Surface.Canvas, new SKRect(0f, 0f, args.Info.Width, args.Info.Height));
+    /// <summary>
+    /// Raised on the user-interface thread while the window is being painted, with the canvas, the size to
+    /// fill in device-independent pixels, and the window's graphics context - null when the window is drawn
+    /// on the processor.
+    /// </summary>
+    /// <remarks>
+    /// The framework owns the context: never dispose it. It is a different object, or null, after a lost
+    /// graphics device, so compare it on every paint. Nothing bound may change inside a handler, because the
+    /// framework is in the middle of recording the window; queue such work instead.
+    /// </remarks>
+    public event Action<SKCanvas, Size, SKGraphiteContext> Paint;
+    // ...
+    /// <inheritdoc />
+    protected override void RenderOverride(SKCanvas canvas, Size area) => Paint?.Invoke(canvas, area, GraphiteContext);
+    // ...
 }
+```
 
-private void OnCpuPaintSurface(object sender, SKPaintSurfaceEventArgs args)
+```csharp
+// From CodeBrix.Samples/SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs
+private void OnVideoSurfacePaint(SKCanvas canvas, Size area, SKGraphiteContext context)
 {
-    args.Surface.Canvas.Clear(SKColors.Black);
-    ViewModel?.DrawVideo(args.Surface.Canvas, new SKRect(0f, 0f, args.Info.Width, args.Info.Height));
+    //The context is there for the length of this call, and it is a different one, or none, after the
+    //  graphics device was lost - so the presenter is told on every paint, before anything is drawn.
+    ViewModel?.SetGraphicsContext(context);
+    SettleVideoSurface(context != null);
+
+    //No Clear: this is the window's own canvas, and the black behind the picture is VideoHost's background.
+    ViewModel?.DrawVideo(canvas, new SKRect(0f, 0f, (float)area.Width, (float)area.Height));
 }
 ```
 
 ```csharp
 // From CodeBrix.Samples/SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.Core/ViewModels/MainViewModel.cs
-/// <summary>Hands the player the graphics context the host's GPU canvas created.</summary>
-/// <param name="context">The context, or null when the host has none.</param>
-public void SetGraphicsContext(GRContext context) => controller?.SetGraphicsContext(context);
-
+/// <summary>Hands the player the graphics context the host's window is drawn with.</summary>
+/// <param name="context">The context, or null when the window is drawn on the processor.</param>
+/// <remarks>Called on every paint, before <see cref="DrawVideo" />: the window's context can change.</remarks>
+public void SetGraphicsContext(SKGraphiteContext context) => controller?.SetGraphicsContext(context);
+// ...
 /// <summary>Draws the video into the canvas the host's paint handler supplied.</summary>
 /// <param name="canvas">The canvas to draw into.</param>
 /// <param name="bounds">The rectangle the video should occupy.</param>
@@ -5026,11 +5095,23 @@ public void DrawVideo(SKCanvas canvas, SKRect bounds)
 /// <summary>Supplies, or withdraws, the host's graphics context.</summary>
 /// <param name="context">The host's context, or null to go back to the processor path.</param>
 /// <remarks>
+/// <para>
 /// The presenter does not own the context and never disposes it; the host that created it must outlive
 /// this controller, or withdraw the context first. Calling this with the context it already has costs
-/// nothing, so a paint handler may call it on every frame.
+/// nothing, so a paint handler may call it on every frame - and in a CodeBrix.Platform application it has
+/// to, because the window's context is a different one, or none, after its graphics device was lost.
+/// </para>
+/// <para>
+/// The presenter composes on a recorder of its own that it makes from this context, before
+/// <see cref="Draw" /> puts the picture on the host's canvas. Once a context is supplied, that canvas has
+/// to belong to it, whichever render path is chosen.
+/// </para>
+/// <para>
+/// With <see cref="VideoRenderPathOption.GpuOffThread" /> comparing at the next paint is too late: a host has
+/// to call <see cref="ReleaseGraphicsContext" /> before the device goes.
+/// </para>
 /// </remarks>
-public void SetGraphicsContext(GRContext context)
+public void SetGraphicsContext(SKGraphiteContext context)
 {
     if (isDisposed || ReferenceEquals(graphicsContext, context)) { return; }
 
@@ -5040,29 +5121,172 @@ public void SetGraphicsContext(GRContext context)
 }
 ```
 
-Note which way ownership runs: the host created the context and the host disposes
-it, so the library's documentation says plainly that it neither owns nor releases
-it. That one sentence is what keeps a page from tearing a context down under a
-library that is still holding surfaces on it.
+Note which way ownership runs: the framework created the context and the framework disposes
+it, so the library's documentation says plainly that it neither owns nor releases it.
 
 **Where to look.**
+`SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.Core/Video/VideoCanvas.cs`
 `SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs`
 `SimpleCbxVideoPlayer/src/libs/SimpleCbxVideoPlayer.SkiaVideo/VideoPlaybackController.cs` and
 `src/SimpleCbxVideoPlayer.Core/ViewModels/MainViewModel.cs`
 
 **Sharp edges.**
-- Caching the context somewhere at startup and handing it over later is the trap:
-  outside the paint handler it is not current, and the call that looked fine will
-  fail at the first draw.
+- Caching the context at startup and handing it over later is the trap. `GraphiteContext` is
+  null outside `RenderOverride`, and after a lost graphics device the window has another
+  context, or none; nothing made with the old one can be drawn any more.
 - Guard the setter on reference equality, or a per-frame call rebuilds the render
   path sixty times a second.
-- Passing null is a real instruction, not a no-op: it is how the host says the
-  device has gone and the drawing should fall back.
-- The processor paint handler passes no context at all and is otherwise the same
-  two lines, which is what keeps both paths one drawing code path.
+- Passing null is a real instruction, not a no-op: it is how the paint says that this window
+  is drawn on the processor and the drawing should fall back.
+- Hand the context over before anything is drawn in that paint. Once the library has a
+  context, the canvas it draws on has to belong to it.
+- Do not clear the canvas. It is the window's own, and what lies behind the element is
+  already on it; the black behind the picture is the parent's background.
+- The size arrives in layout units and the canvas is already set up for them, so the
+  rectangle to fill is simply the element's size.
+- The presenter records on a recorder of its own, made from this context. The recorder the
+  window is drawn with is the framework's to snap, never the application's.
 - Whatever the drop-down asks for, what is actually running is a separate
   question; expose the running answer as its own property and report that in the
   status line rather than the request.
+- Comparing at the next paint is enough only while the context is used inside the paint. If
+  the library works on it from a thread of its own, it also needs
+  [Let go of the graphics context before its device goes away](#let-go-of-the-graphics-context-before-its-device-goes-away).
+
+### Let go of the graphics context before its device goes away
+
+**When you want this.** Something of yours uses the window's graphics context on a thread
+of its own - a presenter that composes its pictures off the UI thread, say. When the
+graphics device is lost, and when the application ends, the framework disposes the context
+and gives up the device, and a thread that is still at work on either then can end the
+process. Comparing contexts at the next paint is too late for that.
+
+**The MVVM shape.** `SKCanvasElement` calls `OnGraphiteContextGoingAway` before the device
+goes. The canvas subclass overrides it and raises an event; the page and the view model pass
+the context down in one line each; the library class stops what uses it and returns only when
+it has stopped. The page's `Unloaded` handler is the other half, because an element that has
+left its window hears nothing any more.
+
+**Code.**
+
+```csharp
+// From CodeBrix.Samples/SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.Core/Video/VideoCanvas.cs
+/// <summary>
+/// Raised on the user-interface thread, between two frames, before the graphics device behind a context
+/// goes away: after it was lost, and when the application ends.
+/// </summary>
+/// <remarks>
+/// When the handler returns, the framework disposes the context, so whatever uses it on another thread has to
+/// have STOPPED by then. The window may have been painted with a new device already: compare the context
+/// with the one in use. Nothing is raised once the element is unloaded, so let go there too.
+/// </remarks>
+public event Action<SKGraphiteContext> GraphicsContextGoingAway;
+// ...
+/// <inheritdoc />
+protected override void OnGraphiteContextGoingAway(SKGraphiteContext context) => GraphicsContextGoingAway?.Invoke(context);
+```
+
+```xml
+<!-- From CodeBrix.Samples/SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml -->
+<video:VideoCanvas x:Name="VideoSurface" Paint="OnVideoSurfacePaint"
+                   GraphicsContextGoingAway="OnVideoSurfaceContextGoingAway"
+                   SizeChanged="OnVideoSurfaceSizeChanged" />
+```
+
+```csharp
+// From CodeBrix.Samples/SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs
+//The canvas hears nothing about its graphics device once it is unloaded, so the player lets go here:
+//  this returns when its own thread is done with the device
+Unloaded += (_, _) => ViewModel?.Shutdown();
+// ...
+//The player may be composing on a thread of its own; this returns when that thread is done with the device.
+private void OnVideoSurfaceContextGoingAway(SKGraphiteContext context) => ViewModel?.ReleaseGraphicsContext(context);
+```
+
+```csharp
+// From CodeBrix.Samples/SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.Core/ViewModels/MainViewModel.cs
+/// <summary>Takes a graphics context from the player before the host's window gives it up.</summary>
+/// <param name="context">The context that is going away; ignored when it is not the one in use.</param>
+/// <remarks>Returns when nothing uses the context any more. The next paint hands over what comes after it.</remarks>
+public void ReleaseGraphicsContext(SKGraphiteContext context) => controller?.ReleaseGraphicsContext(context);
+```
+
+```csharp
+// From CodeBrix.Samples/SimpleCbxVideoPlayer/src/libs/SimpleCbxVideoPlayer.SkiaVideo/VideoPlaybackController.cs
+/// <summary>Lets go of a graphics context that is about to go away, if it is the one in use.</summary>
+/// <param name="context">The context the host is about to give up.</param>
+/// <returns>True when it was the one in use; false when there was nothing to let go of.</returns>
+/// <remarks>
+/// <para>
+/// The presenter may be composing on a thread of its own, and a device that goes away under that thread can
+/// end the process. This returns when the thread is done with it. Disposing this player does the same.
+/// </para>
+/// <para>
+/// The render path is not settled here, on purpose: the window may have another device already, and the next
+/// paint knows. Until then nothing is announced and nothing is reported as failed. The frame on screen is
+/// kept, so a paused picture is built again on whatever comes next.
+/// </para>
+/// </remarks>
+public bool ReleaseGraphicsContext(SKGraphiteContext context)
+{
+    if (isDisposed || context == null || !ReferenceEquals(graphicsContext, context)) { return false; }
+
+    graphicsContext = null;
+    presenter.UseGpu(null);
+    return true;
+}
+```
+
+A window can be painted with its new device before the old one is announced, which is why the
+method compares first. A test pins that down with context objects that have no device behind
+them, since all it depends on is which context is which:
+
+```csharp
+// From CodeBrix.Samples/SimpleCbxVideoPlayer/tests/libs/SimpleCbxVideoPlayer.SkiaVideo.Tests/VideoPlaybackControllerTests.cs
+public void ReleaseGraphicsContext_leaves_a_context_that_came_after_the_one_going_away()
+{
+    //Arrange - the window was painted with its new device before the old one was announced
+    using VideoPlaybackController controller = new VideoPlaybackController(playAudio: false);
+    SKGraphiteContext old = NewContextWithoutADevice();
+    SKGraphiteContext current = NewContextWithoutADevice();
+    controller.SetGraphicsContext(old);
+    controller.SetGraphicsContext(current);
+
+    //Act
+    var released = controller.ReleaseGraphicsContext(old);
+    var nothing = controller.ReleaseGraphicsContext(null);
+
+    //Assert
+    released.Should().BeFalse();
+    nothing.Should().BeFalse();
+    controller.Presenter.GraphicsContext.Should().BeSameAs(current);
+}
+```
+
+**Where to look.**
+`SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.Core/Video/VideoCanvas.cs`
+`SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs`
+`SimpleCbxVideoPlayer/src/libs/SimpleCbxVideoPlayer.SkiaVideo/VideoPlaybackController.cs`
+(`ReleaseGraphicsContext` and `Dispose`)
+`SimpleCbxVideoPlayer/tests/libs/SimpleCbxVideoPlayer.SkiaVideo.Tests/VideoPlaybackControllerTests.cs`
+
+**Sharp edges.**
+- An element that uses the context only inside `RenderOverride` needs none of this: it finds
+  the different context at its next paint. See
+  [Hand a video presenter the window's graphics context on every paint](#hand-a-video-presenter-the-windows-graphics-context-on-every-paint).
+- Wait until your thread has stopped. When the override returns, the framework goes on and
+  disposes the context, so asking the thread to stop is not enough.
+- The call arrives on the UI thread. A worker that is itself waiting for the UI thread never
+  finishes while this waits for it, so a worker may post to that thread but never wait on it.
+- Let go of the context in use and no other, and expect to hear about the same one twice.
+- Do not settle anything here. The next paint knows whether there is another device; a path
+  that insists on the GPU would otherwise report a failure a moment before its new device
+  arrives.
+- Do not dispose the context. The framework does, directly afterwards.
+- Dispose the library class from `Unloaded` as well, and have its `Dispose` wait for the same
+  thread.
+- A window drawn on the processor has no device to lose, so a test that draws in software
+  never sees the notice. Test the library's half directly, as above.
 
 ### Rebuild an expensive effect chain only when its signature changes
 
@@ -5191,7 +5415,7 @@ private string BuildLutSummary()
 
 **When you want this.** Something outside the drawing code - a command, a script,
 a test - wants the composed picture as it is on screen, effects and all. The
-capture can only be taken where the graphics context is current, which is inside
+capture has to be taken where the graphics context is certain to be there, which is inside
 the paint handler, and the asker is not on that thread and has no way to get onto
 it at a moment of its choosing.
 
@@ -5210,7 +5434,7 @@ public void DrawVideo(SKCanvas canvas, SKRect bounds)
 {
     controller?.Draw(canvas, bounds);
 
-    //A capture belongs here, inside the paint handler, where the graphics context is current.
+    //A capture belongs here, inside the paint handler, where the window's graphics context is certain to be there.
     CompletePendingSnapshot();
 }
 // ...
@@ -5260,8 +5484,8 @@ private async Task<ComposedFrameSnapshot> CaptureSmokeSnapshotAsync()
 ```csharp
 // From CodeBrix.Samples/SimpleCbxVideoPlayer/src/libs/SimpleCbxVideoPlayer.SkiaVideo/VideoPlaybackController.cs
 /// <remarks>
-/// Call this on the thread that draws, with the graphics context current - inside the paint handler,
-/// in other words. What is captured is the COMPOSED picture, with the effect chain and any overlay
+/// Call this on the thread that draws, while the graphics context is certain to be there - inside the
+/// paint handler, in other words. On the graphics path it waits for the device to hand the picture back. What is captured is the COMPOSED picture, with the effect chain and any overlay
 /// applied, and it is readable on the processor whichever path composed it.
 /// </remarks>
 public ComposedFrameSnapshot SaveComposedFrame(string pngFilePath)

@@ -90,7 +90,7 @@ true.
     <!-- ... CodeBrix.Platform, the Roboto font package, the generic host and console logging ... -->
 
     <!-- The VideoPlayer add-in - the VideoPlayer element the main page hosts. Referenced ONCE here:
-         every head inherits it transitively, and it is live on all four heads because the
+         every head inherits it transitively, and it is live on every head because the
          containers, the demultiplexer and the clock are all managed code. The two codec packages it
          plays through are the application's own and live in CodeBrixVideoTool.Playback. -->
     <!-- ... the VideoPlayer add-in package ... -->
@@ -136,11 +136,10 @@ true.
 | MacOS | CodeBrix.Platform Skia macOS runtime |
 | Windows | CodeBrix.Platform Skia Windows runtime |
 
-BrixInvaders, CodeBrixVideoTool, GameEngineMusicDemo, GoddessTempleDiscovery and
-SimpleCbxVideoPlayer are built on an earlier line-up of heads - LinuxX11,
-LinuxWayland and Win32Skia projects, and WinWpfSkia in GameEngineMusicDemo and
-SimpleCbxVideoPlayer - each with the runtime package of that one windowing system.
-The rule is the same there.
+BrixInvaders, GameEngineMusicDemo and GoddessTempleDiscovery are built on an
+earlier line-up of heads - LinuxX11, LinuxWayland and Win32Skia projects, and
+WinWpfSkia in GameEngineMusicDemo - each with the runtime package of that one
+windowing system. The rule is the same there.
 
 **Where to look.**
 `CodeBrixVideoTool/src/CodeBrixVideoTool.Core/CodeBrixVideoTool.Core.csproj`
@@ -165,8 +164,8 @@ references, and the csproj comment there states that ownership rule)
 - A second runtime package on one head is a build the tooling will not warn you
   about and a run that will not work.
 - An add-in goes on Core, once. Say in the comment why it works where it does -
-  "live on all four heads because the containers, the demultiplexer and the clock
-  are all managed code" is the kind of note that saves the next reader a
+  "live on every head because the containers, the demultiplexer and the clock are
+  all managed code" is the kind of note that saves the next reader a
   test run.
 - The page glob and the matching `None` removal are required in every head, or the
   shared XAML arrives as content and is never compiled.
@@ -205,12 +204,11 @@ references a project that does, or needs a different package on Android; the
 Android twins reference each other's twins, and a pure library has no twin and
 is referenced unchanged by both.
 
-CodeBrixVideoTool and SimpleCbxVideoPlayer have their Android projects enabled. In
-every other application that has them they are disabled for now: they still build
-on SkiaSharp-based packages, while the source they share with the desktop projects
-has moved to CodeBrix.GraphicsCore. Their files are in the repository and their
-entries in the solution files are commented out; what this recipe says about them
-describes them as they are when enabled.
+The Android projects are disabled for now in every application that has them: they
+still build on SkiaSharp-based packages, while the source they share with the
+desktop projects has moved to CodeBrix.GraphicsCore. Their files are in the
+repository and their entries in the solution files are commented out; what this
+recipe says about them describes them as they are when enabled.
 
 **Code.**
 
@@ -599,6 +597,7 @@ also sees CodeBrix.Platform must claim a different one.
 <PropertyGroup>
   <TargetFramework>net10.0</TargetFramework>
   <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  <DefaultItemExcludes>$(DefaultItemExcludes);obj.android/**;bin.android/**</DefaultItemExcludes>
 
   <!-- This library hosts a SimpleViewModel-derived view model, so it references CodeBrix.Platform.
        Keep this library's OWN RootNamespace (not the app's "CodeBrixVideoTool") so the per-head
@@ -856,9 +855,9 @@ commented out):
 </PropertyGroup>
 ```
 
-GameEngineMusicDemo and SimpleCbxVideoPlayer, two of the applications on the earlier
-line-up of heads, have a CodeBrix.Platform head that is hosted in WPF. It needs the
-same property and must not turn on the WPF build support:
+GameEngineMusicDemo, one of the applications on the earlier line-up of heads, has a
+CodeBrix.Platform head that is hosted in WPF. It needs the same property and must not
+turn on the WPF build support:
 
 ```xml
 <!-- From CodeBrix.Samples/GameEngineMusicDemo/src/GameEngineMusicDemo.WinWpfSkia/GameEngineMusicDemo.WinWpfSkia.csproj -->
@@ -879,7 +878,6 @@ same property and must not turn on the WPF build support:
 **Where to look.**
 `PainDiagram/PainDiagram.Wpf/PainDiagram.Wpf.csproj`
 `GameEngineMusicDemo/src/GameEngineMusicDemo.WinWpfSkia/GameEngineMusicDemo.WinWpfSkia.csproj`
-`SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.WinWpfSkia/SimpleCbxVideoPlayer.WinWpfSkia.csproj`
 
 **Sharp edges.**
 - The WPF-support switch is the one to remember: the Skia head hosted in WPF
@@ -1018,10 +1016,9 @@ want the Android head; it needs the android workload
 (`dotnet workload install android`) and the Android SDK. A comment at the top
 of each solution says which is which.
 
-Outside CodeBrixVideoTool and SimpleCbxVideoPlayer the Android entries are commented
-out for now, each under a note that says why, and the solution then builds what the
-plain one builds. The shape does not change: the entries stay in the file, in their
-places.
+In every application the Android entries are commented out for now, each under a note
+that says why, and the solution then builds what the plain one builds. The shape does
+not change: the entries stay in the file, in their places.
 
 **Code.**
 
@@ -1050,7 +1047,7 @@ places.
 **Where to look.**
 `GitHubIssueFinder/GitHubIssueFinder.slnx` and
 `GitHubIssueFinder/GitHubIssueFinder.WithAndroid.slnx`
-`CodeBrixVideoTool/CodeBrixVideoTool.WithAndroid.slnx` (the entries enabled)
+`CodeBrixVideoTool/CodeBrixVideoTool.WithAndroid.slnx` (Core and two library twins)
 `Pinta.Brix/Pinta.Brix.WithAndroid.slnx` (Core and six library twins)
 
 **Also shown by.**
@@ -1769,7 +1766,9 @@ act on.
 <!--
   The video corpus and the colour lookup tables the application plays and grades with. They are DATA:
   nothing here is compiled, and every head that references this project gets its own copy beside its
-  executable, which is where SampleAssets looks for them.
+  executable, which is where SampleAssets looks for them. An Android application has no folder beside its
+  executable to copy into, so the Android head packs this same folder into its APK instead and copies it
+  out on first start (see SimpleCbxVideoPlayer.Android).
 -->
 <ItemGroup>
   <None Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />

@@ -1,14 +1,16 @@
-using CodeBrix.VideoPlayback.Color.Luts;
+using CodeBrix.GraphicsCore.Skia;
+using CodeBrix.Imaging.ViewTransforms.Luts;
+using CodeBrix.VideoPlayback.Rendering;
 using SilverAssertions;
 using SimpleCbxVideoPlayer.SkiaVideo;
 using SimpleCbxVideoPlayer.SkiaVideo.Assets;
 using SimpleCbxVideoPlayer.SkiaVideo.Effects;
 using SimpleCbxVideoPlayer.SkiaVideo.Playback;
-using SkiaSharp;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using Xunit;
 
@@ -63,9 +65,115 @@ public class VideoPlaybackControllerTests
         //Assert
         messages.Count.Should().Be(1);
         messages[0].Should().Contain("GpuNoFallback");
-        messages[0].Should().Contain("no graphics context");
+        messages[0].Should().Contain("no graphics device");
         controller.LastError.Should().Be(messages[0]);
         controller.ActiveRenderPath.Should().Be(VideoRenderBackendOption.Cpu);
+    }
+
+    [Theory]
+    //  option                                       the presenter's path           off the drawing thread
+    [InlineData(VideoRenderPathOption.GpuAuto, VideoRenderPath.GpuAuto, false)]
+    [InlineData(VideoRenderPathOption.GpuOffThread, VideoRenderPath.GpuAuto, true)]
+    [InlineData(VideoRenderPathOption.GpuNoFallback, VideoRenderPath.GpuNoFallback, false)]
+    [InlineData(VideoRenderPathOption.Cpu, VideoRenderPath.Cpu, false)]
+    public void every_render_path_option_sets_the_presenter_whatever_was_chosen_before(
+        VideoRenderPathOption option,
+        VideoRenderPath presenterPath,
+        bool offThread)
+    {
+        foreach (var before in Enum.GetValues<VideoRenderPathOption>())
+        {
+            //Arrange
+            using VideoPlaybackController controller = new VideoPlaybackController(playAudio: false);
+            controller.RenderPath = before;
+
+            //Act
+            controller.RenderPath = option;
+
+            //Assert
+            controller.Presenter.RenderPath.Should().Be(presenterPath);
+            controller.Presenter.ComposeOffThread.Should().Be(offThread);
+        }
+    }
+
+    [Fact]
+    public void GpuOffThread_with_no_graphics_context_falls_back_to_the_processor_and_says_so()
+    {
+        //Arrange
+        using VideoPlaybackController controller = new VideoPlaybackController(playAudio: false);
+        List<VideoRenderPathStatusEventArgs> announced = [];
+        controller.RenderPathChanged += (_, args) => announced.Add(args);
+
+        //Act
+        controller.RenderPath = VideoRenderPathOption.GpuOffThread;
+
+        //Assert
+        controller.ActiveRenderPath.Should().Be(VideoRenderBackendOption.Cpu);
+        controller.IsComposingOffThread.Should().BeFalse();
+        controller.LastError.Should().Be(string.Empty);
+        announced.Count.Should().BeGreaterThan(0);
+        announced[0].Backend.Should().Be(VideoRenderBackendOption.Cpu);
+        announced[0].Reason.Should().Contain("no graphics context");
+    }
+
+    [Fact]
+    public void ReleaseGraphicsContext_lets_go_of_the_context_in_use()
+    {
+        //Arrange
+        using VideoPlaybackController controller = new VideoPlaybackController(playAudio: false);
+        controller.RenderPath = VideoRenderPathOption.GpuOffThread;
+        SKGraphiteContext context = NewContextWithoutADevice();
+        controller.SetGraphicsContext(context);
+
+        //Act
+        var released = controller.ReleaseGraphicsContext(context);
+        var again = controller.ReleaseGraphicsContext(context);
+
+        //Assert - the same context can be announced more than once, and the choice made survives it
+        released.Should().BeTrue();
+        again.Should().BeFalse();
+        controller.HasGraphicsContext.Should().BeFalse();
+        controller.Presenter.GraphicsContext.Should().BeNull();
+        controller.RenderPath.Should().Be(VideoRenderPathOption.GpuOffThread);
+        controller.Presenter.ComposeOffThread.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ReleaseGraphicsContext_leaves_a_context_that_came_after_the_one_going_away()
+    {
+        //Arrange - the window was painted with its new device before the old one was announced
+        using VideoPlaybackController controller = new VideoPlaybackController(playAudio: false);
+        SKGraphiteContext old = NewContextWithoutADevice();
+        SKGraphiteContext current = NewContextWithoutADevice();
+        controller.SetGraphicsContext(old);
+        controller.SetGraphicsContext(current);
+
+        //Act
+        var released = controller.ReleaseGraphicsContext(old);
+        var nothing = controller.ReleaseGraphicsContext(null);
+
+        //Assert
+        released.Should().BeFalse();
+        nothing.Should().BeFalse();
+        controller.Presenter.GraphicsContext.Should().BeSameAs(current);
+    }
+
+    [Fact]
+    public void ReleaseGraphicsContext_reports_no_failure_because_the_next_paint_may_bring_a_device()
+    {
+        //Arrange
+        using VideoPlaybackController controller = new VideoPlaybackController(playAudio: false);
+        SKGraphiteContext context = NewContextWithoutADevice();
+        controller.SetGraphicsContext(context);
+        controller.RenderPath = VideoRenderPathOption.GpuNoFallback;
+        var reported = 0;
+        controller.Failed += (_, _) => reported++;
+
+        //Act
+        controller.ReleaseGraphicsContext(context);
+
+        //Assert
+        reported.Should().Be(0);
     }
 
     [Fact]
@@ -296,6 +404,14 @@ public class VideoPlaybackControllerTests
         }
 
         bitmap.GetPixel(960, 540).Should().NotBe(SKColors.Black);
+    }
+
+    //A context object with no graphics device behind it, for what only depends on WHICH context it is.
+    private static SKGraphiteContext NewContextWithoutADevice()
+    {
+        var context = (SKGraphiteContext)RuntimeHelpers.GetUninitializedObject(typeof(SKGraphiteContext));
+        GC.SuppressFinalize(context);
+        return context;
     }
 
     private static bool Near(SKColor actual, SKColor expected) =>

@@ -16,18 +16,19 @@ two of its clips, an alpha plane that gives the picture real transparency.
 
 It is this repository's reference for three things working together: demultiplexing a container and pacing
 decoded frames to a clock with CodeBrix.VideoPlayback, composing those frames onto a Skia canvas the
-application owns with CodeBrix.VideoPlayback.Skia, and getting a real graphics context on a CodeBrix.Platform
-head so that a shader-based color grade is possible at all. It is also a worked example of a sample that
-ships its own data: the clip corpus and the lookup tables are ordinary content items, copied to the output
-folder and read from beside the executable.
+application owns with CodeBrix.VideoPlayback.GraphicsCore, and handing that presenter the graphics context the
+window itself is drawn with, so that a shader-based color grade is possible at all. It is also a worked
+example of a sample that ships its own data: the clip corpus and the lookup tables are ordinary content items,
+copied to the output folder and read from beside the executable.
 
 ## What this sample shows a CodeBrix.Platform developer
 
 - Register the decoders a playback library deliberately does not reference itself, once per process, from
   one small static helper the view model calls at start-up:
   [Turn on extra media codecs once at startup](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-extra-media-codecs-once-at-startup).
-- Put a GPU Skia surface and a processor Skia surface in the same cell, settle on whichever one actually
-  started, and tell the view model which it got:
+- Offer the graphics path, in the paint or off the user-interface thread, the processor path and "graphics or
+  nothing" in one drop-down, on one canvas, and
+  report which one is running rather than which one was asked for:
   [Offer a CPU fallback for a GPU rendering path behind one switch](../BLUEPRINTS-GraphicsAndRendering.md#offer-a-cpu-fallback-for-a-gpu-rendering-path-behind-one-switch).
 - Let the page repaint a canvas the view model knows nothing about, by handing down one invalidate
   delegate that marshals to the user-interface thread:
@@ -66,8 +67,6 @@ folder and read from beside the executable.
 - Keep every head's `Program.Main` to the same handful of lines, differing only in the call that names the
   platform:
   [Start each head from a Program Main and pick the platform backend](../BLUEPRINTS-AppStructureAndStartup.md#start-each-head-from-a-program-main-and-pick-the-platform-backend).
-- Cast the built host on the WinWpfSkia head to force its software render surface:
-  [Force the software render surface on the WinWpfSkia head](../BLUEPRINTS-AppStructureAndStartup.md#force-the-software-render-surface-on-the-winwpfskia-head).
 - Do the startup jobs in the `App` constructor in the order that matters:
   [Bootstrap the application in the App constructor](../BLUEPRINTS-AppStructureAndStartup.md#bootstrap-the-application-in-the-app-constructor)
   and
@@ -80,10 +79,7 @@ folder and read from beside the executable.
   [Turn on console logging only in Debug builds](../BLUEPRINTS-AppStructureAndStartup.md#turn-on-console-logging-only-in-debug-builds).
 - Carry every shared package in one Core library and give each head exactly one platform runtime package:
   [Carry every package in one Core library and give each head exactly one runtime package](../BLUEPRINTS-ProjectLayoutAndPackaging.md#carry-every-package-in-one-core-library-and-give-each-head-exactly-one-runtime-package).
-- Reference the higher-level graphics package and let its binding arrive transitively, while still naming
-  what you actually depend on:
-  [Code to the higher-level graphics package and let the binding arrive transitively](../BLUEPRINTS-ProjectLayoutAndPackaging.md#code-to-the-higher-level-graphics-package-and-let-the-binding-arrive-transitively)
-  and
+- Know what a package brings in transitively, and still name what you actually depend on:
   [Know what a transitive package brings and name what you depend on](../BLUEPRINTS-ProjectLayoutAndPackaging.md#know-what-a-transitive-package-brings-and-name-what-you-depend-on).
 - Organize an application as a shared UI project, a Core project, libraries under `src/libs` and mirrored
   test projects under `tests/libs`:
@@ -93,14 +89,12 @@ folder and read from beside the executable.
 - Set the Core library's root namespace to the application namespace, and reach the view models from shared
   XAML with an assembly-qualified `clr-namespace`:
   [Set the Core library root namespace to the application namespace](../BLUEPRINTS-ProjectLayoutAndPackaging.md#set-the-core-library-root-namespace-to-the-application-namespace).
-- Keep one Windows-targeting head inside a solution that restores on Linux and macOS:
-  [Let a Windows-targeting head build inside a cross-platform solution](../BLUEPRINTS-ProjectLayoutAndPackaging.md#let-a-windows-targeting-head-build-inside-a-cross-platform-solution).
 - Record bundled content - media, data files, their licenses - in a notices file that separates what is
   bundled from what merely arrives as a package:
   [Record bundled third-party content in a notices file](../BLUEPRINTS-ProjectLayoutAndPackaging.md#record-bundled-third-party-content-in-a-notices-file).
 - Read a data file from beside the binary rather than from a path the build happened to know:
   [Read a committed fixture from beside the test binary](../BLUEPRINTS-Testing.md#read-a-committed-fixture-from-beside-the-test-binary).
-- Give the test project the native asset package a head would have supplied, so tests that build a real
+- Give the test project the native packages a head would have supplied, so tests that build a real
   presenter can run:
   [Add the native assets a head would have supplied](../BLUEPRINTS-Testing.md#add-the-native-assets-a-head-would-have-supplied).
 - Set up an xUnit v3 test project the family's runner actually discovers, and expose only the internals its
@@ -114,12 +108,12 @@ folder and read from beside the executable.
 - Drive the whole application - a real head, a real canvas, a real decode - from a script that reports
   machine-readable lines and exits with a status:
   [Drive a scripted end-to-end run of the whole application](../BLUEPRINTS-Testing.md#drive-a-scripted-end-to-end-run-of-the-whole-application).
-- Put two canvases in one cell, settle on whichever one the graphics device let start, and announce the
-  result to the view model exactly once:
-  [Settle between a GPU canvas and a CPU canvas and tell the view model which one started](../BLUEPRINTS-GraphicsAndRendering.md#settle-between-a-gpu-canvas-and-a-cpu-canvas-and-tell-the-view-model-which-one-started).
-- Give a library the graphics context in the one place it is current - inside the paint handler - and let
-  it treat the call as free:
-  [Hand a video presenter the graphics context inside the paint handler that makes it current](../BLUEPRINTS-GraphicsAndRendering.md#hand-a-video-presenter-the-graphics-context-inside-the-paint-handler-that-makes-it-current).
+- Give a library the window's graphics context in the one place it may be read - inside the paint - on every
+  paint, because it can change, and let the library treat the repeated call as free:
+  [Hand a video presenter the window's graphics context on every paint](../BLUEPRINTS-GraphicsAndRendering.md#hand-a-video-presenter-the-windows-graphics-context-on-every-paint).
+- Stop what uses the graphics context on another thread before the device behind it goes away, and once more
+  when the element leaves its window:
+  [Let go of the graphics context before its device goes away](../BLUEPRINTS-GraphicsAndRendering.md#let-go-of-the-graphics-context-before-its-device-goes-away).
 - Reduce an expensive effect chain to a signature string so it is rebuilt when the selection really moved
   and not on every repaint:
   [Rebuild an expensive effect chain only when its signature changes](../BLUEPRINTS-GraphicsAndRendering.md#rebuild-an-expensive-effect-chain-only-when-its-signature-changes).
@@ -141,30 +135,35 @@ folder and read from beside the executable.
 
 ## Building, running and testing
 
-There are two solutions, and both open on Linux, macOS and Windows, because every desktop head is a Skia
-head and the Android head needs nothing beyond the android workload and the Android SDK:
+There are two solutions, and both open on Linux, macOS and Windows, because every desktop head targets plain
+.NET and the Android head needs nothing beyond the android workload and the Android SDK:
 
 | Solution | Holds | Needs |
 | --- | --- | --- |
-| `SimpleCbxVideoPlayer.slnx` | The shared UI project, the Core project, the six desktop heads, the playback library under a `Libraries` solution folder and the test projects under a `Tests` solution folder | The plain .NET 10 SDK |
+| `SimpleCbxVideoPlayer.slnx` | The shared UI project, the Core project, the desktop heads, the playback library under a `Libraries` solution folder and the test projects under a `Tests` solution folder | The plain .NET 10 SDK |
 | `SimpleCbxVideoPlayer.WithAndroid.slnx` | Everything in `SimpleCbxVideoPlayer.slnx`, plus the Android head and the `.Android.csproj` twins of Core and the playback library | The .NET Android workload and the Android SDK as well |
 
 Open `SimpleCbxVideoPlayer.slnx` if you only have the .NET 10 SDK; open
 `SimpleCbxVideoPlayer.WithAndroid.slnx` to also get the Android head.
 
+> **The Android projects are disabled for now.** The Android head, `SimpleCbxVideoPlayer.Core.Android.csproj` and
+> `SimpleCbxVideoPlayer.SkiaVideo.Android.csproj` still build on SkiaSharp-based packages, while the source they
+> share with the desktop projects has moved to CodeBrix.GraphicsCore. Their files stay in the repository and their
+> entries in `SimpleCbxVideoPlayer.WithAndroid.slnx` are commented out, to be brought back when their packages
+> move. What this document says about Android describes those projects as they are when enabled.
+
 | Head project | Platform |
 | --- | --- |
-| `src/SimpleCbxVideoPlayer.LinuxX11` | Linux, X11 |
-| `src/SimpleCbxVideoPlayer.LinuxWayland` | Linux, Wayland |
+| `src/SimpleCbxVideoPlayer.Linux` | Linux, in an X11 or a Wayland session |
 | `src/SimpleCbxVideoPlayer.LinuxFrameBuffer` | Linux, framebuffer (no display server) |
 | `src/SimpleCbxVideoPlayer.MacOS` | macOS |
-| `src/SimpleCbxVideoPlayer.Win32Skia` | Windows, Win32 window |
-| `src/SimpleCbxVideoPlayer.WinWpfSkia` | Windows, Skia hosted in a WPF window |
+| `src/SimpleCbxVideoPlayer.Windows` | Windows |
 | `src/SimpleCbxVideoPlayer.Android` | Android phones, tablets and Android laptops |
 
-Every desktop head targets `net10.0` except WinWpfSkia, which targets `net10.0-windows` and sets
-`EnableWindowsTargeting` so the solution still restores and builds from Linux or macOS; it can only run on
-Windows. The Android head targets `net11.0-android37.1`, builds on any of the three operating systems, and
+Every desktop head targets `net10.0`, so the solution restores and builds on Linux, macOS and Windows alike;
+each head runs on its own system only. The Linux head is one program for both kinds of session: a Wayland client
+in a Wayland session and an X11 client in an X11 session. The Android head targets `net11.0-android37.1`,
+builds on any of the three operating systems, and
 runs on Android 13 (API level 33) and later. `SimpleCbxVideoPlayer.Core` and the playback library each have
 two project files in one folder that compile the same sources, so a single change to either reaches every
 head.
@@ -191,15 +190,15 @@ Build and run one head from this folder:
 
 ```text
 dotnet build SimpleCbxVideoPlayer.slnx
-dotnet run --project src/SimpleCbxVideoPlayer.LinuxX11
-dotnet run --project src/SimpleCbxVideoPlayer.LinuxWayland
+dotnet run --project src/SimpleCbxVideoPlayer.Linux
 dotnet run --project src/SimpleCbxVideoPlayer.LinuxFrameBuffer
 dotnet run --project src/SimpleCbxVideoPlayer.MacOS
-dotnet run --project src/SimpleCbxVideoPlayer.Win32Skia
-dotnet run --project src/SimpleCbxVideoPlayer.WinWpfSkia
+dotnet run --project src/SimpleCbxVideoPlayer.Windows
 ```
 
-The frame-buffer head wants a text console rather than a desktop session. Console logging is compiled in
+The frame-buffer head wants a text console rather than a desktop session, and it draws on the processor, so
+the lookup tables are off there. To see the same on a desktop head, run it with `CODEBRIX_RENDERER=software` in
+the environment. Console logging is compiled in
 only for Debug builds, so a Release run is silent.
 
 Build the Android head, and install it on a device or emulator. The install target needs the device's
@@ -226,12 +225,11 @@ feature; the code is `Diagnostics/SmokeOptions.cs` in the playback library and t
 of `src/SimpleCbxVideoPlayer.Core/ViewModels/MainViewModel.cs`.
 
 The library's test project uses xUnit v3 with SilverAssertions, builds as `Exe` and sets
-`UseMicrosoftTestingPlatformRunner`, so the test assembly is a self-executing binary. That matters in
-practice: a plain `dotnet test` can report that it discovered zero tests. When it does, build the test
-project and run the produced executable directly:
+`UseMicrosoftTestingPlatformRunner`, so the test assembly is a self-executing binary. Name the project to run
+with `--project`; running the produced executable directly works too:
 
 ```text
-dotnet build tests/libs/SimpleCbxVideoPlayer.SkiaVideo.Tests/SimpleCbxVideoPlayer.SkiaVideo.Tests.csproj
+dotnet test --project tests/libs/SimpleCbxVideoPlayer.SkiaVideo.Tests/SimpleCbxVideoPlayer.SkiaVideo.Tests.csproj
 ./tests/libs/SimpleCbxVideoPlayer.SkiaVideo.Tests/bin/Debug/net10.0/SimpleCbxVideoPlayer.SkiaVideo.Tests
 ```
 
@@ -239,46 +237,45 @@ What the test projects need:
 
 | Test project | Covers | Needs |
 | --- | --- | --- |
-| `tests/libs/SimpleCbxVideoPlayer.SkiaVideo.Tests` | Decoder registration, the transport controller (including opening a real Mode3 master and drawing it, checkerboard and all, into an off-screen bitmap), the transparency checkerboard, chain composition and change detection, the panel's enablement rules, the catalog and corpus scans against the real bundled files, the scripted-run command-line parser, the bake file-name rule, and the frame comparer | Native Skia, referenced by the test project because the render-path tests build a real presenter; the bundled corpus, linked into the test output so the catalog tests read the same files the application does. No window, no graphics device and no sound device |
-| `tests/SimpleCbxVideoPlayer.PlayTests` | The real page and view model driven through CodeBrix.Platform.PlayTest: the corpus line, the render path settling on the CPU canvas, the GPU-only failure message, the disabled lookup-table panel, Play, Pause, Stop, seeking, clip changes, the end of a clip, every container, drawn frames, a transparent master drawn over the checkerboard in both orientations, portrait layout and theme - see its README | The bundled 720p clips and the two HD transparent masters. No window and no graphics device; a sound device plays the soundtracks when there is one |
+| `tests/libs/SimpleCbxVideoPlayer.SkiaVideo.Tests` | Decoder registration, the transport controller (including opening a real Mode3 master and drawing it, checkerboard and all, into an off-screen bitmap), the transparency checkerboard, chain composition and change detection, the panel's enablement rules, the catalog and corpus scans against the real bundled files, the scripted-run command-line parser, the bake file-name rule, and the frame comparer | The native CodeBrix.GraphicsCore libraries, referenced by the test project because the render-path tests build a real presenter; the bundled corpus, linked into the test output so the catalog tests read the same files the application does. No window, no graphics device and no sound device |
+| `tests/SimpleCbxVideoPlayer.PlayTests` | The real page and view model driven through CodeBrix.Platform.PlayTest: the corpus line, the render path settling on the processor, the GPU-only failure message, the disabled lookup-table panel, Play, Pause, Stop, seeking, clip changes, the end of a clip, every container, drawn frames, a transparent master drawn over the checkerboard in both orientations, portrait layout and theme - see its README | The bundled 720p clips and the two HD transparent masters. No window and no graphics device; a sound device plays the soundtracks when there is one |
 
 ## How the projects and folders are organized
 
 ```text
 SimpleCbxVideoPlayer/
-  SimpleCbxVideoPlayer.slnx             UI, Core, the six desktop heads, the library, the test projects
-  SimpleCbxVideoPlayer.WithAndroid.slnx The same plus the Android head and both .Android.csproj twins; needs the android workload
+  SimpleCbxVideoPlayer.slnx             UI, Core, the desktop heads, the library, the test projects
+  SimpleCbxVideoPlayer.WithAndroid.slnx The same plus the Android head and both .Android.csproj twins (commented out for now); needs the android workload
   THIRD-PARTY-NOTICES.txt               The bundled clips and lookup tables, and the licenses they carry
   src/
     SimpleCbxVideoPlayer.UI/            Shared items project (.shproj + .projitems): the XAML every head compiles
       App.xaml                          Merged WinUI resources and the Roboto FontFamily resource
       App.xaml.cs                       Bootstrap: default font, font fallbacks, service resolver, design mode, window, logging
-      Views/MainPage.xaml               The whole UI: two drop-downs, the canvases, the lookup-table panel, the transport
-      Views/MainPage.xaml.cs            Code-behind: builds the GPU canvas, settles the surface, shows the save dialog
+      Views/MainPage.xaml               The whole UI: two drop-downs, the video canvas, the lookup-table panel, the transport
+      Views/MainPage.xaml.cs            Code-behind: paints the canvas, reports what it is drawn on, shows the save dialog
     SimpleCbxVideoPlayer.Core/          The library every head references; carries the shared packages
       SimpleCbxVideoPlayer.Core.csproj  net10.0, for the desktop heads and the PlayTests
       SimpleCbxVideoPlayer.Core.Android.csproj  The Android twin: same sources, own obj.android/ and bin.android/
       Helpers/HostHelper.cs             The host-builder provider SimpleServiceResolver builds its container from
       InternalsVisibleTo.cs             Lets the PlayTests read the view model's player
+      Video/VideoCanvas.cs              The SKCanvasElement the video is drawn on, which hands the page the graphics context
       ViewModels/MainViewModel.cs       All application logic: corpus, transport, render path, chain, bake, scripted run
       ViewModels/LutListItem.cs         One row of the lookup-table panel: tick box, titles, percentage box
       ViewModels/RenderPathChoice.cs    One entry of the render-path drop-down
       ViewModels/VideoListItem.cs       One entry of the clip drop-down
       Assets/authoring/                 The clip corpus, copied to every head's output folder
       Assets/LUTs/                      The color lookup tables, their license texts and their manifest
-    SimpleCbxVideoPlayer.LinuxX11/      Head: Program.cs plus a csproj with one runtime package
-    SimpleCbxVideoPlayer.LinuxWayland/  Head: Program.cs plus a csproj with one runtime package
+    SimpleCbxVideoPlayer.Linux/         Head: Program.cs plus a csproj with one runtime package; X11 and Wayland
     SimpleCbxVideoPlayer.LinuxFrameBuffer/  Head: Program.cs plus a csproj with one runtime package
     SimpleCbxVideoPlayer.MacOS/         Head: Program.cs plus a csproj with one runtime package
-    SimpleCbxVideoPlayer.Win32Skia/     Head: Program.cs plus a csproj with one runtime package
-    SimpleCbxVideoPlayer.WinWpfSkia/    Same, plus net10.0-windows and a software render surface
+    SimpleCbxVideoPlayer.Windows/       Same, plus a root namespace of its own
     SimpleCbxVideoPlayer.Android/       Head: the Android application and activity, the manifest, one runtime
                                         package, and the corpus packed as Android assets
     libs/
       SimpleCbxVideoPlayer.SkiaVideo/   The seam: the only library that names the video packages
         SimpleCbxVideoPlayer.SkiaVideo.csproj  net10.0, for Core and the library's tests
         SimpleCbxVideoPlayer.SkiaVideo.Android.csproj  The Android twin: same sources, own obj.android/ and bin.android/
-        SkiaVideoRuntime.cs             Registers the AV1 and Opus decoders, once per process
+        SkiaVideoRuntime.cs             Registers the AV1 and Opus decoders and the .cube reader, once per process
         VideoPlaybackController.cs      Open, play, pause, stop, seek, draw, take a context, apply a chain, bake it
         Assets/                         SampleAssets, the clip corpus scan, the lookup-table catalog
         Effects/                        A chain entry, the chain and its change detection, the effect factory
@@ -296,7 +293,7 @@ and file-links the shared UI through an `Import` of `SimpleCbxVideoPlayer.UI.pro
 `App.xaml.cs`, `MainPage.xaml` and `MainPage.xaml.cs` are compiled into every head rather than into a
 library. That is why each head csproj repeats the `<Page Include="**\*.xaml" />` plus
 `<None Remove="**\*.xaml" />` pair. `SimpleCbxVideoPlayer.Core` project-references the one library, carries
-the platform, font and canvas packages, and owns the `Assets` folder; everything the heads share arrives
+the platform and font packages, and owns the `Assets` folder; everything the heads share arrives
 transitively through it. The library references nothing in the application and names every video package
 itself, which is what makes it the seam.
 
@@ -306,8 +303,9 @@ targets `net10.0` and serves the desktop heads and the tests, and `X.Android.csp
 same assembly name and root namespace, and keeps its build output in its own `obj.android/` and
 `bin.android/` folders. `SimpleCbxVideoPlayer.Core.csproj` references the CodeBrix.Platform packages and
 `SimpleCbxVideoPlayer.Core.Android.csproj` their CodeBrix.Android counterparts, together with the library's
-Android twin. The two playback library projects name the same video and codec packages, and differ only in
-the sound device: `SimpleCbxVideoPlayer.SkiaVideo.csproj` references CodeBrix.Audio, whose native backends
+Android twin. The two playback library projects name the same decoder packages. They differ in the presenter -
+the Android twin still names the SkiaSharp-based one, which is why it is disabled - and in the sound device:
+`SimpleCbxVideoPlayer.SkiaVideo.csproj` references CodeBrix.Audio, whose native backends
 play on Linux, macOS and Windows, and `SimpleCbxVideoPlayer.SkiaVideo.Android.csproj` references
 CodeBrix.Audio.Android, which `MainApplication` in the Android head initialises at start-up. Because each of
 those folders holds two project files, a bare `dotnet build` there is ambiguous: build a solution, or name the
@@ -318,13 +316,13 @@ project file. The Android head adds no code of its own beyond its application an
 
 | Library or add-in | What it does in this application | Where |
 | --- | --- | --- |
-| CodeBrix.Platform | The XAML framework: `Application`, `Window`, `Frame`, `Page`, the controls on the page, the binding markup extension, `FeatureConfiguration.Font`, and the "Simple" toolkit (`SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`, `IHostBuilderProvider`, `IXamlRootGetter`, `InvokeOnMainThread`) | `src/SimpleCbxVideoPlayer.Core/SimpleCbxVideoPlayer.Core.csproj`; used throughout `src/SimpleCbxVideoPlayer.UI/` and `src/SimpleCbxVideoPlayer.Core/` |
-| CodeBrix.Platform runtime for each head | Exactly one runtime package per head supplies that head's windowing and Skia surface; `CodeBrixPlatformHostBuilder` selects it in `Program.Main` | The six head csproj files and their `Program.cs` |
+| CodeBrix.Platform | The XAML framework: `Application`, `Window`, `Frame`, `Page`, the controls on the page, the binding markup extension, `FeatureConfiguration.Font`, `SKCanvasElement`, the canvas the video is drawn on, which hands out the graphics context of the window, and the "Simple" toolkit (`SimpleViewModel`, `SimpleCommand`, `SimpleServiceResolver`, `IHostBuilderProvider`, `IXamlRootGetter`, `InvokeOnMainThread`) | `src/SimpleCbxVideoPlayer.Core/SimpleCbxVideoPlayer.Core.csproj`; used throughout `src/SimpleCbxVideoPlayer.UI/` and `src/SimpleCbxVideoPlayer.Core/` |
+| CodeBrix.Platform runtime for each head | Exactly one runtime package per head supplies that head's windowing and Skia surface; `CodeBrixPlatformHostBuilder` selects it in `Program.Main` | The head csproj files and their `Program.cs` |
 | CodeBrix.Platform.Fonts.Roboto | Supplies Roboto as the application-wide default text font, and the Noto faces registered as fallbacks for scripts Roboto has no glyph for | `src/SimpleCbxVideoPlayer.Core/SimpleCbxVideoPlayer.Core.csproj`, `src/SimpleCbxVideoPlayer.UI/App.xaml`, `src/SimpleCbxVideoPlayer.UI/App.xaml.cs` |
-| CodeBrix.Platform.SkiaSharp.Views | Supplies `SKXamlCanvas`, the processor-side drawing surface the page declares in XAML and paints the frame into when there is no graphics device | `src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml`, `src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs` |
-| CodeBrix.Platform.Graphics3DGL | Supplies `SkiaGLCanvasElement`, which creates an offscreen OpenGL context and hands each paint a GPU-backed surface and the `GRContext` behind it. `SKXamlCanvas` cannot supply one, and that context is what makes the color grade possible on these heads | `src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs`, `src/SimpleCbxVideoPlayer.Core/SimpleCbxVideoPlayer.Core.csproj` |
-| CodeBrix.VideoPlayback | The demultiplexers (Matroska, and both versions of the bespoke CBVF container), the playback session and its clock - which pairs a master's alpha plane with its picture frame by frame - and the whole color-lookup-table engine: reading a `.cube` file, composing a chain of them into one table, and writing that table back out. Through its audio dependency it also decodes Vorbis and a master's FLAC | `src/libs/SimpleCbxVideoPlayer.SkiaVideo/VideoPlaybackController.cs`, `src/libs/SimpleCbxVideoPlayer.SkiaVideo/Effects/LutEffectFactory.cs` |
-| CodeBrix.VideoPlayback.Skia | The presenter: it takes decoded frames, applies the composed effect chain on the graphics device or converts on the processor, and blits the result into whatever Skia canvas the application owns - blending a transparent master's premultiplied frames over what the canvas already holds | `src/libs/SimpleCbxVideoPlayer.SkiaVideo/VideoPlaybackController.cs` |
+| CodeBrix.VideoPlayback | The demultiplexers (Matroska, and both versions of the bespoke CBVF container), the playback session and its clock - which pairs a master's alpha plane with its picture frame by frame - and the effect chain, which folds the lookup tables a presenter is given into one. Through its audio dependency it also decodes Vorbis and a master's FLAC | `src/libs/SimpleCbxVideoPlayer.SkiaVideo/VideoPlaybackController.cs`, `src/libs/SimpleCbxVideoPlayer.SkiaVideo/Effects/LutEffectFactory.cs` |
+| CodeBrix.VideoPlayback.GraphicsCore | The presenter: it takes decoded frames, applies the composed effect chain on the graphics device or converts on the processor, and blits the result into whatever CodeBrix.GraphicsCore canvas the application owns - blending a transparent master's premultiplied frames over what the canvas already holds | `src/libs/SimpleCbxVideoPlayer.SkiaVideo/VideoPlaybackController.cs` |
+| CodeBrix.VideoPlayback.Authoring (brings CodeBrix.Imaging) | Reads the `.cube` files: the playback library reads none until a provider is registered, once, at start-up. CodeBrix.Imaging, which it brings, holds the table classes the Bake button composes a chain with and writes the file with | `src/libs/SimpleCbxVideoPlayer.SkiaVideo/SkiaVideoRuntime.cs`, `src/libs/SimpleCbxVideoPlayer.SkiaVideo/VideoPlaybackController.cs` |
+| CodeBrix.GraphicsCore | `SKCanvas`, `SKRect`, `SKImage` and `SKGraphiteContext` - the canvas the presenter draws into and the context it needs for its graphics path. In the application it arrives with CodeBrix.Platform, which draws with it; its native packages are referenced by the library's test project so the render-path tests can build a presenter | `src/SimpleCbxVideoPlayer.Core/Video/VideoCanvas.cs`, `src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs`, `src/libs/SimpleCbxVideoPlayer.SkiaVideo/`, `tests/libs/SimpleCbxVideoPlayer.SkiaVideo.Tests/SimpleCbxVideoPlayer.SkiaVideo.Tests.csproj` |
 | CodeBrix.VideoPlayback.Dav1d | The AV1 decoder, registered once at start-up. Nothing in this family is discovered by reflection, so without this registration nothing in the corpus plays. A master's alpha plane is a monochrome AV1 stream, decoded by the same package | `src/libs/SimpleCbxVideoPlayer.SkiaVideo/SkiaVideoRuntime.cs` |
 | CodeBrix.Audio.Opus | The Opus decoder, registered in the same call. The Matroska, WebM and Mode1 clips carry Opus soundtracks; the Mode2 clips carry Vorbis and the Mode3 clips lossless FLAC, neither of which needs an extra package | `src/libs/SimpleCbxVideoPlayer.SkiaVideo/SkiaVideoRuntime.cs` |
 | CodeBrix.Audio | The sound device on the desktop heads: the native audio backends for Linux, macOS and Windows behind the device-neutral audio core the playback packages use | `src/libs/SimpleCbxVideoPlayer.SkiaVideo/SimpleCbxVideoPlayer.SkiaVideo.csproj` |
@@ -336,7 +334,6 @@ Third-party libraries:
 
 | Library | What it does in this application | Where |
 | --- | --- | --- |
-| SkiaSharp | `SKCanvas`, `SKSurface`, `SKRect` and `GRContext` - the surface the presenter draws into and the context it needs for its graphics path; its Linux native-asset package is referenced by the test project so the render-path tests can build a presenter | `src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs`, `src/SimpleCbxVideoPlayer.Core/ViewModels/MainViewModel.cs`, `tests/libs/SimpleCbxVideoPlayer.SkiaVideo.Tests/SimpleCbxVideoPlayer.SkiaVideo.Tests.csproj` |
 | Microsoft.Extensions.Hosting | `Host.CreateDefaultBuilder()` behind an `IHostBuilderProvider`, which `SimpleServiceResolver` uses to build the container | `src/SimpleCbxVideoPlayer.Core/Helpers/HostHelper.cs` |
 | Microsoft.Extensions.Logging.Console | The `LoggerFactory` with a console provider wired into the platform's ambient logger in Debug builds | `src/SimpleCbxVideoPlayer.UI/App.xaml.cs` |
 | xUnit v3 and Microsoft.Testing.Platform | The test framework and the runner for the test projects | `tests/libs/SimpleCbxVideoPlayer.SkiaVideo.Tests/SimpleCbxVideoPlayer.SkiaVideo.Tests.csproj`, `tests/SimpleCbxVideoPlayer.PlayTests/SimpleCbxVideoPlayer.PlayTests.csproj` |
@@ -352,7 +349,7 @@ tables", plus a handful of events, and everything below it - demultiplexers, dec
 effects - stays behind that surface. The Core project sees the library's own types and nothing else.
 
 Two consequences are worth noticing. The application's packaging is trivially reasonable: Core carries the
-framework, the font and the two canvas packages, the library carries the video packages, and each head
+framework and the font, the library carries the video packages, and each head
 carries exactly one runtime package. And the library is testable on its own, with no window and no
 graphics device, which is why the library's test project references only it. Read
 `src/libs/SimpleCbxVideoPlayer.SkiaVideo/VideoPlaybackController.cs` first, and then the constructor of
@@ -367,7 +364,7 @@ and
 
 Nothing in this family finds a decoder by reflection. `SkiaVideoRuntime.Initialize()` configures the audio
 output at the rate the media actually carries, so no sample-rate conversion happens at all, registers the
-AV1 decoder and registers the Opus decoder, and then asks whether AV1 really is supported rather than
+AV1 decoder, the Opus decoder and the reader of `.cube` files, and then asks whether AV1 really is supported rather than
 trusting that the call did what it said. It is idempotent behind a lock, records a one-line `Summary` of
 what it registered and an `ErrorMessage` of what went wrong, and the view model shows that message in the
 status line instead of crashing. That shape - a static registrar in the library that owns playback, called
@@ -377,34 +374,63 @@ once, asserted afterwards - is the whole recipe. Read
 and
 [Report a failure as status text instead of throwing](../BLUEPRINTS-MVVM.md#report-a-failure-as-status-text-instead-of-throwing).
 
-### Two canvases in one cell, and settling on the one that started
+### One canvas, and handing the presenter the window's own graphics context
 
-This is the part most worth copying onto any Skia head that wants a graphics context. `MainPage.xaml`
-declares an `SKXamlCanvas` inside a `Grid`; `MainPage.xaml.cs` builds a `SkiaGLCanvasElement` in code on
-`Loaded` - in code rather than in XAML because its construction is what starts the graphics API, and a
-failure inside `InitializeComponent` would take the window with it - and inserts it underneath. It then
-waits briefly, because the element reports nothing until it has loaded and tried to start OpenGL, collapses
-whichever canvas it did not settle on, and tells the view model which one it got exactly once. From then on
-one invalidate method repaints whichever canvas is visible, and both paint handlers call the same
-`DrawVideo` on the view model. The graphics context is handed to the presenter inside the GPU paint
-handler, because that is the one moment the context is current. The page hands that invalidate over through
-`ICanvasBridge`, the interface the view model implements for it, in the same `DataContextChanged` handler
-that supplies the `XamlRoot` getter and the save dialog, so a head that supplies one of the three and not
-the others wires exactly what it has.
+This is the part most worth copying into any application that composes pictures of its own on the graphics
+device. The page holds one `VideoCanvas`, an `SKCanvasElement` declared in `MainPage.xaml`. It draws straight
+into the frame the window is made of, so it is on the graphics device whenever the window is - on a head that
+draws on the processor, the frame-buffer head for one, it is ordinary memory - and there is no second canvas to
+fall back to.
+
+An `SKCanvasElement` can read the Graphite context of the device its window is drawn with, but only its own
+class can, and only while it is being painted. So `VideoCanvas` is a class with one event, `Paint`, which hands
+the page the canvas, the size to fill and that context. The page gives the context to the view model and the
+player before it draws, on every paint and not just the first, because the framework may replace it: after a
+lost graphics device the window has another context, or none. `VideoPlaybackController.SetGraphicsContext`
+compares and does nothing when it is the one it has, so the repeated call is free. When it is another one the
+presenter lets go of the old one and builds the picture on screen again, a paused one included. The framework
+owns the context, and nothing here ever disposes it.
+
+What the canvas is drawn on is therefore known after the first paint. The page tells the view model then, and
+again if it ever changes, through the dispatcher: a paint is the framework recording the window, and nothing
+bound may change in the middle of it. Until that first report the status line says it is settling rather than
+naming a canvas that may not be the one. The page hands its invalidate delegate over through `ICanvasBridge`, the
+interface the view model implements for it, in the same `DataContextChanged` handler that supplies the
+`XamlRoot` getter and the save dialog, so a head that supplies one of the three and not the others wires exactly
+what it has.
 
 The choice is also exposed to the person using the application, and that is deliberate: "GPU (auto)" takes
-the device when there is one, "CPU" never does, and "GPU only (no fallback)" insists - so when there is no
+the device when there is one, "GPU (off the UI thread)" does the same and composes on a thread of the
+presenter's own, "CPU" never takes the device, and "GPU only (no fallback)" insists - so when there is no
 device the presenter's own message appears in the status line rather than the picture quietly degrading.
-The line beside the drop-down reports `ActiveRenderPath`, which is what is running, not what was asked for.
-Read `src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs` beside the render-path region of
-`src/libs/SimpleCbxVideoPlayer.SkiaVideo/VideoPlaybackController.cs`. See
+The line beside the drop-down reports what is running, not what was asked for, and says when that is off the
+user-interface thread.
+"CPU" on a window that is drawn on the device is not a contradiction: the presenter converts the picture on the
+processor and uploads the finished one, because the canvas belongs to the device whatever the drop-down says.
+
+The application starts with "GPU (off the UI thread)". Nearly all a video frame costs is copying its planes to
+the graphics device, and this way that copy is not made on the thread that also runs the page; the presenter's
+own guide recommends it for a window with a user interface. It asks for one promise in return. A thread that is
+still at work on a graphics device when the device goes away can end the process, so the application has to stop
+it first, and comparing contexts at the next paint is too late for that. `VideoCanvas` therefore has a second
+event, `GraphicsContextGoingAway`, raised from the override `SKCanvasElement` offers for exactly this. The page
+passes it on, and `VideoPlaybackController.ReleaseGraphicsContext` takes the context from the presenter, which
+returns only when its thread is done. It lets go of the context in use and no other, because a window may have
+been painted with its new device before the old one is announced. It reports nothing either: the next paint knows
+whether there is another device. An element that has left its window hears nothing any more, so the page's
+`Unloaded` handler, which disposes the player, is the other half of the promise.
+
+The presenter could also compose on the recorder the window is drawn with, and this application leaves that
+alone. It would forbid a screenshot inside the paint, which is where this application takes one: reading the
+picture back would cut the framework's recording in two, and that recorder is not the application's to cut.
+
+Read `src/SimpleCbxVideoPlayer.Core/Video/VideoCanvas.cs`, then `src/SimpleCbxVideoPlayer.UI/Views/MainPage.xaml.cs`
+beside the render-path region of `src/libs/SimpleCbxVideoPlayer.SkiaVideo/VideoPlaybackController.cs`. See
 [Offer a CPU fallback for a GPU rendering path behind one switch](../BLUEPRINTS-GraphicsAndRendering.md#offer-a-cpu-fallback-for-a-gpu-rendering-path-behind-one-switch),
 [Let the page invalidate a canvas through a bridge interface](../BLUEPRINTS-PlatformServices.md#let-the-page-invalidate-a-canvas-through-a-bridge-interface),
-[Code to the higher-level graphics package and let the binding arrive transitively](../BLUEPRINTS-ProjectLayoutAndPackaging.md#code-to-the-higher-level-graphics-package-and-let-the-binding-arrive-transitively),
-[Settle between a GPU canvas and a CPU canvas and tell the view model which one started](../BLUEPRINTS-GraphicsAndRendering.md#settle-between-a-gpu-canvas-and-a-cpu-canvas-and-tell-the-view-model-which-one-started),
-[Hand a video presenter the graphics context inside the paint handler that makes it current](../BLUEPRINTS-GraphicsAndRendering.md#hand-a-video-presenter-the-graphics-context-inside-the-paint-handler-that-makes-it-current)
+[Hand a video presenter the window's graphics context on every paint](../BLUEPRINTS-GraphicsAndRendering.md#hand-a-video-presenter-the-windows-graphics-context-on-every-paint)
 and
-[Guard an async void handler the platform calls](../BLUEPRINTS-MVVM.md#guard-an-async-void-handler-the-platform-calls).
+[Let go of the graphics context before its device goes away](../BLUEPRINTS-GraphicsAndRendering.md#let-go-of-the-graphics-context-before-its-device-goes-away).
 
 ### The lookup-table panel is a matrix, and the matrix is a testable class
 
@@ -490,15 +516,15 @@ and
 A CodeBrix Video Mode3 master (`.cbvmaster`) can carry an alpha plane beside its picture: the picture's
 alpha channel as a second, monochrome AV1 track, in lock step with the first. Playing one needs nothing the
 application did not already have. The playback session decodes both tracks with the one AV1 decoder and
-attaches each alpha frame to its picture frame; the Skia presenter composes PREMULTIPLIED colour with real
+attaches each alpha frame to its picture frame; the presenter composes PREMULTIPLIED colour with real
 opacity on both render paths and blends it over whatever the canvas already holds.
 
-That last part is the one the application has to answer for. The page clears its canvas to black for the
+That last part is the one the application has to answer for. The video area is black, for the
 letterbox bars, and a transparent pixel blended over black is indistinguishable from a black one - so a
 master's transparency would simply look like a dark picture. `VideoPlaybackController.Draw` therefore asks
 the session whether the open file has an alpha plane (`HasAlpha`) and, when it does, fills the picture's own
 rectangle with a `TransparencyBackdrop` checkerboard before the presenter draws. The rectangle comes from
-`SkiaVideoPresenter.ComputeDestinationRect` - the same letterbox arithmetic `Draw` itself uses - so the
+`GraphicsCoreVideoPresenter.ComputeDestinationRect` - the same letterbox arithmetic `Draw` itself uses - so the
 checkerboard lies exactly under the picture and the bars stay black. It is the convention every image and
 video editor uses for "nothing here", and it costs nothing for an opaque clip, which never draws it.
 

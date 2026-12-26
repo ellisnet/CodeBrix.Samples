@@ -20,8 +20,8 @@ namespace SimpleCbxVideoPlayer.SkiaVideo.Diagnostics;
 /// Usage:
 /// </para>
 /// <code>
-/// SimpleCbxVideoPlayer.LinuxX11 --smoke MKV/landscape_hd.mkv --snapshot /tmp/frame.png --exit
-///     --render-path cpu            gpuauto (default) | gpunofallback | cpu
+/// SimpleCbxVideoPlayer.Linux --smoke MKV/landscape_hd.mkv --snapshot /tmp/frame.png --exit
+///     --render-path cpu            gpuauto (default) | gpuoffthread | gpunofallback | cpu
 ///     --lut sepia_33.cube@40        repeatable, applied in order; the percentage defaults to 40
 ///                                   (a full path to a .cube file outside the corpus is accepted too)
 ///     --bake /tmp/chain.cube        write the APPLIED chain out as one .cube file
@@ -160,7 +160,7 @@ public sealed class SmokeOptions
                     if (!TryTakeValue(arguments, ref index, argument, ref error, out var path)) { return false; }
                     if (!TryParseRenderPath(path, out var renderPath))
                     {
-                        error = $"'{path}' is not a render path. Say gpuauto, gpunofallback or cpu.";
+                        error = $"'{path}' is not a render path. Say gpuauto, gpuoffthread, gpunofallback or cpu.";
                         return false;
                     }
                     options.RenderPath = renderPath;
@@ -277,6 +277,10 @@ public sealed class SmokeOptions
             case "gpuauto":
             case "gpu-auto":
                 renderPath = VideoRenderPathOption.GpuAuto;
+                return true;
+            case "gpuoffthread":
+            case "gpu-off-thread":
+                renderPath = VideoRenderPathOption.GpuOffThread;
                 return true;
             case "gpunofallback":
             case "gpu-no-fallback":

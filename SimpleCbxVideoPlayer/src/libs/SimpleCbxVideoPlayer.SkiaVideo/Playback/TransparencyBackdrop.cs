@@ -1,5 +1,5 @@
 using System;
-using SkiaSharp;
+using CodeBrix.GraphicsCore.Skia;
 
 namespace SimpleCbxVideoPlayer.SkiaVideo.Playback;
 
@@ -10,7 +10,7 @@ namespace SimpleCbxVideoPlayer.SkiaVideo.Playback;
 /// <para>
 /// A frame from a master (<c>.cbvmaster</c>, CodeBrix Video Mode3) file that carries an alpha plane is composed
 /// as premultiplied colour with real opacity, and the presenter blends it over whatever the canvas already
-/// holds. This application clears its canvas to black for the letterbox bars, and a transparent pixel over
+/// holds. This application keeps its video area black for the letterbox bars, and a transparent pixel over
 /// black looks exactly like a black one - so without something else behind the picture, a master's
 /// transparency would be indistinguishable from a dark picture.
 /// </para>
@@ -23,7 +23,7 @@ namespace SimpleCbxVideoPlayer.SkiaVideo.Playback;
 /// </remarks>
 public static class TransparencyBackdrop
 {
-    /// <summary>The side of one square of the checkerboard, in canvas pixels.</summary>
+    /// <summary>The side of one square of the checkerboard, in the units of the canvas.</summary>
     public const float CellSize = 16f;
 
     /// <summary>The lighter of the two squares.</summary>

@@ -5,7 +5,7 @@
     xmlns:m="clr-namespace:Microsoft.UI.Xaml.Media;assembly=CodeBrix.Platform.UI"
     xmlns:ui="clr-namespace:Microsoft.UI.Xaml;assembly=CodeBrix.Platform.UI"
     xmlns:a="using:Microsoft.UI.Xaml.Automation"
-    xmlns:skia="clr-namespace:SkiaSharp.Views.Windows;assembly=CodeBrix.Platform.SkiaSharp.Views"
+    xmlns:video="clr-namespace:SimpleCbxVideoPlayer.Video;assembly=SimpleCbxVideoPlayer.Core"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:SimpleCbxVideoPlayer.ViewModels;assembly=SimpleCbxVideoPlayer.Core"
     xmlns:local="using:SimpleCbxVideoPlayer.Views"
@@ -106,11 +106,13 @@
                 <ColumnDefinition Width="340" />
             </Grid.ColumnDefinitions>
 
-            <!-- The canvases live here: the GPU one is added by the page when the graphics device starts -->
+            <!-- One canvas: it is on the graphics device whenever the window is, and on the processor when it is not -->
             <Border Grid.Column="0" Background="Black" BorderBrush="{StaticResource HairlineBrush}"
                     BorderThickness="1" CornerRadius="4">
                 <Grid x:Name="VideoHost" a:AutomationProperties.AutomationId="VideoHost" Background="Black">
-                    <skia:SKXamlCanvas x:Name="CpuCanvas" PaintSurface="OnCpuPaintSurface" />
+                    <video:VideoCanvas x:Name="VideoSurface" Paint="OnVideoSurfacePaint"
+                                       GraphicsContextGoingAway="OnVideoSurfaceContextGoingAway"
+                                       SizeChanged="OnVideoSurfaceSizeChanged" />
                 </Grid>
             </Border>
 

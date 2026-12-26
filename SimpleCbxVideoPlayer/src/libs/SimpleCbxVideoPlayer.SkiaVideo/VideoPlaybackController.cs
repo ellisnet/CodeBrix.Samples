@@ -3,15 +3,15 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using CodeBrix.GraphicsCore.Skia;
+using CodeBrix.Imaging.ViewTransforms.Luts;
 using CodeBrix.VideoPlayback;
-using CodeBrix.VideoPlayback.Color.Luts;
 using CodeBrix.VideoPlayback.Effects;
+using CodeBrix.VideoPlayback.GraphicsCore;
 using CodeBrix.VideoPlayback.Playback;
 using CodeBrix.VideoPlayback.Rendering;
-using CodeBrix.VideoPlayback.Skia;
 using SimpleCbxVideoPlayer.SkiaVideo.Effects;
 using SimpleCbxVideoPlayer.SkiaVideo.Playback;
-using SkiaSharp;
 
 namespace SimpleCbxVideoPlayer.SkiaVideo;
 
@@ -28,23 +28,24 @@ namespace SimpleCbxVideoPlayer.SkiaVideo;
 /// a type from the video packages.
 /// </para>
 /// <para>
-/// THREADING. <see cref="Invalidated" /> is raised on the decoding thread - mark the view dirty there and
-/// return. <see cref="Draw" />, <see cref="SaveComposedFrame" /> and <see cref="SetGraphicsContext" /> all
-/// belong to the one thread that owns the canvas and the graphics context, which is the user-interface
+/// THREADING. <see cref="Invalidated" /> is raised on the decoding thread, or on the presenter's own - mark
+/// the view dirty there and return, and never wait for the drawing thread. <see cref="Draw" />,
+/// <see cref="SaveComposedFrame" />, <see cref="SetGraphicsContext" /> and
+/// <see cref="ReleaseGraphicsContext" /> all belong to the one thread that owns the canvas and the graphics context, which is the user-interface
 /// thread in a CodeBrix.Platform application.
 /// </para>
 /// </remarks>
 public sealed class VideoPlaybackController : IDisposable
 {
     private readonly VideoPlaybackSession session;
-    private readonly SkiaVideoPresenter presenter;
+    private readonly GraphicsCoreVideoPresenter presenter;
     private readonly LutChain lutChain = new();
 
     /// <summary>What a baked file's TITLE line starts with.</summary>
     public const string ChainTitlePrefix = "SimpleCbxVideoPlayer";
 
     private VideoRenderPathOption renderPath = VideoRenderPathOption.GpuAuto;
-    private GRContext graphicsContext;
+    private SKGraphiteContext graphicsContext;
     private bool isDisposed;
 
     /// <summary>Creates the player. Nothing is opened and no device is touched until Open is called.</summary>
@@ -60,7 +61,7 @@ public sealed class VideoPlaybackController : IDisposable
         };
 
         session = new VideoPlaybackSession(options);
-        presenter = new SkiaVideoPresenter();
+        presenter = new GraphicsCoreVideoPresenter();
         presenter.Attach(session.Presenter);
 
         session.MediaOpened += (_, _) => MediaOpened?.Invoke(this, EventArgs.Empty);
@@ -75,7 +76,10 @@ public sealed class VideoPlaybackController : IDisposable
 
     #region | Events |
 
-    /// <summary>A new frame has arrived. Raised on the DECODING thread: mark the view dirty and return.</summary>
+    /// <summary>
+    /// There is a new picture to show. Raised on the DECODING thread, or on the presenter's own when it composes
+    /// there: mark the view dirty and return.
+    /// </summary>
     public event EventHandler Invalidated;
 
     /// <summary>A file has been opened and its duration and tracks are known.</summary>
@@ -124,6 +128,12 @@ public sealed class VideoPlaybackController : IDisposable
     /// <see cref="Draw" />.
     /// </summary>
     public bool HasAlpha => !isDisposed && session.IsOpen && session.HasAlpha;
+
+    /// <summary>
+    /// Whether a repaint would show a newer picture. Ask it on the drawing thread when an
+    /// <see cref="Invalidated" /> gets there: an earlier paint has often shown that picture already.
+    /// </summary>
+    public bool HasNewerFrame => !isDisposed && presenter.HasNewerFrame;
 
     /// <summary>The frame number that is showing.</summary>
     public long CurrentFrameNumber => isDisposed ? 0 : presenter.CurrentFrameNumber;
@@ -223,6 +233,7 @@ public sealed class VideoPlaybackController : IDisposable
 
             renderPath = value;
             presenter.RenderPath = ToPresenterPath(value);
+            presenter.ComposeOffThread = value == VideoRenderPathOption.GpuOffThread;
             ResolveRenderPath();
         }
     }
@@ -232,6 +243,15 @@ public sealed class VideoPlaybackController : IDisposable
         isDisposed || presenter.ActiveRenderPath == VideoRenderBackend.Cpu
             ? VideoRenderBackendOption.Cpu
             : VideoRenderBackendOption.Gpu;
+
+    /// <summary>
+    /// Whether the pictures are composed on a thread of the presenter's own: asked for, and on the graphics path.
+    /// </summary>
+    public bool IsComposingOffThread =>
+        ActiveRenderPath == VideoRenderBackendOption.Gpu && presenter.ComposeOffThread;
+
+    /// <summary>The presenter behind this player, read by the library's tests.</summary>
+    internal GraphicsCoreVideoPresenter Presenter => presenter;
 
     /// <summary>
     /// Whether the lookup-table chain is actually being applied to the picture.
@@ -249,17 +269,52 @@ public sealed class VideoPlaybackController : IDisposable
     /// <summary>Supplies, or withdraws, the host's graphics context.</summary>
     /// <param name="context">The host's context, or null to go back to the processor path.</param>
     /// <remarks>
+    /// <para>
     /// The presenter does not own the context and never disposes it; the host that created it must outlive
     /// this controller, or withdraw the context first. Calling this with the context it already has costs
-    /// nothing, so a paint handler may call it on every frame.
+    /// nothing, so a paint handler may call it on every frame - and in a CodeBrix.Platform application it has
+    /// to, because the window's context is a different one, or none, after its graphics device was lost.
+    /// </para>
+    /// <para>
+    /// The presenter composes on a recorder of its own that it makes from this context, before
+    /// <see cref="Draw" /> puts the picture on the host's canvas. Once a context is supplied, that canvas has
+    /// to belong to it, whichever render path is chosen.
+    /// </para>
+    /// <para>
+    /// With <see cref="VideoRenderPathOption.GpuOffThread" /> comparing at the next paint is too late: a host has
+    /// to call <see cref="ReleaseGraphicsContext" /> before the device goes.
+    /// </para>
     /// </remarks>
-    public void SetGraphicsContext(GRContext context)
+    public void SetGraphicsContext(SKGraphiteContext context)
     {
         if (isDisposed || ReferenceEquals(graphicsContext, context)) { return; }
 
         graphicsContext = context;
         presenter.UseGpu(context);
         ResolveRenderPath();
+    }
+
+    /// <summary>Lets go of a graphics context that is about to go away, if it is the one in use.</summary>
+    /// <param name="context">The context the host is about to give up.</param>
+    /// <returns>True when it was the one in use; false when there was nothing to let go of.</returns>
+    /// <remarks>
+    /// <para>
+    /// The presenter may be composing on a thread of its own, and a device that goes away under that thread can
+    /// end the process. This returns when the thread is done with it. Disposing this player does the same.
+    /// </para>
+    /// <para>
+    /// The render path is not settled here, on purpose: the window may have another device already, and the next
+    /// paint knows. Until then nothing is announced and nothing is reported as failed. The frame on screen is
+    /// kept, so a paused picture is built again on whatever comes next.
+    /// </para>
+    /// </remarks>
+    public bool ReleaseGraphicsContext(SKGraphiteContext context)
+    {
+        if (isDisposed || context == null || !ReferenceEquals(graphicsContext, context)) { return false; }
+
+        graphicsContext = null;
+        presenter.UseGpu(null);
+        return true;
     }
 
     /// <summary>Settles the render path now, rather than at the next frame.</summary>
@@ -346,20 +401,20 @@ public sealed class VideoPlaybackController : IDisposable
     /// <para>
     /// A bake is INDEPENDENT of the picture. The chain handed in here is read and composed from scratch;
     /// the presenter showing the video is not read and not touched, and NEITHER IS ANY OTHER PRESENTER.
-    /// Composing a chain is arithmetic on the tables - <see cref="LutComposer" /> in the core package does
+    /// Composing a chain is arithmetic on the tables - <see cref="LutComposer" /> in CodeBrix.Imaging does
     /// it with no video, no graphics context, no frame and no window anywhere in sight. So a chain can be
     /// baked that has never been played, and a chain that is playing can be baked while the panel above it
     /// holds something else entirely: the two are simply not connected.
     /// </para>
     /// <para>
-    /// The output size is pinned to <see cref="SkiaVideoPresenter.DefaultEffectLutSize" /> - the size the
+    /// The output size is pinned to <see cref="GraphicsCoreVideoPresenter.DefaultEffectLutSize" /> - the size the
     /// presenter composes at - rather than left to <c>LutComposer.GetOutputSize</c>. That is what keeps a
     /// baked file and a played chain agreeing to the last bit even though nothing connects them: same
     /// size, same tetrahedral sampling, same arithmetic.
     /// </para>
     /// <para>
     /// An application already holding <see cref="IVideoFrameEffect" />s rather than file paths wants
-    /// <c>EffectComposer.Compose</c> instead, which is the same arithmetic reached from the Skia side.
+    /// <c>EffectComposer.Compose</c> instead, which is the same arithmetic reached from the effect side.
     /// </para>
     /// </remarks>
     public BakedLut BakeChain(IReadOnlyList<LutChainEntry> entries, string cubeFilePath)
@@ -409,7 +464,7 @@ public sealed class VideoPlaybackController : IDisposable
         {
             Lut3D table = LutComposer.Compose(
                 layers,
-                new LutComposerOptions { OutputSize = SkiaVideoPresenter.DefaultEffectLutSize });
+                new LutComposerOptions { OutputSize = GraphicsCoreVideoPresenter.DefaultEffectLutSize });
 
             if (table == null)
             {
@@ -448,7 +503,7 @@ public sealed class VideoPlaybackController : IDisposable
     /// </para>
     /// <para>
     /// A transparent picture (<see cref="HasAlpha" />) is blended by the presenter over whatever the canvas
-    /// already holds, which here is the black the host cleared it to - and transparency over black looks like
+    /// already holds, which here is the black of the video area - and transparency over black looks like
     /// black. So the picture's own rectangle gets a <see cref="TransparencyBackdrop" /> checkerboard first,
     /// computed with the presenter's own letterbox arithmetic so it lies exactly under the picture. Its size
     /// comes from the open track rather than from the presenter, because the presenter learns the picture's
@@ -464,7 +519,7 @@ public sealed class VideoPlaybackController : IDisposable
         {
             if (HasAlpha && TryGetPictureSize(out var width, out var height))
             {
-                TransparencyBackdrop.Draw(canvas, SkiaVideoPresenter.ComputeDestinationRect(
+                TransparencyBackdrop.Draw(canvas, GraphicsCoreVideoPresenter.ComputeDestinationRect(
                     destination, width, height, VideoStretch.Uniform));
             }
 
@@ -481,8 +536,8 @@ public sealed class VideoPlaybackController : IDisposable
     /// <param name="pngFilePath">Where to write the picture.</param>
     /// <returns>What was written, or null when nothing has been composed yet.</returns>
     /// <remarks>
-    /// Call this on the thread that draws, with the graphics context current - inside the paint handler,
-    /// in other words. What is captured is the COMPOSED picture, with the effect chain and any overlay
+    /// Call this on the thread that draws, while the graphics context is certain to be there - inside the
+    /// paint handler, in other words. On the graphics path it waits for the device to hand the picture back. What is captured is the COMPOSED picture, with the effect chain and any overlay
     /// applied, and it is readable on the processor whichever path composed it.
     /// </remarks>
     public ComposedFrameSnapshot SaveComposedFrame(string pngFilePath)

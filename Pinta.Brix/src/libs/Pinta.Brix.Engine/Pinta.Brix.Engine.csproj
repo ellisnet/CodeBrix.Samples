@@ -14,7 +14,7 @@
     <ProjectReference Include="..\Pinta.Brix.Settings\Pinta.Brix.Settings.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="CodeBrix.GraphicsCore.ApacheLicenseForever" Version="1.0.355.1098" />
+    <PackageReference Include="CodeBrix.GraphicsCore.ApacheLicenseForever" Version="1.0.358.139" />
     <PackageReference Include="CodeBrix.PolygonTools.MitLicenseForever" Version="1.0.341.98" />
   </ItemGroup>
 
@@ -23,7 +23,7 @@
        MUST stay lock-stepped with the CodeBrix.Platform version the heads
        reference - the family ships at one version. -->
   <ItemGroup>
-    <PackageReference Include="CodeBrix.Platform.TextLayout.ApacheLicenseForever" Version="1.0.357.1306" />
+    <PackageReference Include="CodeBrix.Platform.TextLayout.ApacheLicenseForever" Version="1.0.360.254" />
   </ItemGroup>
 
 </Project>

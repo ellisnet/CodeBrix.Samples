@@ -12,26 +12,26 @@ Every application follows the same house style. One shared view model and one
 shared XAML UI drive every head; each head is a thin project that supplies only
 its platform plumbing and references one runtime package. Most applications have
 four CodeBrix.Platform heads: Linux (one head for X11 and Wayland sessions
-alike), LinuxFrameBuffer, MacOS and Windows; GitHubIssueFinder, InannaOctaquetra
-and Teleprompter have no framebuffer head. BrixInvaders, CodeBrixVideoTool,
-GameEngineMusicDemo, GoddessTempleDiscovery and SimpleCbxVideoPlayer are built on
-an earlier line-up instead: LinuxX11, LinuxWayland, MacOS and Win32Skia, to which
-GameEngineMusicDemo and SimpleCbxVideoPlayer add LinuxFrameBuffer and WinWpfSkia.
-Three applications (JustBetweenUs, PainDiagram and WikipediaPublisher)
-additionally carry native WinUI 3 and WPF heads that reuse the same view model
-without the CodeBrix.Platform UI stack, and JustBetweenUs adds a .NET MAUI head.
-Most applications also carry an Android head, `<App>.Android`, built on the
+alike), LinuxFrameBuffer, MacOS and Windows; CodeBrixVideoTool,
+GitHubIssueFinder, InannaOctaquetra and Teleprompter have no framebuffer head.
+BrixInvaders, GameEngineMusicDemo and GoddessTempleDiscovery are built on an
+earlier line-up instead: LinuxX11, LinuxWayland, MacOS and Win32Skia, to which
+GameEngineMusicDemo adds LinuxFrameBuffer and WinWpfSkia. Three applications
+(JustBetweenUs, PainDiagram and WikipediaPublisher) additionally carry native
+WinUI 3 and WPF heads that reuse the same view model without the
+CodeBrix.Platform UI stack, and JustBetweenUs adds a .NET MAUI head. Most
+applications also carry an Android head, `<App>.Android`, built on the
 CodeBrix.Android packages: the same shared XAML and the same Core sources,
 compiled for Android by a twin project, `<App>.Core.Android.csproj`, that sits
 beside `<App>.Core.csproj` and references the CodeBrix.Android twins of the
 desktop's CodeBrix.Platform packages.
 
-**The native WinUI 3, WPF and MAUI heads, and every Android project outside
-CodeBrixVideoTool and SimpleCbxVideoPlayer, are disabled for now.** They still
-build on SkiaSharp-based packages, while the source they share with the
-CodeBrix.Platform desktop projects has moved to CodeBrix.GraphicsCore. Their files
-stay in the repository and their entries in the solution files are commented out.
-What the documentation says about them describes them as they are when enabled.
+**The native WinUI 3, WPF and MAUI heads, and every Android project, are
+disabled for now.** They still build on SkiaSharp-based packages, while the
+source they share with the CodeBrix.Platform desktop projects has moved to
+CodeBrix.GraphicsCore. Their files stay in the repository and their entries in
+the solution files are commented out. What the documentation says about them
+describes them as they are when enabled.
 
 Each application's README says whether it has an Android head and what, if
 anything, differs on a phone or tablet; the applications built on the game engine,
@@ -76,7 +76,7 @@ collect how-tos mined from all of them.
 | [PolyHavenBrowser](PolyHavenBrowser/README.md) | Catalog browser for Poly Haven's CC0 3D model library, with a lazily filled card grid, real-progress downloads, a live on-screen 3D preview and a generated one-page PDF | CodeBrix.Platform.Graphics3DGL add-in, CodeBrix.Imaging, CodeBrix.PdfDocuments; the FlexPanel add-in |
 | [PolyHavenBrowser_viewer_only](PolyHavenBrowser_viewer_only/README.md) | Three curated Poly Haven samples - a PBR texture, an HDRI panorama and a glTF model - rendered off screen with WebGPU, behind an interface that keeps the graphics API swappable, and composited onto one Skia canvas | CodeBrix.GraphicsCore (Skia and WebGPU), CodeBrix.Imaging |
 | [RedisSetupTool](RedisSetupTool/README.md) | Desktop control panel for Redis on a local Docker daemon: thirteen topologies stood up, verified and torn down, every container on the daemon managed, images, networks and volumes handled, and a real interactive shell opened inside a container | CodeBrix.Docker, CodeBrix.Redis; the CodeBrix.Platform TerminalView add-in |
-| [SimpleCbxVideoPlayer](SimpleCbxVideoPlayer/README.md) | Plays its bundled AV1 clips in Matroska, WebM and both CodeBrix Video container flavors straight through the playback library and grades the picture with a chain of color lookup tables it can bake back out as one file | CodeBrix.VideoPlayback, CodeBrix.VideoPlayback.Skia, CodeBrix.VideoPlayback.Dav1d, CodeBrix.Audio.Opus; the CodeBrix.Platform Graphics3DGL add-in |
+| [SimpleCbxVideoPlayer](SimpleCbxVideoPlayer/README.md) | Plays its bundled AV1 clips in Matroska, WebM and the CodeBrix Video containers straight through the playback library and grades the picture with a chain of color lookup tables it can bake back out as one file | CodeBrix.VideoPlayback, CodeBrix.VideoPlayback.GraphicsCore, CodeBrix.VideoPlayback.Authoring, CodeBrix.VideoPlayback.Dav1d, CodeBrix.Audio.Opus |
 | [Teleprompter](Teleprompter/README.md) | Scrolling prompter for pasted text, on the desktop and Android: white, centered text rising up a black screen, with bracketed directives in the script that change the text size and speed, pause the text or count down on a blank screen as they reach the middle line, and every directive problem listed before scrolling starts | CodeBrix.Platform; CodeBrix.Android |
 | [WebcamPainter](WebcamPainter/README.md) | Hand-gesture painting: grab a still from the webcam, then spread highlighter ink across it by moving an open palm in front of the camera | CodeBrix.Webcam, CodeBrix.Imaging.Drawing, CodeBrix.VideoProcessing.OpenCV5 |
 | [WebcamViewer](WebcamViewer/README.md) | Live webcam viewer on a Skia surface with a camera picker, an audio-monitor switch and a Photo button that writes the current frame as a PNG, and the smallest webcam skeleton here | CodeBrix.Webcam, CodeBrix.Imaging |
@@ -110,26 +110,25 @@ JustBetweenUs also has three OS-specific `.slnx` files
 (`JustBetweenUs.Windows.slnx`, `JustBetweenUs.Linux.slnx`,
 `JustBetweenUs.MacOS.slnx`), and PainDiagram and WikipediaPublisher each have a
 `.Windows.slnx` that adds the native heads; these platform-specific solutions
-include the Android head too. Where those entries are commented out, as described
+include the Android head too. While those entries are commented out, as described
 above, all of an application's solutions build the same projects, none of them
 needs a workload, and `<App>.slnx` is the one to open. Because a folder that
 holds a `.Android.csproj` twin holds two projects, build there by naming the
 solution or the project rather than running a bare `dotnet build`.
 
 Every CodeBrix.Platform desktop head restores and compiles on all three operating
-systems and runs only on the one it is named for. The WinWpfSkia heads of
-GameEngineMusicDemo and SimpleCbxVideoPlayer target `net10.0-windows` and set
-`EnableWindowsTargeting` for that; every other one targets plain `net10.0`.
+systems and runs only on the one it is named for. The WinWpfSkia head of
+GameEngineMusicDemo targets `net10.0-windows` and sets `EnableWindowsTargeting`
+for that; every other one targets plain `net10.0`.
 
 Some applications need more than the SDK, and their own READMEs say exactly
-what. In summary: the android workload and the Android SDK for the
-`.WithAndroid.slnx` solutions of CodeBrixVideoTool and SimpleCbxVideoPlayer and
-for building an Android head; the .NET MAUI workloads for JustBetweenUs's MAUI
-head; the WPE WebKit system
-packages for the Linux WebView (WikipediaPublisher); a webcam (WebcamPainter,
-PalmVisualizer, WebcamViewer); network access for the applications that download content; a
-Notion integration token (NotionDocumentCreator); ffmpeg and ffprobe on the
-host for probing and conversion (CodeBrixVideoTool's desktop heads, and optionally
+what. In summary: the android workload and the Android SDK for building an
+Android head, and the .NET MAUI workloads for JustBetweenUs's MAUI head, once
+those are enabled again; the WPE WebKit system packages for the Linux WebView
+(WikipediaPublisher); a webcam (WebcamPainter, PalmVisualizer, WebcamViewer);
+network access for the applications that download content; a Notion integration
+token (NotionDocumentCreator); ffmpeg and ffprobe on the host for probing and
+conversion (CodeBrixVideoTool's desktop heads, and optionally
 NotionDocumentCreator); a reachable Docker daemon (RedisSetupTool); and Pico's
 ps2000 driver with a PicoScope 2204A attached for live traces, though
 PicoScope.Brix runs on its simulated device without either.

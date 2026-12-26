@@ -13,30 +13,30 @@
   <ItemGroup>
     <!-- Writes the four supported formats: standard MKV and WebM, CodeBrix Mode 1 (WebM-profile
          .cbv) and CodeBrix Mode 2 (bespoke CBVF .cbv). -->
-    <PackageReference Include="CodeBrix.VideoPlayback.Authoring.MitLicenseForever" Version="1.0.290.1224" />
+    <PackageReference Include="CodeBrix.VideoPlayback.Authoring.MitLicenseForever" Version="1.0.358.180" />
 
     <!-- The playback core's readers and writers: MediaContainers/CbvReader demultiplex a Mode 2
          file, IvfWriter, OggAudioWriter and MatroskaMuxer re-wrap its streams into an intermediate an
          engine can read, FfMetadataChapters and CaptionFiles carry its chapters and cues across, and
          StreamableProfile validates what was written. Arrives transitively with .Authoring at the same
          version; referenced explicitly because this library codes against it directly. -->
-    <PackageReference Include="CodeBrix.VideoPlayback.MitLicenseForever" Version="1.0.290.1224" />
+    <PackageReference Include="CodeBrix.VideoPlayback.MitLicenseForever" Version="1.0.358.180" />
 
     <!-- The engine-neutral video-processing contract: probing, the .mp4 export, and - through its
          external-tools facet, where the engine has one - the ffmpeg command lines for the MP4 export,
          the master's FLAC remux and the synthetic sample clips. It names NO engine: each head registers
          its own (CodeBrix.VideoProcessing on the desktop, CodeBrix.VideoProcessing.Android on Android),
          so this library is the same on both. Arrives transitively with .Authoring at the same version. -->
-    <PackageReference Include="CodeBrix.VideoProcessing.Core.MitLicenseForever" Version="1.0.312.59" />
+    <PackageReference Include="CodeBrix.VideoProcessing.Core.MitLicenseForever" Version="1.0.356.196" />
 
     <!-- A master's FLAC sound where there is no ffmpeg to remux it: the audio core's managed FLAC
          packet decoder, and the Vorbis encoder the authoring library writes Mode 2 sound with. Both
          arrive transitively with .Authoring; referenced explicitly because Mode2Extractor codes
          against them directly. -->
     <PackageReference Include="CodeBrix.Audio.Core.MitLicenseForever" Version="1.0.340.1438" />
-    <PackageReference Include="CodeBrix.Audio.Vorbis.BsdLicenseForever" Version="1.0.283.1118" />
+    <PackageReference Include="CodeBrix.Audio.Vorbis.BsdLicenseForever" Version="1.0.356.254" />
 
     <!-- SimpleViewModel and SimpleCommand for the operation view model -->
-    <PackageReference Include="CodeBrix.Platform.ApacheLicenseForever" Version="1.0.291.1177" />
+    <PackageReference Include="CodeBrix.Platform.ApacheLicenseForever" Version="1.0.360.254" />
   </ItemGroup>
 </Project>

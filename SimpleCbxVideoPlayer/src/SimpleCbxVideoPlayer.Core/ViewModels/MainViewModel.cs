@@ -1,3 +1,4 @@
+using CodeBrix.GraphicsCore.Skia;
 using CodeBrix.Platform.Simple;
 using Microsoft.UI.Xaml;
 using SimpleCbxVideoPlayer.SkiaVideo;
@@ -5,7 +6,6 @@ using SimpleCbxVideoPlayer.SkiaVideo.Assets;
 using SimpleCbxVideoPlayer.SkiaVideo.Diagnostics;
 using SimpleCbxVideoPlayer.SkiaVideo.Effects;
 using SimpleCbxVideoPlayer.SkiaVideo.Playback;
-using SkiaSharp;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -17,16 +17,15 @@ using System.Threading.Tasks;
 namespace SimpleCbxVideoPlayer.ViewModels;
 
 /// <summary>
-/// Lets the hosting page hand the view model the invalidate (repaint) delegate for whichever video
-/// canvas it settled on.
+/// Lets the hosting page hand the view model the invalidate (repaint) delegate for its video canvas.
 /// </summary>
 /// <remarks>
-/// Repaint requests are raised on the decoding thread, so the page's delegate is the thing responsible
-/// for marshalling them onto the user-interface thread.
+/// Repaint requests can come from any thread, so the page's delegate is the thing responsible for
+/// marshalling them onto the user-interface thread.
 /// </remarks>
 public interface ICanvasBridge
 {
-    /// <summary>Asks the canvas that is showing to repaint; null until a page wires one up.</summary>
+    /// <summary>Asks the video canvas to repaint; null until a page wires one up.</summary>
     Action InvalidateVideoCanvas { get; set; }
 }
 
@@ -81,7 +80,7 @@ public class MainViewModel : SimpleViewModel, ICanvasBridge, IFileSaveBridge
         SkiaVideoRuntime.Initialize();
 
         controller = new VideoPlaybackController(smoke.PlayAudio);
-        controller.Invalidated += (_, _) => InvalidateVideoCanvas?.Invoke();
+        controller.Invalidated += (_, _) => InvokeOnMainThread(OnPictureReady);
         controller.MediaOpened += (_, _) => InvokeOnMainThread(OnMediaOpened);
         controller.PlaybackEnded += (_, _) => InvokeOnMainThread(OnPlaybackEnded);
         controller.PositionChanged += (_, args) => InvokeOnMainThread(() => OnPositionChanged(args));
@@ -93,6 +92,10 @@ public class MainViewModel : SimpleViewModel, ICanvasBridge, IFileSaveBridge
             "GPU (auto)",
             "Compose on the graphics device when there is one, and on the processor when there is not."));
         RenderPathChoices.Add(new RenderPathChoice(
+            VideoRenderPathOption.GpuOffThread,
+            "GPU (off the UI thread)",
+            "The same, with the pictures composed on a thread of the player's own, so the window has less to do."));
+        RenderPathChoices.Add(new RenderPathChoice(
             VideoRenderPathOption.GpuNoFallback,
             "GPU only (no fallback)",
             "Insist on the graphics device, and show the failure instead of degrading quietly."));
@@ -101,7 +104,8 @@ public class MainViewModel : SimpleViewModel, ICanvasBridge, IFileSaveBridge
             "CPU",
             "Compose on the processor. Lookup tables are not applied on this path."));
 
-        SelectedRenderPath = RenderPathChoices[0];
+        //What the presenter's own guide advises for a window with a user interface: composing off that thread.
+        SelectRenderPath(VideoRenderPathOption.GpuOffThread);
 
         LoadCorpus();
 
@@ -118,7 +122,7 @@ public class MainViewModel : SimpleViewModel, ICanvasBridge, IFileSaveBridge
     /// <summary>Every ".cube" table the corpus scan found.</summary>
     public ObservableCollection<LutListItem> Luts { get; } = new();
 
-    /// <summary>The three render paths the presenter offers.</summary>
+    /// <summary>The render paths the drop-down offers.</summary>
     public ObservableCollection<RenderPathChoice> RenderPathChoices { get; } = new();
 
     /// <summary>The file the drop-down is showing.</summary>
@@ -274,8 +278,8 @@ public class MainViewModel : SimpleViewModel, ICanvasBridge, IFileSaveBridge
 
     #region | The host's seams |
 
-    /// <summary>Set by the page: asks the canvas that is showing to repaint.</summary>
-    /// <remarks>Raised from the decoding thread, so the page marshals it to the user-interface thread.</remarks>
+    /// <summary>Set by the page: asks the video canvas to repaint.</summary>
+    /// <remarks>Called from any thread, so the page marshals it to the user-interface thread.</remarks>
     public Action InvalidateVideoCanvas { get; set; }
 
     /// <summary>
@@ -289,9 +293,15 @@ public class MainViewModel : SimpleViewModel, ICanvasBridge, IFileSaveBridge
     /// </remarks>
     public Func<string, Task<string>> PickSaveCubePathAsync { get; set; }
 
-    /// <summary>Hands the player the graphics context the host's GPU canvas created.</summary>
-    /// <param name="context">The context, or null when the host has none.</param>
-    public void SetGraphicsContext(GRContext context) => controller?.SetGraphicsContext(context);
+    /// <summary>Hands the player the graphics context the host's window is drawn with.</summary>
+    /// <param name="context">The context, or null when the window is drawn on the processor.</param>
+    /// <remarks>Called on every paint, before <see cref="DrawVideo" />: the window's context can change.</remarks>
+    public void SetGraphicsContext(SKGraphiteContext context) => controller?.SetGraphicsContext(context);
+
+    /// <summary>Takes a graphics context from the player before the host's window gives it up.</summary>
+    /// <param name="context">The context that is going away; ignored when it is not the one in use.</param>
+    /// <remarks>Returns when nothing uses the context any more. The next paint hands over what comes after it.</remarks>
+    public void ReleaseGraphicsContext(SKGraphiteContext context) => controller?.ReleaseGraphicsContext(context);
 
     /// <summary>Draws the video into the canvas the host's paint handler supplied.</summary>
     /// <param name="canvas">The canvas to draw into.</param>
@@ -300,24 +310,19 @@ public class MainViewModel : SimpleViewModel, ICanvasBridge, IFileSaveBridge
     {
         controller?.Draw(canvas, bounds);
 
-        //A capture belongs here, inside the paint handler, where the graphics context is current.
+        //A capture belongs here, inside the paint handler, where the window's graphics context is certain to be there.
         CompletePendingSnapshot();
     }
 
     /// <summary>
-    /// Told by the page which canvas it settled on, once the graphics canvas has had its chance to start.
+    /// Told by the page what its canvas is drawn on: after the first paint, which is what settles it, and
+    /// again whenever that changes.
     /// </summary>
-    /// <param name="gpuCanvasAvailable">True when GPU Skia started and the graphics canvas is showing.</param>
+    /// <param name="gpuCanvasAvailable">True when the window, and the canvas with it, is drawn on the GPU.</param>
     public void OnVideoSurfaceReady(bool gpuCanvasAvailable)
     {
         IsGpuCanvasAvailable = gpuCanvasAvailable;
         isVideoSurfaceReady = true;
-
-        if (!gpuCanvasAvailable)
-        {
-            //Without a context the presenter cannot take the graphics path, whatever the drop-down says.
-            controller?.SetGraphicsContext(null);
-        }
 
         UpdateUiState();
 
@@ -328,7 +333,7 @@ public class MainViewModel : SimpleViewModel, ICanvasBridge, IFileSaveBridge
         }
     }
 
-    /// <summary>Whether the host's GPU-Skia canvas started, and is the canvas being painted.</summary>
+    /// <summary>Whether the video canvas is drawn on the GPU rather than by the software renderer.</summary>
     public bool IsGpuCanvasAvailable { get; private set; }
 
     /// <summary>The player behind the transport, read by the application's PlayTests.</summary>
@@ -527,6 +532,12 @@ public class MainViewModel : SimpleViewModel, ICanvasBridge, IFileSaveBridge
 
     #region | Player events and status |
 
+    private void OnPictureReady()
+    {
+        //An earlier paint has often shown that picture already, and an empty repaint delays the next real one.
+        if (controller.HasNewerFrame) { InvalidateVideoCanvas?.Invoke(); }
+    }
+
     private void OnMediaOpened()
     {
         DurationSeconds = Math.Max(controller.Duration.TotalSeconds, 0.001);
@@ -570,10 +581,10 @@ public class MainViewModel : SimpleViewModel, ICanvasBridge, IFileSaveBridge
         var onGpu = backend == VideoRenderBackendOption.Gpu;
         var canvas = IsGpuCanvasAvailable ? "GPU-Skia canvas" : "CPU canvas";
 
-        //Which canvas is painting is not known until the page reports it, so the line says so until then
+        //What the canvas is drawn on is not known until the page reports it, so the line says so until then
         //  rather than naming a canvas that may not be the one.
         RenderPathText = isVideoSurfaceReady
-            ? $"Render path: {(onGpu ? "GPU" : "CPU")} · effects "
+            ? $"Render path: {(onGpu ? "GPU" : "CPU")}{(controller.IsComposingOffThread ? " (off the UI thread)" : string.Empty)} · effects "
                 + $"{(controller.EffectsActive ? "applied" : "off")} · {canvas}"
             : SettlingRenderPathText;
 
@@ -650,7 +661,7 @@ public class MainViewModel : SimpleViewModel, ICanvasBridge, IFileSaveBridge
                 + $"luts=[{string.Join(", ", smoke.Luts)}]");
             SmokeLog($"runtime {SkiaVideoRuntime.Summary}");
             SmokeLog($"corpus {CorpusText}");
-            SmokeLog($"canvas {(IsGpuCanvasAvailable ? "SkiaGLCanvasElement (GPU Skia)" : "SKXamlCanvas (CPU)")}");
+            SmokeLog($"canvas {(IsGpuCanvasAvailable ? "SKCanvasElement (GPU)" : "SKCanvasElement (CPU)")}");
 
             if (!string.IsNullOrWhiteSpace(smoke.ParseError))
             {
@@ -720,7 +731,7 @@ public class MainViewModel : SimpleViewModel, ICanvasBridge, IFileSaveBridge
 
             SmokeLog($"played position={controller.Position:mm\\:ss\\.fff} duration={controller.Duration:mm\\:ss\\.fff} "
                 + $"playback-ended-events={playbackEndedCount}");
-            SmokeLog($"active-render-path={controller.ActiveRenderPath} effects-active={controller.EffectsActive} "
+            SmokeLog($"active-render-path={controller.ActiveRenderPath} off-thread={controller.IsComposingOffThread} effects-active={controller.EffectsActive} "
                 + $"display={controller.DisplayWidth}x{controller.DisplayHeight} "
                 + $"frame={controller.CurrentFrameNumber}");
 

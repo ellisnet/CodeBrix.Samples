@@ -4,10 +4,9 @@
        everything that builds with the plain .NET SDK on Linux, macOS and Windows. -->
   <Project Path="src/CodeBrixVideoTool.UI/CodeBrixVideoTool.UI.shproj" />
   <Project Path="src/CodeBrixVideoTool.Core/CodeBrixVideoTool.Core.csproj" />
-  <Project Path="src/CodeBrixVideoTool.LinuxX11/CodeBrixVideoTool.LinuxX11.csproj" />
-  <Project Path="src/CodeBrixVideoTool.LinuxWayland/CodeBrixVideoTool.LinuxWayland.csproj" />
+  <Project Path="src/CodeBrixVideoTool.Linux/CodeBrixVideoTool.Linux.csproj" />
   <Project Path="src/CodeBrixVideoTool.MacOS/CodeBrixVideoTool.MacOS.csproj" />
-  <Project Path="src/CodeBrixVideoTool.Win32Skia/CodeBrixVideoTool.Win32Skia.csproj" />
+  <Project Path="src/CodeBrixVideoTool.Windows/CodeBrixVideoTool.Windows.csproj" />
   <Folder Name="/Libraries/">
     <Project Path="src/libs/CodeBrixVideoTool.Processing/CodeBrixVideoTool.Processing.csproj" />
     <Project Path="src/libs/CodeBrixVideoTool.Playback/CodeBrixVideoTool.Playback.csproj" />

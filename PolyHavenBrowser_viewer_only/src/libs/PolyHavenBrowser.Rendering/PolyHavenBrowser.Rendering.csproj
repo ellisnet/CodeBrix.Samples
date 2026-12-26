@@ -15,7 +15,7 @@
     <!-- The drawing types (SKBitmap and friends) and the WebGPU backend (WebGpu/): WebGpuDevice, which
          creates the device, and the raw WebGPU binding the renderers are written on. The native
          libraries come with the application's head (or, for a test project, with a platform package). -->
-    <PackageReference Include="CodeBrix.GraphicsCore.ApacheLicenseForever" Version="1.0.355.1098" />
+    <PackageReference Include="CodeBrix.GraphicsCore.ApacheLicenseForever" Version="1.0.358.139" />
   </ItemGroup>
 
   <!-- The desktop heads -->
@@ -36,7 +36,7 @@
        CodeBrix.Platform.OpenGL `GL` type the OpenGL renderer draws with; Silk.NET.Vulkan is the
        binding the Vulkan renderer is written on. -->
   <!-- <ItemGroup>
-    <PackageReference Include="CodeBrix.Platform.Graphics3DGL.ApacheLicenseForever" Version="1.0.357.1306" />
+    <PackageReference Include="CodeBrix.Platform.Graphics3DGL.ApacheLicenseForever" Version="1.0.360.254" />
     <PackageReference Include="Silk.NET.Vulkan" Version="2.23.0" />
   </ItemGroup> -->
 

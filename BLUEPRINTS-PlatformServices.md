@@ -504,7 +504,15 @@ private static async Task<string> PickMediaFileAsync()
     {
         var picker = new FileOpenPicker
         {
+#if HAS_CODEBRIX_ANDROID
+            //On Android the videos library is a FILTER rather than a folder: it asks the system picker
+            //for video/* documents only, and Android has no MIME type for .cbv or .cbvmaster, so every
+            //CodeBrix file would be listed greyed out. The extension filter below lets through anything
+            //Android has no type for, so the picker is left to it.
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary
+#else
             SuggestedStartLocation = PickerLocationId.VideosLibrary
+#endif
         };
 
         foreach (var extension in MediaFormats.ImportExtensions)
@@ -2449,8 +2457,13 @@ DataContextChanged += (_, _) =>
 
     if (DataContext is ICanvasBridge canvasBridge)
     {
-        //Raised on the decoding thread: hop to the user-interface thread and mark the canvas dirty
-        canvasBridge.InvalidateVideoCanvas = () => DispatcherQueue?.TryEnqueue(InvalidateVideoCanvas);
+        //Asked for from whichever thread a command or the smoke run is on: marked dirty at once on the
+        //  user-interface thread, and after a hop to it from any other
+        canvasBridge.InvalidateVideoCanvas = () =>
+        {
+            if (DispatcherQueue?.HasThreadAccess == true) { InvalidateVideoCanvas(); }
+            else { DispatcherQueue?.TryEnqueue(InvalidateVideoCanvas); }
+        };
     }
 
     if (DataContext is IFileSaveBridge fileSave)

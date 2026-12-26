@@ -103,11 +103,10 @@ The backend call is the only line that changes between heads:
 | MacOS | `.UseMacOS()` |
 | Windows | `.UseWindows()` |
 
-BrixInvaders, CodeBrixVideoTool, GameEngineMusicDemo, GoddessTempleDiscovery and
-SimpleCbxVideoPlayer are built on an earlier line-up of heads, with separate
-LinuxX11, LinuxWayland and Win32Skia projects (and WinWpfSkia in
-GameEngineMusicDemo and SimpleCbxVideoPlayer), and their `Program.cs` files call
-`.UseLinuxX11()`, `.UseLinuxWayland()`, `.UseWindowsWin32()` and
+BrixInvaders, GameEngineMusicDemo and GoddessTempleDiscovery are built on an
+earlier line-up of heads, with separate LinuxX11, LinuxWayland and Win32Skia
+projects (and WinWpfSkia in GameEngineMusicDemo), and their `Program.cs` files
+call `.UseLinuxX11()`, `.UseLinuxWayland()`, `.UseWindowsWin32()` and
 `.UseWindowsWpf()` instead.
 
 **Where to look.**
@@ -416,7 +415,7 @@ head creates the window with the primary display's scale and corrects the size
 before the window is shown, once it knows the scale of the display the window
 really landed on and, on Windows, how large its frame is.
 
-The five applications on the earlier line-up of heads follow the same rule: their
+The applications on the earlier line-up of heads follow the same rule: their
 Win32Skia and WinWpfSkia heads measure the framed window, as the Windows head
 does, and their LinuxX11 and LinuxWayland heads the client area.
 
@@ -1034,9 +1033,8 @@ no keyboard, because nothing in the application is typed),
 
 **When you want this.** Your WPF-hosted head opens a window that stays blank,
 black or white while every other head renders correctly. This applies only to
-GameEngineMusicDemo and SimpleCbxVideoPlayer, the two applications with a
-WinWpfSkia head; the Windows head of the other applications is not hosted in WPF
-and needs none of it.
+GameEngineMusicDemo, the one application with a WinWpfSkia head; the Windows head
+of the other applications is not hosted in WPF and needs none of it.
 
 **The MVVM shape.** Head-level plumbing in `Program.cs`, between `Build()` and
 `Run()`. The built host is type-tested and its render surface type changed;
@@ -1078,9 +1076,6 @@ internal class Program
 **Where to look.**
 `GameEngineMusicDemo/src/GameEngineMusicDemo.WinWpfSkia/Program.cs`
 
-**Also shown by.**
-`SimpleCbxVideoPlayer/src/SimpleCbxVideoPlayer.WinWpfSkia/Program.cs`
-
 **Sharp edges.**
 - Why it is needed: the WPF
   host's default OpenGL renderer draws through raw `opengl32` onto WPF's own
@@ -1091,7 +1086,7 @@ internal class Program
   changes.
 - This head needs `using CodeBrix.Platform.UI.Runtime.Skia.Wpf;`, which the other
   heads do not have; the type comes from that head's runtime package.
-- In both applications this is the only per-head behavioral difference in the
+- In that application this is the only per-head behavioral difference in the
   whole solution.
 - An application that repaints continuously pays for every frame twice on this
   head, because the software surface re-composites the whole window on the CPU. In

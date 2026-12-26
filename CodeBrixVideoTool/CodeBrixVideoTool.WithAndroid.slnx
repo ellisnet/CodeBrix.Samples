@@ -1,21 +1,33 @@
 <Solution>
   <!-- CodeBrixVideoTool.WithAndroid.slnx
        The Android solution: everything in CodeBrixVideoTool.slnx PLUS the Android head and the
-       .Android twins of its library projects, which need the .NET Android workload.
+       .Android twins of its library projects, which need the .NET Android workload. Those four are
+       disabled for now; see the notes at their entries.
        Open CodeBrixVideoTool.slnx instead if you only have the plain .NET SDK. -->
   <Project Path="src/CodeBrixVideoTool.UI/CodeBrixVideoTool.UI.shproj" />
   <Project Path="src/CodeBrixVideoTool.Core/CodeBrixVideoTool.Core.csproj" />
-  <Project Path="src/CodeBrixVideoTool.Core/CodeBrixVideoTool.Core.Android.csproj" />
-  <Project Path="src/CodeBrixVideoTool.LinuxX11/CodeBrixVideoTool.LinuxX11.csproj" />
-  <Project Path="src/CodeBrixVideoTool.LinuxWayland/CodeBrixVideoTool.LinuxWayland.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/CodeBrixVideoTool.Core/CodeBrixVideoTool.Core.Android.csproj" /> -->
+  <Project Path="src/CodeBrixVideoTool.Linux/CodeBrixVideoTool.Linux.csproj" />
   <Project Path="src/CodeBrixVideoTool.MacOS/CodeBrixVideoTool.MacOS.csproj" />
-  <Project Path="src/CodeBrixVideoTool.Win32Skia/CodeBrixVideoTool.Win32Skia.csproj" />
-  <Project Path="src/CodeBrixVideoTool.Android/CodeBrixVideoTool.Android.csproj" />
+  <Project Path="src/CodeBrixVideoTool.Windows/CodeBrixVideoTool.Windows.csproj" />
+  <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+       shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+       repository; to be brought back when its packages move. -->
+  <!-- <Project Path="src/CodeBrixVideoTool.Android/CodeBrixVideoTool.Android.csproj" /> -->
   <Folder Name="/Libraries/">
     <Project Path="src/libs/CodeBrixVideoTool.Processing/CodeBrixVideoTool.Processing.csproj" />
-    <Project Path="src/libs/CodeBrixVideoTool.Processing/CodeBrixVideoTool.Processing.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="src/libs/CodeBrixVideoTool.Processing/CodeBrixVideoTool.Processing.Android.csproj" /> -->
     <Project Path="src/libs/CodeBrixVideoTool.Playback/CodeBrixVideoTool.Playback.csproj" />
-    <Project Path="src/libs/CodeBrixVideoTool.Playback/CodeBrixVideoTool.Playback.Android.csproj" />
+    <!-- Disabled for now: this project still builds on SkiaSharp-based packages, and the source it
+         shares with the CodeBrix.Platform projects has moved to CodeBrix.GraphicsCore. Kept in the
+         repository; to be brought back when its packages move. -->
+    <!-- <Project Path="src/libs/CodeBrixVideoTool.Playback/CodeBrixVideoTool.Playback.Android.csproj" /> -->
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/CodeBrixVideoTool.PlayTests/CodeBrixVideoTool.PlayTests.csproj" />
